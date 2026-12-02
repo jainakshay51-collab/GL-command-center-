@@ -1032,6 +1032,9 @@ function editPerson(id, k, v){
   const p = state.people.find(x => x.id === id);
   if (!p) return;
   p[k] = (k === 'target') ? num(v) : v;
+  if (k === 'target'){
+    state.teamTarget = state.people.reduce((acc, x) => acc + num(x.target), 0);
+  }
   pushHistory('SO update', p.name + ' • ' + k + ' = ' + p[k]);
   persist(); render();
 }
@@ -1090,6 +1093,7 @@ function addSO(){
   const name = prompt('New SO name');
   if (!name || !name.trim()) return;
   state.people.push({id: 'so' + Date.now(), name: name.trim(), cluster:'Unassigned', target:0, code:'', baseL:0, baseC:0});
+  state.teamTarget = state.people.reduce((acc, x) => acc + num(x.target), 0);
   pushHistory('SO added', name.trim());
   persist(); render(); toast('SO added');
 }
@@ -1098,6 +1102,7 @@ function removeSO(id){
   if (!p) return;
   if (!confirm('Delete ' + p.name + ' and all their data from reports?\nExport a backup first.')) return;
   state.people = state.people.filter(x => x.id !== id);
+  state.teamTarget = state.people.reduce((acc, x) => acc + num(x.target), 0);
   pushHistory('SO removed', p.name);
   persist(); render(); toast('SO removed');
 }

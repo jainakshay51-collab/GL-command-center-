@@ -780,8 +780,24 @@ function calc(p){
     dailyAmt += x.amount;
     dailyCases  += x.cases;
   }
-  const amount = p.manualMtdL !== undefined ? num(p.manualMtdL) : (num(p.baseL) + dailyAmt);
-  const cases = p.manualMtdC !== undefined ? num(p.manualMtdC) : (num(p.baseC) + dailyCases);
+  const ym = getYearMonth();
+  const hasMonthDaily = (() => {
+    for (let i = 1; i <= totalDays; i++){
+      const d = dayKey(i, ym);
+      if (d > state.asOf) break;
+      if (state.daily && state.daily[d] && state.daily[d][p.id]) return true;
+    }
+    return false;
+  })();
+  const mtdMapL = p.monthMtdL || {};
+  const mtdMapC = p.monthMtdC || {};
+  const hasManualL = mtdMapL[ym] !== undefined;
+  const hasManualC = mtdMapC[ym] !== undefined;
+  const isInitialNov = (ym === '2026-11') && !hasMonthDaily && !hasManualL;
+  const baseAmt = isInitialNov ? num(p.baseL) : 0;
+  const baseCnt = isInitialNov ? num(p.baseC) : 0;
+  const amount = hasManualL ? num(mtdMapL[ym]) : (baseAmt + dailyAmt);
+  const cases  = hasManualC ? num(mtdMapC[ym]) : (baseCnt + dailyCases);
   const target = num(p.target);
   const gap = Math.max(0, target - amount);
   const rem = remaining();
@@ -804,12 +820,14 @@ function sums(rs){
 }
 
 function insCalc(p){
+  const ym = getYearMonth();
   const today = insEntry(p.id, state.asOf);
-  const base  = state.insurance.base[p.id] || { policies:0, premium:0 };
-  let premium  = num(base.premium), policies = num(base.policies);
-  const totalDays = getDaysInMonth();
+  state.insurance.monthBase = state.insurance.monthBase || {};
+  const mBase = (state.insurance.monthBase[ym] && state.insurance.monthBase[ym][p.id]) || { policies:0, premium:0 };
+  let premium  = num(mBase.premium), policies = num(mBase.policies);
+  const totalDays = getDaysInMonth(ym);
   for (let i = 1; i <= totalDays; i++){
-    const date = dayKey(i);
+    const date = dayKey(i, ym);
     if (date > state.asOf) break;
     const x = insEntry(p.id, date);
     premium  += x.premium;
@@ -1050,12 +1068,15 @@ function editMTD(id, k, v){
   const p = state.people.find(x => x.id === id);
   if (!p) return;
   const val = Number(v) || 0;
+  const ym = getYearMonth();
   if (k === 'amount') {
-    p.manualMtdL = val;
+    p.monthMtdL = p.monthMtdL || {};
+    p.monthMtdL[ym] = val;
   } else {
-    p.manualMtdC = val;
+    p.monthMtdC = p.monthMtdC || {};
+    p.monthMtdC[ym] = val;
   }
-  pushHistory('MTD adjustment', p.name + ' • ' + k + ' = ' + val);
+  pushHistory('MTD adjustment (' + ym + ')', p.name + ' • ' + k + ' = ' + val);
   persist(); render();
 }
 
@@ -1076,17 +1097,20 @@ function editInsuranceDaily(id, k, v){
   persist(); render();
 }
 function editInsuranceMTD(id, k, v){
+  const ym = getYearMonth();
   let total = 0;
-  const totalDays = getDaysInMonth();
+  const totalDays = getDaysInMonth(ym);
   for (let i = 1; i <= totalDays; i++){
-    const date = dayKey(i);
+    const date = dayKey(i, ym);
     if (date > state.asOf) break;
     total += num(insEntry(id, date)[k]);
   }
-  state.insurance.base[id] = state.insurance.base[id] || { policies:0, premium:0 };
-  state.insurance.base[id][k] = num(v) - total;
+  state.insurance.monthBase = state.insurance.monthBase || {};
+  state.insurance.monthBase[ym] = state.insurance.monthBase[ym] || {};
+  state.insurance.monthBase[ym][id] = state.insurance.monthBase[ym][id] || { policies:0, premium:0 };
+  state.insurance.monthBase[ym][id][k] = num(v) - total;
   const p = state.people.find(x => x.id === id);
-  pushHistory('Insurance MTD adjust', (p ? p.name : id) + ' • ' + k + ' = ' + num(v));
+  pushHistory('Insurance MTD adjust (' + ym + ')', (p ? p.name : id) + ' • ' + k + ' = ' + num(v));
   persist(); render();
 }
 function addSO(){
@@ -2339,6 +2363,9 @@ function viewControls(){
     '<div class="note" style="margin-top:12px">SO-wise targets total <b>₹' + fmt(s.target) + ' L</b>. ' +
       'Team target is <b>₹' + fmt(state.teamTarget) + ' L</b>. ' +
       'Unallocated difference <b>₹' + fmt(Math.max(0, num(state.teamTarget) - s.target)) + ' L</b>.</div>' +
+    '<div class="actions" style="margin-top:10px">' +
+      '<button class="btn danger" onclick="resetCurrentMonthFigures()">🔄 Clear ' + MONTH_NAMES[getMonth()-1] + ' ' + getYear() + ' FTD, MTD & Insurance</button>' +
+    '</div>' +
   '</div>' +
   '<div class="panel"><h2>👥 SO Management (Active / Exit Status)</h2>' +
     '<div class="scroll"><table><thead><tr>' +
@@ -2997,6 +3024,30 @@ function viewTargetWizard(){
     }).join('') +
     '</tbody></table></div>' +
   '</div>';
+}
+
+
+function resetCurrentMonthFigures(){
+  const ym = getYearMonth();
+  const label = MONTH_NAMES[getMonth()-1] + ' ' + getYear();
+  if (!confirm('Clear all FTD, MTD disbursement, and Insurance figures for ' + label + '? Targets will stay intact.')) return;
+  Object.keys(state.daily || {}).forEach(d => { if (d.startsWith(ym)) delete state.daily[d]; });
+  Object.keys(state.commitments || {}).forEach(d => { if (d.startsWith(ym)) delete state.commitments[d]; });
+  Object.keys((state.insurance && state.insurance.daily) || {}).forEach(d => { if (d.startsWith(ym)) delete state.insurance.daily[d]; });
+  state.insurance.monthBase = state.insurance.monthBase || {};
+  delete state.insurance.monthBase[ym];
+  state.people.forEach(p => {
+    p.monthMtdL = p.monthMtdL || {};
+    p.monthMtdC = p.monthMtdC || {};
+    p.monthMtdL[ym] = 0;
+    p.monthMtdC[ym] = 0;
+    delete p.manualMtdL;
+    delete p.manualMtdC;
+    if (ym === '2026-11') { p.baseL = 0; p.baseC = 0; }
+  });
+  pushHistory('Month Reset', 'Cleared FTD, MTD & Insurance for ' + label);
+  persist(); render();
+  toast(label + ' FTD, MTD & Insurance reset to 0');
 }
 
 

@@ -385,7 +385,7 @@ table th:first-child {
 
 /* ================= PRE-LOADED DATA CONSTANTS ================= */
 const INITIAL = [
-  {id:"1", name:"Abhishek Soni",             cluster:"Jodhpur",      target:70,  code:"202607", baseL:0, baseC:0},
+  {id:"1", name:"Abhishek Soni",             cluster:"Jodhpur",      target:70,  baseTarget:35, code:"202607", baseL:0, baseC:0},
   {id:"2", name:"Adityaraj Singh Sisodiya",  cluster:"Ajmer",        target:125, code:"202237", baseL:0, baseC:0},
   {id:"3", name:"Arpit Pancholi",            cluster:"Udaipur",      target:100, code:"203134", baseL:0, baseC:0},
   {id:"4", name:"Avinash Trivedi",           cluster:"Jodhpur",      target:100, code:"202551", baseL:0, baseC:-1},
@@ -405,6 +405,15 @@ const INITIAL = [
 
 const KEY     = 'gl_command_center_v24_LeaveHD';
 const INS_TGT = 15000;
+const PARTNER_BANKS = [
+  'Bajaj Finance',
+  'ICICI Bank',
+  'HDFC Bank',
+  'Muthoot Fincorp',
+  'Kotak Mahindra Bank',
+  'Axis Bank',
+  'AU Small Finance Bank'
+];
 
 const MONTH_NAMES = [
   'January','February','March','April','May','June',
@@ -529,7 +538,7 @@ function migrate(s){
     "2026-11-24": "Guru Nanak Jayanti",
     "2026-11-29": "Sunday"
   };
-  s.people = (s.people || []).map(p => ({...p, target: num(p.target), baseL: num(p.baseL), baseC: num(p.baseC), status: p.status || 'Active'}));
+  s.people = (s.people || []).map(p => ({...p, target: num(p.target), baseTarget: p.baseTarget !== undefined ? num(p.baseTarget) : Math.round(num(p.target)*0.5), baseL: num(p.baseL), baseC: num(p.baseC), status: p.status || 'Active'}));
   return s;
 }
 
@@ -801,8 +810,11 @@ function calc(p){
   const target = num(p.target);
   const gap = Math.max(0, target - amount);
   const rem = remaining();
+  const baseTgt = p.baseTarget !== undefined ? num(p.baseTarget) : Math.round(target * 0.5);
+  const salPct = baseTgt > 0 ? (100 * amount / baseTgt) : (amount > 0 ? 100 : 0);
   return {
-    ...p, ftdL: today.amount, ftdC: today.cases, mtdL: amount, mtdC: cases,
+    ...p, baseTarget: baseTgt, salPct, salJustified: amount >= baseTgt && baseTgt > 0,
+    ftdL: today.amount, ftdC: today.cases, mtdL: amount, mtdC: cases,
     gap: gap, pct: target ? 100 * amount / target : 0,
     reqDRR: rem ? gap / rem : gap, commit: commitEntry(p.id, state.asOf)
   };
@@ -1049,7 +1061,7 @@ function setConfig(k, v){
 function editPerson(id, k, v){
   const p = state.people.find(x => x.id === id);
   if (!p) return;
-  p[k] = (k === 'target') ? num(v) : v;
+  p[k] = (k === 'target' || k === 'baseTarget') ? num(v) : v;
   if (k === 'target'){
     state.teamTarget = state.people.reduce((acc, x) => acc + num(x.target), 0);
   }
@@ -1116,7 +1128,7 @@ function editInsuranceMTD(id, k, v){
 function addSO(){
   const name = prompt('New SO name');
   if (!name || !name.trim()) return;
-  state.people.push({id: 'so' + Date.now(), name: name.trim(), cluster:'Unassigned', target:0, code:'', baseL:0, baseC:0});
+  state.people.push({id: 'so' + Date.now(), name: name.trim(), cluster:'Unassigned', target:0, baseTarget:0, code:'', baseL:0, baseC:0});
   state.teamTarget = state.people.reduce((acc, x) => acc + num(x.target), 0);
   pushHistory('SO added', name.trim());
   persist(); render(); toast('SO added');
@@ -1414,11 +1426,14 @@ function viewLoans(){
   state.loans = state.loans || [];
   const totalAmt = state.loans.reduce((a,b) => a + b.loanAmount, 0);
 
-  return '<div class="panel"><h2>📝 Loan Data Punching</h2>' +
-    '<div class="note" style="margin-bottom:12px">Punch individual loan disbursement records manually. Required fields: Bank Name, Loan A/c No, Loan Amount, Loan Date, and Case Done By (SO Name).</div>' +
+  return '<div class="panel"><h2>📝 Loan Data Punching (Partner Banks)</h2>' +
+    '<div class="note" style="margin-bottom:12px">Punch individual loan disbursement records across partner banks (<b>Bajaj, ICICI, HDFC, Muthoot Fincorp, Kotak, Axis, AU</b>).</div>' +
     '<form onsubmit="event.preventDefault(); addManualLoan(this);" class="formgrid">' +
-      '<div class="field"><label>Bank Name</label><input type="text" name="bankName" placeholder="e.g. HDFC / SBI / Axis" required></div>' +
-      '<div class="field"><label>Loan A/c No.</label><input type="text" name="loanAcNo" placeholder="Account Number" required></div>' +
+      '<div class="field"><label>Partner Bank / NBFC</label><select name="bankName" required>' +
+        PARTNER_BANKS.map(b => '<option value="' + esc(b) + '">' + esc(b) + '</option>').join('') +
+        '<option value="Other Bank">Other Bank</option>' +
+      '</select></div>' +
+      '<div class="field"><label>Loan A/c No.</label><input type="text" name="loanAcNo" placeholder="Account / LAN No." required></div>' +
       '<div class="field"><label>Loan Amount (₹ Lakhs)</label><input type="number" min="0" step="0.01" name="loanAmount" placeholder="e.g. 12.50" required></div>' +
       '<div class="field"><label>Loan Date</label><input type="date" name="loanDate" value="' + state.asOf + '" required></div>' +
       '<div class="field"><label>Case Done By (SO Name)</label><select name="soId" required>' +
@@ -1451,39 +1466,101 @@ function viewLoans(){
   '</div>';
 }
 
+function normalizePartnerBank(raw){
+  const s = String(raw || '').trim().toLowerCase();
+  if (!s) return 'Other Bank';
+  if (s.includes('bajaj')) return 'Bajaj Finance';
+  if (s.includes('icici')) return 'ICICI Bank';
+  if (s.includes('hdfc')) return 'HDFC Bank';
+  if (s.includes('muthoot')) return 'Muthoot Fincorp';
+  if (s.includes('kotak')) return 'Kotak Mahindra Bank';
+  if (s.includes('axis')) return 'Axis Bank';
+  if (s === 'au' || s.includes('au small') || s.includes('au bank')) return 'AU Small Finance Bank';
+  return String(raw).trim();
+}
+
+function getBankWiseSummary(){
+  const ym = getYearMonth();
+  const asOf = state.asOf;
+  const bankMap = {};
+  PARTNER_BANKS.forEach(b => {
+    bankMap[b] = { bank: b, ftdCases: 0, ftdAmount: 0, mtdCases: 0, mtdAmount: 0 };
+  });
+  (state.loans || []).forEach(l => {
+    if (!l.loanDate || !l.loanDate.startsWith(ym) || l.loanDate > asOf) return;
+    const b = normalizePartnerBank(l.bankName);
+    if (!bankMap[b]) bankMap[b] = { bank: b, ftdCases: 0, ftdAmount: 0, mtdCases: 0, mtdAmount: 0 };
+    bankMap[b].mtdCases++;
+    bankMap[b].mtdAmount += num(l.loanAmount);
+    if (l.loanDate === asOf){
+      bankMap[b].ftdCases++;
+      bankMap[b].ftdAmount += num(l.loanAmount);
+    }
+  });
+  return Object.values(bankMap);
+}
+
+function bankWiseWhatsAppText(){
+  const list = getBankWiseSummary();
+  const totFtdC = list.reduce((a,b) => a + b.ftdCases, 0);
+  const totFtdL = list.reduce((a,b) => a + b.ftdAmount, 0);
+  const totMtdC = list.reduce((a,b) => a + b.mtdCases, 0);
+  const totMtdL = list.reduce((a,b) => a + b.mtdAmount, 0);
+  const dateStr = state.asOf.split('-').reverse().join('-');
+  let txt = '🏦 *BANK-WISE GL DISBURSEMENT REPORT* 🏦\n';
+  txt += '📅 *Date:* ' + dateStr + ' (' + MONTH_NAMES[getMonth()-1] + ' ' + getYear() + ')\n';
+  txt += '━━━━━━━━━━━━━━━━━━━━━\n\n';
+  list.forEach((b, i) => {
+    txt += (i+1) + '. *' + b.bank + '*\n';
+    txt += '   ⚡ FTD: ₹' + fmt(b.ftdAmount) + ' L (' + b.ftdCases + ') | 🚀 MTD: ₹' + fmt(b.mtdAmount) + ' L (' + b.mtdCases + ')\n';
+  });
+  txt += '\n━━━━━━━━━━━━━━━━━━━━━\n';
+  txt += '📊 *TOTAL BANK DISBURSEMENT:*\n';
+  txt += '⚡ *FTD Total:* ₹' + fmt(totFtdL) + ' L (' + totFtdC + ' Cases)\n';
+  txt += '🚀 *MTD Total:* ₹' + fmt(totMtdL) + ' L (' + totMtdC + ' Cases)\n';
+  txt += '━━━━━━━━━━━━━━━━━━━━━';
+  return txt;
+}
+
 function viewBankMis(){
   state.loans = state.loans || [];
-  // Group by Bank Name
-  const bankMap = {};
-  state.loans.forEach(l => {
-    const b = l.bankName || 'Other';
-    bankMap[b] = bankMap[b] || { bank: b, count: 0, amount: 0 };
-    bankMap[b].count++;
-    bankMap[b].amount += l.loanAmount;
-  });
-  const bankSummary = Object.values(bankMap).sort((a,b) => b.amount - a.amount);
-  const totalAmt = state.loans.reduce((a,b) => a + b.loanAmount, 0);
+  const bankSummary = getBankWiseSummary();
+  const totFtdC = bankSummary.reduce((a,b) => a + b.ftdCases, 0);
+  const totFtdL = bankSummary.reduce((a,b) => a + b.ftdAmount, 0);
+  const totMtdC = bankSummary.reduce((a,b) => a + b.mtdCases, 0);
+  const totMtdL = bankSummary.reduce((a,b) => a + b.mtdAmount, 0);
 
-  return '<div class="panel"><h2>📊 Bank MIS & Portfolio Summary</h2>' +
-    '<div class="note" style="margin-bottom:12px">Consolidated Management Information System (MIS) breakdown of loan disbursements mapped by Partner Bank, Loan Account Number, Amount, Date, and SO Name.</div>' +
+  return '<div class="panel"><h2>📊 Bank-wise Disbursement Reporting Structure (' + MONTH_NAMES[getMonth()-1] + ' ' + getYear() + ')</h2>' +
+    '<div class="note" style="margin-bottom:12px">Structured FTD & MTD disbursement tracking across all 7 Partner Banks: <b>Bajaj, ICICI, HDFC, Muthoot Fincorp, Kotak, Axis, and AU</b>.</div>' +
     '<div class="grid3" style="margin-top:10px">' +
-      '<div class="kpi gold"><div class="kpi-body"><label>Total Bank MIS Volume</label><strong>₹' + fmt(totalAmt) + ' L</strong><small>' + state.loans.length + ' Total Loans</small></div></div>' +
-      '<div class="kpi green"><div class="kpi-body"><label>Partner Banks</label><strong>' + bankSummary.length + ' Banks</strong><small>Active Lenders</small></div></div>' +
-      '<div class="kpi blue"><div class="kpi-body"><label>Auto-Reconciled</label><strong>' + state.loans.filter(x=>x.status.includes('Verified')).length + ' Cases</strong><small>SO Tagged</small></div></div>' +
+      '<div class="kpi gold"><div class="kpi-body"><label>MTD Bank Disbursement</label><strong>₹' + fmt(totMtdL) + ' L</strong><small>' + totMtdC + ' Total Cases</small></div></div>' +
+      '<div class="kpi blue"><div class="kpi-body"><label>FTD Bank Disbursement</label><strong>₹' + fmt(totFtdL) + ' L</strong><small>' + totFtdC + ' Cases Today</small></div></div>' +
+      '<div class="kpi green"><div class="kpi-body"><label>Active Partner Banks</label><strong>' + bankSummary.filter(x => x.mtdAmount > 0).length + ' / ' + bankSummary.length + '</strong><small>Contributing Lenders</small></div></div>' +
+    '</div>' +
+    '<div class="actions">' +
+      '<button class="btn gold" onclick="fallbackCopy(bankWiseWhatsAppText())">📋 Copy Bank-wise WhatsApp Report</button>' +
+      '<button class="btn" onclick="window.open(\'https://wa.me/?text=\'+encodeURIComponent(bankWiseWhatsAppText()),\'_blank\')">📲 Share on WhatsApp</button>' +
+      '<button class="btn light" onclick="setTab(\'loans\')">+ Punch Bank Loan</button>' +
     '</div>' +
   '</div>' +
-  '<div class="panel"><h2>🏦 Bank-wise Distribution</h2>' +
+  '<div class="panel"><h2>🏦 Partner Bank-wise FTD & MTD Summary</h2>' +
     '<div class="scroll"><table><thead><tr>' +
-      '<th>Bank Name</th><th>Total Cases</th><th>Disbursed Amount (₹L)</th><th>% Share</th>' +
+      '<th>#</th><th>Partner Bank / NBFC</th><th>FTD Cases</th><th>FTD ₹L</th><th>MTD Cases</th><th>MTD ₹L</th><th>Portfolio Share %</th>' +
     '</tr></thead><tbody>' +
-    (bankSummary.length ? bankSummary.map(b =>
+    bankSummary.map((b, idx) =>
       '<tr>' +
+        '<td>' + (idx+1) + '</td>' +
         '<td><b>' + esc(b.bank) + '</b></td>' +
-        '<td>' + b.count + '</td>' +
-        '<td><b>₹' + fmt(b.amount) + ' L</b></td>' +
-        '<td>' + fmt(totalDays ? (100 * b.amount / Math.max(1, totalAmt)) : 0, 1) + '%</td>' +
+        '<td>' + b.ftdCases + '</td>' +
+        '<td><b>₹' + fmt(b.ftdAmount) + ' L</b></td>' +
+        '<td>' + b.mtdCases + '</td>' +
+        '<td><b>₹' + fmt(b.mtdAmount) + ' L</b></td>' +
+        '<td>' + fmt(totMtdL > 0 ? (100 * b.mtdAmount / totMtdL) : 0, 1) + '%</td>' +
       '</tr>'
-    ).join('') : '<tr><td colspan="4" class="muted center">No bank MIS data available.</td></tr>') +
+    ).join('') +
+    '<tr style="background:#eef3fa;font-weight:850">' +
+      '<td>—</td><td>TOTAL ALL BANKS</td><td>' + totFtdC + '</td><td>₹' + fmt(totFtdL) + ' L</td><td>' + totMtdC + '</td><td>₹' + fmt(totMtdL) + ' L</td><td>100.0%</td>' +
+    '</tr>' +
     '</tbody></table></div>' +
   '</div>' +
   '<div class="panel"><h2>📋 Full Bank MIS Ledger</h2>' +
@@ -1742,7 +1819,7 @@ function viewTracker(){
       '<div class="note" style="margin-bottom:12px;background:#eef6ff;border-color:#b9d2f5;color:#1e40af">ℹ️ *Fully Editable:* Every cell in this table auto-saves instantly on change. Use the Save button above to force backup.</div>' +
       sortSel +
       '<div class="scroll"><table><thead><tr>' +
-        '<th>SO / Cluster</th><th>Target ₹L</th><th>FTD Cases</th><th>FTD ₹L</th>' +
+        '<th>SO / Cluster</th><th>Base Target ₹L (Salary)</th><th>Target ₹L</th><th>FTD Cases</th><th>FTD ₹L</th>' +
         '<th>BT Logins</th><th>Retail Leads</th>' +
         '<th>Ins FTD Pol</th><th>Ins FTD ₹</th><th>Ins MTD Pol (Edit)</th><th>Ins MTD ₹ (Edit)</th>' +
         '<th>MTD Cases (Edit)</th><th>Reporting MTD ₹L (Edit)</th><th>System Punched ₹L</th><th>Variance ₹L</th><th>Ach %</th><th>Gap ₹L</th><th>Req DRR</th><th>Trend</th>' +
@@ -1754,8 +1831,9 @@ function viewTracker(){
         const diffBadge = Math.abs(diff) < 0.01 ? '<span class="pill good">Match (0)</span>' : '<span class="pill bad">Diff: ₹' + fmt(diff) + 'L</span>';
         const todayE = entry(p.id, state.asOf);
         return '<tr>' +
-          '<td><b>' + esc(p.name) + '</b><div class="muted">' + esc(p.cluster) + '</div></td>' +
-          '<td><input type="number" min="0" step="0.01" value="' + p.target + '" onchange="editPerson(\'' + p.id + '\',\'target\',this.value)" title="Edit Target"></td>' +
+          '<td><b>' + esc(p.name) + '</b><div class="muted">' + esc(p.cluster) + ' • ' + (p.salJustified ? '<span style="color:var(--green);font-weight:800">✅ Salary Justified</span>' : '<span style="color:var(--red);font-weight:750">⚠️ ' + fmt(p.salPct,0) + '% of Base</span>') + '</div></td>' +
+          '<td><input type="number" min="0" step="0.01" value="' + p.baseTarget + '" onchange="editPerson(\'' + p.id + '\',\'baseTarget\',this.value)" title="Edit Base Target (Salary Justification)"></td>' +
+          '<td><input type="number" min="0" step="0.01" value="' + p.target + '" onchange="editPerson(\'' + p.id + '\',\'target\',this.value)" title="Edit Stretch Target"></td>' +
           '<td><input type="number" min="0" step="1" value="' + p.ftdC + '" onchange="editDaily(\'' + p.id + '\',\'cases\',this.value)" title="Edit FTD Cases"></td>' +
           '<td><input type="number" min="0" step="0.01" value="' + p.ftdL + '" onchange="editDaily(\'' + p.id + '\',\'amount\',this.value)" title="Edit FTD Amount"></td>' +
           '<td><input type="number" min="0" step="1" value="' + todayE.btLogins + '" onchange="editDaily(\'' + p.id + '\',\'btLogins\',this.value)" title="Edit FTD BT Logins"></td>' +
@@ -2369,13 +2447,14 @@ function viewControls(){
   '</div>' +
   '<div class="panel"><h2>👥 SO Management (Active / Exit Status)</h2>' +
     '<div class="scroll"><table><thead><tr>' +
-      '<th>SO Name</th><th>Emp Code</th><th>Cluster</th><th>Target ₹L</th><th>Status</th><th>Action</th>' +
+      '<th>SO Name</th><th>Emp Code</th><th>Cluster</th><th>Base Target ₹L (Salary)</th><th>Stretch Target ₹L</th><th>Status</th><th>Action</th>' +
     '</tr></thead><tbody>' +
     state.people.map(p =>
       '<tr>' +
         '<td><input value="' + esc(p.name) + '" onchange="editPerson(\'' + p.id + '\',\'name\',this.value)"></td>' +
         '<td><input value="' + esc(p.code || '') + '" onchange="editPerson(\'' + p.id + '\',\'code\',this.value)"></td>' +
         '<td><input value="' + esc(p.cluster) + '" onchange="editPerson(\'' + p.id + '\',\'cluster\',this.value)"></td>' +
+        '<td><input type="number" min="0" value="' + (p.baseTarget !== undefined ? p.baseTarget : Math.round(num(p.target)*0.5)) + '" onchange="editPerson(\'' + p.id + '\',\'baseTarget\',this.value)"></td>' +
         '<td><input type="number" min="0" value="' + p.target + '" onchange="editPerson(\'' + p.id + '\',\'target\',this.value)"></td>' +
         '<td><select onchange="editPerson(\'' + p.id + '\',\'status\',this.value)"><option value="Active" ' + (p.status !== 'Exit' ? 'selected' : '') + '>Active</option><option value="Exit" ' + (p.status === 'Exit' ? 'selected' : '') + '>Exit</option></select></td>' +
         '<td><button class="btn danger" onclick="removeSO(\'' + p.id + '\')">Delete</button></td>' +
@@ -2597,6 +2676,8 @@ const TABS = [
   ['ai', '🤖 AI Hub'],
   ['mitra',       '🤖 GL Mitra'],
   ['league',      '🏏 GL Premier League'],
+  ['incentives',  '💰 Salary & Incentives'],
+  ['pipeline',    '🔄 Lead Pipeline'],
   ['wizard',      '🎯 Target Wizard'],
   ['executive',   '📑 Executive Report'],
   ['simulator',   '🎯 Simulator'],
@@ -2627,6 +2708,8 @@ const VIEWS = {
   ai: viewAIHub,
   mitra: viewGLMitra,
   league: viewPremierLeague,
+  incentives: viewSalaryAndIncentives,
+  pipeline: viewPipeline,
   wizard: viewTargetWizard,
   executive: viewExecutiveSummary,
   simulator: viewSimulator,
@@ -3010,18 +3093,87 @@ function viewPremierLeague(){
   '</div>';
 }
 
-// 3. Target Re-Allocation Wizard
+// 3. Target Re-Allocation & Individual SO DRR Wizard
+function wizardWhatsAppText(){
+  const wdTotal = Math.max(1, num(state.workingDays));
+  const wdRem = Math.max(1, remaining());
+  const dateStr = state.asOf.split('-').reverse().join('-');
+  const rs = rows().sort((a,b) => b.gap - a.gap);
+  let txt = '🎯 *SO-WISE TARGET & DRR BREAKDOWN* 🎯\n';
+  txt += '📅 *Date:* ' + dateStr + ' (' + MONTH_NAMES[getMonth()-1] + ' ' + getYear() + ')\n';
+  txt += '🗓️ *Working Days:* ' + wdTotal + ' Total | ' + remaining() + ' Remaining\n';
+  txt += '━━━━━━━━━━━━━━━━━━━━━\n\n';
+  rs.forEach((p, i) => {
+    const gap = Math.max(0, num(p.target) - num(p.mtdL));
+    const drrTotalWd = gap / wdTotal;
+    const drrRemWd = remaining() > 0 ? (gap / remaining()) : gap;
+    txt += (i+1) + '. *' + p.name + '* (' + p.cluster + ')\n';
+    txt += '   🎯 Target: ₹' + fmt(p.target) + ' L | 🚀 MTD: ₹' + fmt(p.mtdL) + ' L | 📉 Gap: ₹' + fmt(gap) + ' L\n';
+    txt += '   ⏱️ DRR (÷ ' + wdTotal + ' Working Days): *₹' + fmt(drrTotalWd) + ' L/day*\n';
+    txt += '   ⚡ Ask DRR (÷ ' + remaining() + ' Left Days): *₹' + fmt(drrRemWd) + ' L/day*\n\n';
+  });
+  txt += '━━━━━━━━━━━━━━━━━━━━━';
+  return txt;
+}
+
 function viewTargetWizard(){
-  return '<div class="panel"><h2>🎯 Smart Target Re-Allocation Wizard</h2>' +
-    '<div class="note" style="margin-bottom:12px">Automatically analyze cluster and SO run-rates to suggest optimized target adjustments for the remainder of the month.</div>' +
-    '<div class="actions" style="margin-bottom:12px">' +
-      '<button class="btn gold" onclick="toast(\'Target re-allocation model calculated successfully!\')">⚡ Run AI Target Optimization</button>' +
+  const ym = getYearMonth();
+  const totalDays = getDaysInMonth(ym);
+  const wdTotal = Math.max(1, num(state.workingDays));
+  const remDays = remaining();
+  const rs = rows();
+  const totTarget = rs.reduce((a,b) => a + num(b.target), 0);
+  const totMtd = rs.reduce((a,b) => a + num(b.mtdL), 0);
+  const totGap = Math.max(0, totTarget - totMtd);
+  const teamDrrTotalWd = totGap / wdTotal;
+  const teamDrrRemWd = remDays > 0 ? (totGap / remDays) : totGap;
+
+  return '<div class="panel"><h2>🎯 Target Wizard & Individual SO-wise DRR Calculator</h2>' +
+    '<div class="note" style="margin-bottom:12px">Calculate individual SO-wise Daily Run Rate (DRR) using the exact formula: <b>(Target − MTD Achievement) ÷ Working Days</b>, alongside Remaining Working Days Ask DRR.</div>' +
+    '<div class="formgrid" style="margin-bottom:14px">' +
+      '<div class="field"><label>Total Working Days (' + MONTH_NAMES[getMonth()-1] + ')</label>' +
+        '<input type="number" min="1" max="' + totalDays + '" value="' + state.workingDays + '" onchange="setConfig(\'workingDays\',this.value)"></div>' +
+      '<div class="field"><label>Elapsed Working Days</label>' +
+        '<input type="text" value="' + elapsed() + ' days" readonly style="background:#f8fbff;font-weight:750"></div>' +
+      '<div class="field"><label>Remaining Working Days</label>' +
+        '<input type="text" value="' + remDays + ' days" readonly style="background:#f8fbff;font-weight:750"></div>' +
     '</div>' +
-    '<div class="scroll"><table><thead><tr><th>SO Name</th><th>Cluster</th><th>Current Target ₹L</th><th>MTD Ach ₹L</th><th>Suggested Revised Target ₹L</th></tr></thead><tbody>' +
-    rows().map(p => {
+    '<div class="grid3" style="margin-bottom:14px">' +
+      '<div class="kpi red"><div class="kpi-body"><label>Team Balance Gap (Target − MTD)</label><strong>₹' + fmt(totGap) + ' L</strong><small>' + cr(totGap) + ' remaining</small></div></div>' +
+      '<div class="kpi gold"><div class="kpi-body"><label>Team DRR (÷ ' + wdTotal + ' Working Days)</label><strong>₹' + fmt(teamDrrTotalWd) + ' L/day</strong><small>(Target − MTD) ÷ Working Days</small></div></div>' +
+      '<div class="kpi blue"><div class="kpi-body"><label>Team Ask DRR (÷ ' + remDays + ' Days Left)</label><strong>₹' + fmt(teamDrrRemWd) + ' L/day</strong><small>(Target − MTD) ÷ Remaining Days</small></div></div>' +
+    '</div>' +
+    '<div class="actions" style="margin-bottom:12px">' +
+      '<button class="btn gold" onclick="fallbackCopy(wizardWhatsAppText())">📋 Copy SO-wise DRR WhatsApp</button>' +
+      '<button class="btn" onclick="window.open(\'https://wa.me/?text=\'+encodeURIComponent(wizardWhatsAppText()),\'_blank\')">📲 Share DRR on WhatsApp</button>' +
+      '<button class="btn light" onclick="toast(\'Target & DRR recalculated for ' + wdTotal + ' working days!\')">⚡ Recalculate DRR</button>' +
+    '</div>' +
+    '<div class="scroll"><table><thead><tr>' +
+      '<th>SO Name</th><th>Cluster</th><th>Target ₹L (Edit)</th><th>MTD Ach ₹L</th><th>Balance Gap ₹L<br><span style="font-size:9px;font-weight:600">(Target − MTD)</span></th>' +
+      '<th>Working Days</th><th>SO DRR (₹L/Day)<br><span style="font-size:9px;font-weight:600">(Target − MTD) ÷ Working Days</span></th>' +
+      '<th>Remaining Ask DRR<br><span style="font-size:9px;font-weight:600">(÷ ' + remDays + ' Days Left)</span></th><th>Suggested Revised Target ₹L</th>' +
+    '</tr></thead><tbody>' +
+    rs.map(p => {
+      const gap = Math.max(0, num(p.target) - num(p.mtdL));
+      const drrByWorkingDays = gap / wdTotal;
+      const drrByRemainingDays = remDays > 0 ? (gap / remDays) : gap;
       const suggested = Math.round(p.target * (p.pct >= 80 ? 1.1 : 0.95));
-      return '<tr><td><b>' + esc(p.name) + '</b></td><td>' + esc(p.cluster) + '</td><td>' + fmt(p.target) + '</td><td>' + fmt(p.mtdL) + '</td><td><b>₹' + suggested + ' L</b></td></tr>';
+      return '<tr>' +
+        '<td><b>' + esc(p.name) + '</b></td>' +
+        '<td>' + esc(p.cluster) + '</td>' +
+        '<td><input type="number" min="0" step="1" value="' + p.target + '" onchange="editPerson(\'' + p.id + '\',\'target\',this.value)"></td>' +
+        '<td><b>₹' + fmt(p.mtdL) + ' L</b></td>' +
+        '<td><b style="color:var(--red)">₹' + fmt(gap) + ' L</b></td>' +
+        '<td>' + wdTotal + '</td>' +
+        '<td style="background:#fffdf5"><b style="color:#b45309;font-size:13px">₹' + fmt(drrByWorkingDays) + ' L</b></td>' +
+        '<td><b style="color:var(--blue)">₹' + fmt(drrByRemainingDays) + ' L</b></td>' +
+        '<td><b>₹' + suggested + ' L</b></td>' +
+      '</tr>';
     }).join('') +
+    '<tr style="background:#eef3fa;font-weight:850">' +
+      '<td>TOTAL / TEAM</td><td>All Clusters</td><td>₹' + fmt(totTarget) + ' L</td><td>₹' + fmt(totMtd) + ' L</td>' +
+      '<td>₹' + fmt(totGap) + ' L</td><td>' + wdTotal + '</td><td>₹' + fmt(teamDrrTotalWd) + ' L/day</td><td>₹' + fmt(teamDrrRemWd) + ' L/day</td><td>—</td>' +
+    '</tr>' +
     '</tbody></table></div>' +
   '</div>';
 }
@@ -3048,6 +3200,162 @@ function resetCurrentMonthFigures(){
   pushHistory('Month Reset', 'Cleared FTD, MTD & Insurance for ' + label);
   persist(); render();
   toast(label + ' FTD, MTD & Insurance reset to 0');
+}
+
+
+
+/* ================= NEW MODULES v36: PIPELINE, SALARY & INCENTIVES, CASE MODAL ================= */
+
+function openSoLoanCasesModal(soId){
+  const p = state.people.find(x => String(x.id) === String(soId));
+  const ym = getYearMonth();
+  const loans = (state.loans || []).filter(l => String(l.soId) === String(soId) && l.loanDate && l.loanDate.startsWith(ym));
+  const totalAmt = loans.reduce((a,b) => a + num(b.loanAmount), 0);
+  let modal = document.getElementById('soLoanCasesModal');
+  if (!modal){
+    modal = document.createElement('div');
+    modal.id = 'soLoanCasesModal';
+    modal.style.cssText = 'position:fixed;inset:0;background:rgba(13,26,47,.62);z-index:99999;display:flex;align-items:center;justify-content:center;padding:14px';
+    document.body.appendChild(modal);
+  }
+  modal.innerHTML = '<div style="background:#fff;border-radius:16px;max-width:680px;width:100%;max-height:85vh;overflow:auto;padding:18px;box-shadow:0 16px 48px rgba(10,22,40,.35)">' +
+    '<div class="flex between" style="margin-bottom:10px">' +
+      '<div><h3 style="margin:0;font-size:16px">🔍 Case-wise Loans • ' + esc(p ? p.name : 'SO') + '</h3>' +
+      '<div class="muted">' + MONTH_NAMES[getMonth()-1] + ' ' + getYear() + ' • Total Punched: ₹' + fmt(totalAmt) + ' L (' + loans.length + ' cases)</div></div>' +
+      '<button class="btn danger" onclick="document.getElementById(\'soLoanCasesModal\').remove()">✕ Close</button>' +
+    '</div>' +
+    '<div class="scroll"><table style="min-width:520px"><thead><tr><th>Date</th><th>Partner Bank</th><th>Loan A/c No</th><th>Amount ₹L</th><th>Status</th></tr></thead><tbody>' +
+    (loans.length ? loans.map(l =>
+      '<tr><td>' + esc(l.loanDate) + '</td><td><b>' + esc(normalizePartnerBank(l.bankName)) + '</b></td><td>' + esc(l.loanAcNo) + '</td><td><b>₹' + fmt(l.loanAmount) + ' L</b></td><td><span class="pill good">' + esc(l.status) + '</span></td></tr>'
+    ).join('') : '<tr><td colspan="5" class="muted center">No system-punched loans for this SO in ' + MONTH_NAMES[getMonth()-1] + '.</td></tr>') +
+    '</tbody></table></div>' +
+  '</div>';
+}
+
+// Customer Lead & Renewal Pipeline Tracker
+function addPipelineLead(form){
+  const soId = form.leadSoId.value;
+  const custName = form.leadCust.value.trim();
+  const bankName = form.leadBank.value;
+  const estAmt = num(form.leadAmt.value);
+  const stage = form.leadStage.value;
+  const followDate = form.leadDate.value || state.asOf;
+  if (!soId || !custName || !estAmt){ toast('Fill SO, Customer Name, and Expected Amount'); return; }
+  state.pipeline = state.pipeline || [];
+  state.pipeline.push({
+    id: 'lead_' + Date.now(),
+    soId, custName, bankName, estAmt, stage, followDate
+  });
+  pushHistory('Lead Added', custName + ' (₹' + estAmt + 'L • ' + stage + ')');
+  persist(); render();
+  toast('Lead added to pipeline');
+  form.reset();
+}
+
+function updateLeadStage(leadId, newStage){
+  state.pipeline = state.pipeline || [];
+  const item = state.pipeline.find(x => x.id === leadId);
+  if (!item) return;
+  item.stage = newStage;
+  pushHistory('Lead Stage Updated', item.custName + ' → ' + newStage);
+  persist(); render();
+  toast('Stage updated to ' + newStage);
+}
+
+function deletePipelineLead(leadId){
+  state.pipeline = (state.pipeline || []).filter(x => x.id !== leadId);
+  persist(); render();
+  toast('Lead removed');
+}
+
+function viewPipeline(){
+  state.pipeline = state.pipeline || [];
+  const totalPipe = state.pipeline.reduce((a,b) => a + num(b.estAmt), 0);
+  const hotPipe = state.pipeline.filter(x => x.stage === 'Hot Lead' || x.stage === 'Login Done').reduce((a,b) => a + num(b.estAmt), 0);
+
+  return '<div class="panel"><h2>🔄 Customer Lead & Renewal Pipeline Tracker</h2>' +
+    '<div class="note" style="margin-bottom:12px">Track prospective Gold Loan & Balance Transfer (BT) cases stage-by-stage across partner banks.</div>' +
+    '<div class="grid3" style="margin-bottom:14px">' +
+      '<div class="kpi gold"><div class="kpi-body"><label>Total Pipeline Value</label><strong>₹' + fmt(totalPipe) + ' L</strong><small>' + state.pipeline.length + ' Active Leads</small></div></div>' +
+      '<div class="kpi green"><div class="kpi-body"><label>Hot & Login Pipeline</label><strong>₹' + fmt(hotPipe) + ' L</strong><small>High Conversion Ready</small></div></div>' +
+      '<div class="kpi blue"><div class="kpi-body"><label>Disbursed from Pipe</label><strong>' + state.pipeline.filter(x => x.stage === 'Disbursed').length + ' Cases</strong><small>Closed Won</small></div></div>' +
+    '</div>' +
+    '<form onsubmit="event.preventDefault(); addPipelineLead(this);" class="formgrid">' +
+      '<div class="field"><label>Service Officer (SO)</label><select name="leadSoId" required>' +
+        state.people.map(p => '<option value="' + p.id + '">' + esc(p.name) + ' (' + esc(p.cluster) + ')</option>').join('') +
+      '</select></div>' +
+      '<div class="field"><label>Customer Name</label><input type="text" name="leadCust" placeholder="e.g. Rajesh Sharma" required></div>' +
+      '<div class="field"><label>Target Bank</label><select name="leadBank">' +
+        PARTNER_BANKS.map(b => '<option value="' + esc(b) + '">' + esc(b) + '</option>').join('') +
+      '</select></div>' +
+      '<div class="field"><label>Expected Loan (₹L)</label><input type="number" min="0" step="0.01" name="leadAmt" placeholder="e.g. 8.50" required></div>' +
+      '<div class="field"><label>Pipeline Stage</label><select name="leadStage">' +
+        '<option>Hot Lead</option><option>Valuation Done</option><option>Login Done</option><option>Disbursed</option><option>Cold / Follow-up</option>' +
+      '</select></div>' +
+      '<div class="field"><label>Follow-up Date</label><input type="date" name="leadDate" value="' + state.asOf + '"></div>' +
+    '</form>' +
+    '<div class="actions" style="margin-top:10px"><button class="btn gold" onclick="addPipelineLead(this.form)">+ Add Pipeline Lead</button></div>' +
+  '</div>' +
+  '<div class="panel"><h2>📋 Active Lead Pipeline Register</h2>' +
+    '<div class="scroll"><table><thead><tr><th>Follow-up</th><th>SO Name</th><th>Cluster</th><th>Customer</th><th>Partner Bank</th><th>Amount ₹L</th><th>Stage</th><th></th></tr></thead><tbody>' +
+    (state.pipeline.length ? state.pipeline.slice().reverse().map(ld => {
+      const p = state.people.find(x => x.id === ld.soId);
+      return '<tr>' +
+        '<td>' + esc(ld.followDate) + '</td>' +
+        '<td><b>' + esc(p ? p.name : 'SO') + '</b></td>' +
+        '<td>' + esc(p ? p.cluster : '') + '</td>' +
+        '<td><b>' + esc(ld.custName) + '</b></td>' +
+        '<td>' + esc(ld.bankName) + '</td>' +
+        '<td><b>₹' + fmt(ld.estAmt) + ' L</b></td>' +
+        '<td><select onchange="updateLeadStage(\'' + ld.id + '\',this.value)">' +
+          ['Hot Lead','Valuation Done','Login Done','Disbursed','Cold / Follow-up'].map(st => '<option ' + (ld.stage===st?'selected':'') + '>' + st + '</option>').join('') +
+        '</select></td>' +
+        '<td><button class="btn danger" onclick="deletePipelineLead(\'' + ld.id + '\')">✕</button></td>' +
+      '</tr>';
+    }).join('') : '<tr><td colspan="8" class="muted center">No pipeline leads added yet.</td></tr>') +
+    '</tbody></table></div>' +
+  '</div>';
+}
+
+// Salary Justification & Incentive Estimator View
+function viewSalaryAndIncentives(){
+  const rs = rows().sort((a,b) => b.salPct - a.salPct);
+  const insList = insuranceRows();
+  const justifiedCount = rs.filter(p => p.salJustified).length;
+  const totalBase = rs.reduce((a,b) => a + num(b.baseTarget), 0);
+  const totalMtd = rs.reduce((a,b) => a + num(b.mtdL), 0);
+
+  return '<div class="panel"><h2>💰 Salary Justification & Incentive Estimator (' + MONTH_NAMES[getMonth()-1] + ' ' + getYear() + ')</h2>' +
+    '<div class="note" style="margin-bottom:12px">Evaluates every SO against their <b>Base Target (Minimum Viable Business to Justify Salary)</b> as well as Stretch Target achievement and Insurance cross-sell slabs.</div>' +
+    '<div class="grid3" style="margin-bottom:14px">' +
+      '<div class="kpi gold"><div class="kpi-body"><label>Team Base Target (Salary)</label><strong>₹' + fmt(totalBase) + ' L</strong><small>' + cr(totalBase) + ' Minimum Threshold</small></div></div>' +
+      '<div class="kpi green"><div class="kpi-body"><label>Salary Justified SOs</label><strong>' + justifiedCount + ' / ' + rs.length + '</strong><small>Achieved >= 100% Base Target</small></div></div>' +
+      '<div class="kpi blue"><div class="kpi-body"><label>Team Base Coverage</label><strong>' + fmt(totalBase > 0 ? (100*totalMtd/totalBase) : 0, 1) + '%</strong><small>MTD vs Team Base Target</small></div></div>' +
+    '</div>' +
+    '<div class="scroll"><table><thead><tr>' +
+      '<th>SO Name</th><th>Cluster</th><th>Base Target ₹L</th><th>Stretch Target ₹L</th><th>MTD Ach ₹L</th><th>Base Coverage %</th><th>Salary Status</th><th>Est. Incentive Slab</th>' +
+    '</tr></thead><tbody>' +
+    rs.map(p => {
+      const ins = insList.find(x => x.id === p.id) || { insMtdPremium: 0 };
+      const slab = p.pct >= 110 ? '🏆 Super Accelerator (110%+)' :
+                   p.pct >= 100 ? '🌟 Full Target Slab (100%)' :
+                   p.salJustified ? '✅ Base Qualify Slab' : '— Below Base Threshold';
+      const stPill = p.salJustified ? '<span class="pill good">JUSTIFIED</span>' :
+                     (p.salPct >= 75 ? '<span class="pill warn">NEAR BASE (' + fmt(p.salPct,0) + '%)</span>' :
+                     '<span class="pill bad">DEFICIT (' + fmt(p.salPct,0) + '%)</span>');
+      return '<tr>' +
+        '<td><b>' + esc(p.name) + '</b></td>' +
+        '<td>' + esc(p.cluster) + '</td>' +
+        '<td><input type="number" min="0" step="1" value="' + p.baseTarget + '" onchange="editPerson(\'' + p.id + '\',\'baseTarget\',this.value)"></td>' +
+        '<td>' + fmt(p.target) + '</td>' +
+        '<td><b>₹' + fmt(p.mtdL) + ' L</b></td>' +
+        '<td><b>' + fmt(p.salPct,1) + '%</b></td>' +
+        '<td>' + stPill + '</td>' +
+        '<td><span class="pill info">' + slab + (ins.insMtdPremium >= 15000 ? ' + 🛡️ Ins Bonus' : '') + '</span></td>' +
+      '</tr>';
+    }).join('') +
+    '</tbody></table></div>' +
+  '</div>';
 }
 
 

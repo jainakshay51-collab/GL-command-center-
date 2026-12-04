@@ -3521,6 +3521,8 @@ function viewRetailLeads(){
     '<div class="actions" style="margin-top:10px">' +
       '<button class="btn gold" onclick="addRetailLead(this.form)">+ Save Retail Lead</button>' +
       '<button class="btn" onclick="fallbackCopy(retailLeadsWhatsAppText())">📋 Copy Day-Wise WhatsApp</button>' +
+      '<button class="btn light" onclick="copySoPortalLink()">🔗 Copy SO Portal Link</button>' +
+      '<button class="btn light" onclick="shareSoPortalLinkWhatsApp()">📲 Send SO Link on WhatsApp</button>' +
       '<button class="btn light" onclick="exportRetailLeadsCsv()">⬇ Export Excel/CSV</button>' +
     '</div>' +
   '</div>' +
@@ -3570,6 +3572,29 @@ function viewRetailLeads(){
 }
 
 
+
+function getSoPortalUrl(){
+  try {
+    const loc = window.location;
+    if (loc && loc.origin && loc.origin !== 'null'){
+      const basePath = loc.pathname.replace(/\/[^\/]*$/, '/');
+      return loc.origin + basePath + 'so_portal.html';
+    }
+  } catch(e){}
+  return 'https://shay51-collab.github.io/so_portal.html';
+}
+function copySoPortalLink(){
+  const url = getSoPortalUrl();
+  fallbackCopy(url);
+  toast('SO Portal Link copied: ' + url);
+}
+function shareSoPortalLinkWhatsApp(){
+  const url = getSoPortalUrl();
+  const msg = '📋 *MANIPAL RAJASTHAN — SO RETAIL LEADS PORTAL*\n\nDear Team,\nPlease submit your daily Retail Leads using the link below:\n👉 ' + url + '\n\n_Note: Only Retail Leads submission is enabled on this link._';
+  window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank', 'noopener');
+}
+
+
 /* ================= BOOT ================= */
 applyTheme();
 persist();
@@ -3582,7 +3607,7 @@ render();
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('sw.js?v=39').then(reg => {
+    navigator.serviceWorker.register('sw.js?v=40').then(reg => {
       reg.update();
     }).catch(() => {});
   });

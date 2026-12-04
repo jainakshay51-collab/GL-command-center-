@@ -3496,7 +3496,7 @@ function viewRetailLeads(){
       '<div class="field" style="grid-column:span 3"><label>Google Apps Script Web App URL</label>' +
         '<input type="url" id="rlCloudUrlInp" value="' + esc(cUrl) + '" placeholder="https://script.google.com/macros/s/.../exec"></div>' +
       '<div class="field" style="justify-content:flex-end"><label>&nbsp;</label>' +
-        '<button class="btn gold" onclick="setCloudUrl(document.getElementById('rlCloudUrlInp').value)">💾 Connect Cloud</button></div>' +
+        '<button class="btn gold" onclick="setCloudUrl(document.getElementById(\'rlCloudUrlInp\').value)">💾 Connect Cloud</button></div>' +
       '<div class="field" style="justify-content:flex-end"><label>&nbsp;</label>' +
         '<button class="btn" onclick="pullFromCloud(true);pushMasterToCloud(false)">🔄 Sync Now</button></div>' +
     '</div>' +
@@ -3618,7 +3618,7 @@ function shareSoPortalLinkWhatsApp(){
 
 
 /* ================= GOOGLE SHEET CLOUD SYNC ENGINE (v43) ================= */
-const CLOUD_URL_KEY = 'gl_command_cloud_webhook_v43';
+const CLOUD_URL_KEY = 'gl_command_cloud_webhook_v44';
 
 function getCloudUrl(){
   try {
@@ -3750,7 +3750,7 @@ render();
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('sw.js?v=43').then(reg => {
+    navigator.serviceWorker.register('sw.js?v=44').then(reg => {
       reg.update();
     }).catch(() => {});
   });

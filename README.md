@@ -1,7 +1,7 @@
-# GL Business Command Center & SO Field Portal (v43 Cloud Sync)
+# GL Business Command Center & SO Field Portal (v44 Cloud Sync)
 
 ## Included Files
-1. `index.html` — Master Regional Head Command Center (v43 with Two-Way Cloud Sync)
+1. `index.html` — Master Regional Head Command Center (v44 with Two-Way Cloud Sync)
 2. `so_portal.html` — SO Field Portal (Gold Loan & Insurance Read-Only View + Live Cloud Retail Leads Entry)
 3. `Google_Apps_Script_Backend.gs` — Google Sheet Cloud Sync Backend Script
 4. `manifest.json` & `sw.js` — PWA offline & auto-cache-refresh support

@@ -714,6 +714,7 @@ function changeMonthYear(year, month){
   pushHistory('Period Change', 'Switched to ' + MONTH_NAMES[month - 1] + ' ' + year);
   persist();
   render();
+setTimeout(() => pullFromCloud(false), 800);
 }
 
 /* ================= HOLIDAY HELPERS ================= */
@@ -3482,7 +3483,25 @@ function viewRetailLeads(){
     return { name: p.name, cluster: p.cluster, today: pToday, mtd: pLeads.length, logins: pLogins, disb: pDisb };
   }).filter(x => x.mtd > 0 || x.today > 0);
 
-  return '<div class="panel"><h2>📋 Retail Leads • SO Day-Wise Tracking</h2>' +
+  const cUrl = getCloudUrl();
+  return '<div class="panel" style="border-left:4px solid ' + (cUrl ? 'var(--green)' : 'var(--amber)') + '">' +
+    '<div class="flex between"><h2>☁️ Multi-Device Cloud Sync (SO Portal ↔ Master Portal)</h2>' +
+      '<span class="pill ' + (cUrl ? 'good' : 'warn') + '">' + (cUrl ? '🟢 Live Cloud Connected' : '⚠️ Not Connected') + '</span></div>' +
+    '<div class="note" style="margin-bottom:10px">' +
+      (cUrl
+        ? 'Connected to Google Sheet Cloud! Last sync: <b>' + esc(state.lastCloudPull || 'Just now') + '</b>. Share the SO Portal Link below — any lead submitted by an SO on their phone will sync here.'
+        : 'Paste your <b>Google Apps Script Web App URL</b> below so retail leads submitted by SOs on their phones automatically appear here!') +
+    '</div>' +
+    '<div class="formgrid">' +
+      '<div class="field" style="grid-column:span 3"><label>Google Apps Script Web App URL</label>' +
+        '<input type="url" id="rlCloudUrlInp" value="' + esc(cUrl) + '" placeholder="https://script.google.com/macros/s/.../exec"></div>' +
+      '<div class="field" style="justify-content:flex-end"><label>&nbsp;</label>' +
+        '<button class="btn gold" onclick="setCloudUrl(document.getElementById('rlCloudUrlInp').value)">💾 Connect Cloud</button></div>' +
+      '<div class="field" style="justify-content:flex-end"><label>&nbsp;</label>' +
+        '<button class="btn" onclick="pullFromCloud(true);pushMasterToCloud(false)">🔄 Sync Now</button></div>' +
+    '</div>' +
+  '</div>' +
+  '<div class="panel"><h2>📋 Retail Leads • SO Day-Wise Tracking</h2>' +
     '<div class="note" style="margin-bottom:12px">Track daily SO-wise Retail Leads with <b>SO Name, Customer Name, Mobile No., Type of Product, Lead Submission Date, Login Date, and Status</b>.</div>' +
     '<div class="grid3" style="margin-bottom:14px">' +
       '<div class="kpi blue"><div class="kpi-body"><label>FTD Retail Leads (' + state.asOf + ')</label><strong>' + todayLeads.length + ' Leads</strong><small>Submitted Today</small></div></div>' +
@@ -3574,14 +3593,16 @@ function viewRetailLeads(){
 
 
 function getSoPortalUrl(){
+  let base = 'https://jainakshay51-collab.github.io/GL-command-center-/so_portal.html';
   try {
     const loc = window.location;
     if (loc && loc.origin && loc.origin !== 'null'){
       const basePath = loc.pathname.replace(/\/[^\/]*$/, '/');
-      return loc.origin + basePath + 'so_portal.html';
+      base = loc.origin + basePath + 'so_portal.html';
     }
   } catch(e){}
-  return 'https://shay51-collab.github.io/so_portal.html';
+  const cUrl = getCloudUrl();
+  return cUrl ? (base + '?cloud=' + encodeURIComponent(cUrl)) : base;
 }
 function copySoPortalLink(){
   const url = getSoPortalUrl();
@@ -3593,6 +3614,128 @@ function shareSoPortalLinkWhatsApp(){
   const msg = '📋 *MANIPAL RAJASTHAN — SO RETAIL LEADS PORTAL*\n\nDear Team,\nPlease submit your daily Retail Leads using the link below:\n👉 ' + url + '\n\n_Note: Only Retail Leads submission is enabled on this link._';
   window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank', 'noopener');
 }
+
+
+
+/* ================= GOOGLE SHEET CLOUD SYNC ENGINE (v43) ================= */
+const CLOUD_URL_KEY = 'gl_command_cloud_webhook_v43';
+
+function getCloudUrl(){
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const qUrl = params.get('cloud');
+    if (qUrl && qUrl.startsWith('http')){
+      localStorage.setItem(CLOUD_URL_KEY, qUrl.trim());
+      return qUrl.trim();
+    }
+  } catch(e){}
+  return (state && state.cloudUrl) || localStorage.getItem(CLOUD_URL_KEY) || '';
+}
+
+function setCloudUrl(url){
+  const clean = String(url || '').trim();
+  state.cloudUrl = clean;
+  if (clean) localStorage.setItem(CLOUD_URL_KEY, clean);
+  else localStorage.removeItem(CLOUD_URL_KEY);
+  persist();
+  render();
+  toast(clean ? '☁️ Cloud Sync URL saved! Syncing now...' : 'Cloud Sync URL cleared');
+  if (clean) pullFromCloud(true);
+}
+
+async function pushMasterToCloud(silent = true){
+  const url = getCloudUrl();
+  if (!url) return;
+  try {
+    const payload = {
+      action: 'syncMasterState',
+      masterState: {
+        asOf: state.asOf,
+        teamTarget: state.teamTarget,
+        workingDays: state.workingDays,
+        people: state.people,
+        daily: state.daily,
+        insurance: state.insurance,
+        holidays: state.holidays,
+        retailLeadsList: state.retailLeadsList || []
+      }
+    };
+    await fetch(url, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload)
+    });
+    state.lastCloudPush = new Date().toLocaleTimeString('en-IN');
+    if (!silent) toast('☁️ Master data & retail leads synced to Cloud!');
+  } catch(e){
+    if (!silent) toast('⚠️ Cloud sync failed — check internet or Script URL');
+  }
+}
+
+async function pullFromCloud(showNotice = false){
+  const url = getCloudUrl();
+  if (!url){
+    if (showNotice) toast('Set Google Apps Script Web App URL first');
+    return;
+  }
+  try {
+    const res = await fetch(url + (url.includes('?') ? '&' : '?') + 'action=getAll&t=' + Date.now());
+    const data = await res.json();
+    if (data && Array.isArray(data.retailLeads)){
+      state.retailLeadsList = state.retailLeadsList || [];
+      const existingIds = new Set(state.retailLeadsList.map(x => String(x.id)));
+      let newCount = 0;
+      data.retailLeads.forEach(row => {
+        const rid = String(row.id || '');
+        if (!rid) return;
+        if (!existingIds.has(rid)){
+          state.retailLeadsList.push({
+            id: rid,
+            soId: String(row.soId || ''),
+            soName: row.soName || 'SO',
+            cluster: row.cluster || '',
+            custName: row.custName || '',
+            mobileNo: String(row.mobileNo || ''),
+            productType: row.productType || 'Gold Loan (Fresh)',
+            submissionDate: row.submissionDate || state.asOf,
+            loginDate: row.loginDate || '',
+            status: row.status || 'Lead Submitted'
+          });
+          existingIds.add(rid);
+          // Also update daily retailLeads counter
+          const subDt = row.submissionDate || state.asOf;
+          const sid = String(row.soId || '');
+          if (sid){
+            state.daily[subDt] = state.daily[subDt] || {};
+            state.daily[subDt][sid] = state.daily[subDt][sid] || { cases:0, amount:0, btLogins:0, retailLeads:0 };
+            state.daily[subDt][sid].retailLeads = num(state.daily[subDt][sid].retailLeads) + 1;
+          }
+          newCount++;
+        }
+      });
+      state.lastCloudPull = new Date().toLocaleTimeString('en-IN');
+      persist();
+      render();
+      if (showNotice || newCount > 0){
+        toast(newCount > 0 ? `☁️ ${newCount} new Retail Lead(s) synced from SOs!` : '☁️ Up to date with Cloud');
+      }
+    }
+  } catch(e){
+    if (showNotice) toast('⚠️ Could not fetch from Cloud URL. Check deployment permissions (Anyone).');
+  }
+}
+
+// Wrap persist() to debounce-push Master state to Cloud automatically
+const _origPersist = persist;
+let _cloudPushTimer = null;
+persist = function(){
+  _origPersist();
+  if (getCloudUrl()){
+    clearTimeout(_cloudPushTimer);
+    _cloudPushTimer = setTimeout(() => pushMasterToCloud(true), 1500);
+  }
+};
 
 
 /* ================= BOOT ================= */
@@ -3607,7 +3750,7 @@ render();
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('sw.js?v=42').then(reg => {
+    navigator.serviceWorker.register('sw.js?v=43').then(reg => {
       reg.update();
     }).catch(() => {});
   });

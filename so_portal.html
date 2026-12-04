@@ -15,7 +15,7 @@ h1{margin:2px 0;font-size:18px;font-weight:850}
 .sub{font-size:11px;color:#c8d5e6}
 .wrap{max-width:760px;margin:0 auto;padding:12px}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 3px 12px rgba(20,39,71,.05)}
-.panel h2{margin:0 0 10px;font-size:14.5px;font-weight:800}
+.panel h2{margin:0 0 10px;font-size:14.5px;font-weight:800;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:9px}
 .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
 .field{display:flex;flex-direction:column;gap:4px;margin-bottom:9px}
@@ -23,6 +23,7 @@ h1{margin:2px 0;font-size:18px;font-weight:850}
 input,select{width:100%;padding:9px 10px;border:1px solid #cbd7e5;border-radius:9px;font:inherit;background:#fff}
 .btn{background:linear-gradient(135deg,#12253f,#1c3a5e);color:#fff;border:0;padding:10px 14px;border-radius:10px;font-weight:780;cursor:pointer;font-size:12.5px}
 .btn.gold{background:linear-gradient(135deg,#e0ae4a,#f0cd7d);color:#1a2740}
+.btn.light{background:#eef3fa;color:#1e3653;border:1px solid #dbe4f0}
 .kpi{background:#f8fbff;border:1px solid var(--line);border-radius:11px;padding:10px}
 .kpi label{font-size:10px;color:var(--muted);font-weight:750;display:block}
 .kpi strong{font-size:16.5px;font-weight:850;display:block;margin:2px 0}
@@ -30,6 +31,7 @@ input,select{width:100%;padding:9px 10px;border:1px solid #cbd7e5;border-radius:
 .pill{padding:3px 8px;border-radius:999px;font-size:10px;font-weight:800;display:inline-block}
 .pill.good{background:#def7eb;color:#0b7449}
 .pill.bad{background:#ffe7ea;color:#a62838}
+.pill.warn{background:#fff3dd;color:#8f6413}
 .pill.info{background:#e4eefb;color:#255089}
 .lock-note{background:#fff8e9;border:1px solid #f2e0b5;border-radius:10px;padding:9px 11px;font-size:11.5px;color:#7d5b16;margin-bottom:10px}
 @media(max-width:600px){.grid2,.grid3{grid-template-columns:1fr}}
@@ -39,15 +41,21 @@ input,select{width:100%;padding:9px 10px;border:1px solid #cbd7e5;border-radius:
 <header>
   <div class="brand">Manipal • Rajasthan Field Portal</div>
   <h1>SO Performance & Retail Leads Portal</h1>
-  <div class="sub">Gold Loan & Insurance View + Retail Leads Entry</div>
+  <div class="sub">Live Cloud Sync • Gold Loan & Insurance View + Retail Leads Entry</div>
 </header>
 <main class="wrap">
   <div class="panel">
-    <h2>👤 Select Service Officer (SO / SBO)</h2>
-    <div class="lock-note">🔒 <b>View + Retail Leads Entry Mode:</b> You can view your <b>Gold Loan</b> and <b>Insurance</b> performance and submit new <b>Retail Leads</b>. Master targets, disbursal entries, and controls are read-only and managed by Regional Head.</div>
+    <h2>
+      <span>👤 Select Service Officer (SO / SBO)</span>
+      <span id="cloudBadge" class="pill warn">⏳ Checking Cloud...</span>
+    </h2>
+    <div class="lock-note">🔒 <b>View + Retail Leads Entry Mode:</b> View your live <b>Gold Loan</b> and <b>Insurance</b> figures and submit daily <b>Retail Leads</b> (auto-synced to Regional Head's Master Portal).</div>
     <div class="grid2">
       <div class="field"><label>1. SO Name *</label><select id="soSelect" onchange="renderSo()"></select></div>
       <div class="field"><label>Report / View Date</label><input type="date" id="soDate" onchange="syncDateAndRender()"></div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn light" onclick="syncFromCloud(true)">🔄 Refresh Live Data</button>
     </div>
   </div>
 
@@ -93,7 +101,7 @@ input,select{width:100%;padding:9px 10px;border:1px solid #cbd7e5;border-radius:
       </div>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
-      <button class="btn gold" onclick="saveRetailLeadFromSo()">+ Save Retail Lead</button>
+      <button id="saveRlBtn" class="btn gold" onclick="saveRetailLeadFromSo()">+ Save & Sync Retail Lead</button>
       <button class="btn" onclick="shareRetailLeadsWhatsApp()">📲 Send Retail Leads on WhatsApp</button>
     </div>
   </div>
@@ -104,7 +112,8 @@ input,select{width:100%;padding:9px 10px;border:1px solid #cbd7e5;border-radius:
   </div>
 </main>
 <script>
-const KEY = 'gl_command_center_v42_SoGlInsView';
+const KEY = 'gl_command_center_v43_CloudSync';
+const CLOUD_URL_KEY = 'gl_command_cloud_webhook_v43';
 const INS_TGT = 15000;
 const DEFAULT_SOS = [
   {id:"1", name:"Abhishek Soni", cluster:"Jodhpur", target:70, baseTarget:35, baseL:0, baseC:0},
@@ -124,6 +133,19 @@ const DEFAULT_SOS = [
   {id:"15", name:"Rinku Kumar Saini", cluster:"Jaipur", target:50, baseTarget:25, baseL:0, baseC:0},
   {id:"16", name:"Rishabh Dadha", cluster:"Jodhpur", target:225, baseTarget:113, baseL:0, baseC:0}
 ];
+
+function getCloudUrl(){
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const q = params.get('cloud');
+    if (q && q.startsWith('http')){
+      localStorage.setItem(CLOUD_URL_KEY, q.trim());
+      return q.trim();
+    }
+  } catch(e){}
+  return localStorage.getItem(CLOUD_URL_KEY) || '';
+}
+
 function getState(){
   try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.people) return s; } catch(e){}
   return { asOf: new Date().toISOString().slice(0,10), workingDays: 17, people: DEFAULT_SOS, loans: [], retailLeadsList: [], daily: {}, insurance: { daily: {}, monthBase: {} }, holidays: {}, history: [] };
@@ -134,8 +156,14 @@ const todayISO = now.getFullYear() + '-' + String(now.getMonth()+1).padStart(2,'
 document.getElementById('soDate').value = todayISO;
 document.getElementById('rlSubDt').value = todayISO;
 
-const activePeople = (state.people || []).filter(p => p.status !== 'Exit');
-document.getElementById('soSelect').innerHTML = activePeople.map(p => `<option value="${p.id}">${p.name} (${p.cluster})</option>`).join('');
+function populateDropdown(){
+  const sel = document.getElementById('soSelect');
+  const prev = sel.value;
+  const activePeople = (state.people || []).filter(p => p.status !== 'Exit');
+  sel.innerHTML = activePeople.map(p => `<option value="${p.id}">${p.name} (${p.cluster})</option>`).join('');
+  if (prev && activePeople.some(x => String(x.id) === String(prev))) sel.value = prev;
+}
+populateDropdown();
 
 function syncDateAndRender(){
   document.getElementById('rlSubDt').value = document.getElementById('soDate').value;
@@ -225,7 +253,49 @@ function renderSo(){
     : '<span style="color:#64748b">No retail leads submitted for ' + dt + ' yet.</span>';
 }
 
-function saveRetailLeadFromSo(){
+async function syncFromCloud(manual = false){
+  const badge = document.getElementById('cloudBadge');
+  const url = getCloudUrl();
+  if (!url){
+    badge.className = 'pill warn';
+    badge.textContent = '⚠️ Local Only (No Cloud Link)';
+    return;
+  }
+  try {
+    badge.className = 'pill info';
+    badge.textContent = '⏳ Syncing...';
+    const res = await fetch(url + (url.includes('?') ? '&' : '?') + 'action=getAll&t=' + Date.now());
+    const data = await res.json();
+    if (data && data.masterState && Array.isArray(data.masterState.people)){
+      state.people = data.masterState.people;
+      state.daily = data.masterState.daily || state.daily;
+      state.insurance = data.masterState.insurance || state.insurance;
+      state.teamTarget = data.masterState.teamTarget || state.teamTarget;
+      state.workingDays = data.masterState.workingDays || state.workingDays;
+    }
+    if (data && Array.isArray(data.retailLeads)){
+      const map = {};
+      (state.retailLeadsList || []).forEach(x => map[String(x.id)] = x);
+      data.retailLeads.forEach(r => { if (r.id) map[String(r.id)] = r; });
+      if (data.masterState && Array.isArray(data.masterState.retailLeadsList)){
+        data.masterState.retailLeadsList.forEach(r => { if (r.id) map[String(r.id)] = r; });
+      }
+      state.retailLeadsList = Object.values(map);
+    }
+    localStorage.setItem(KEY, JSON.stringify(state));
+    populateDropdown();
+    renderSo();
+    badge.className = 'pill good';
+    badge.textContent = '🟢 Live Cloud Synced';
+    if (manual) alert('Live Gold Loan, Insurance & Retail Leads refreshed!');
+  } catch(e){
+    badge.className = 'pill bad';
+    badge.textContent = '⚠️ Sync Offline';
+    if (manual) alert('Could not reach Cloud right now. Check your internet connection.');
+  }
+}
+
+async function saveRetailLeadFromSo(){
   state = getState();
   const soId = document.getElementById('soSelect').value;
   const p = state.people.find(x => String(x.id) === String(soId));
@@ -241,10 +311,9 @@ function saveRetailLeadFromSo(){
     return;
   }
 
-  state.retailLeadsList = state.retailLeadsList || [];
-  state.retailLeadsList.push({
+  const newLead = {
     id: 'rl_' + Date.now() + '_' + Math.floor(Math.random()*1000),
-    soId,
+    soId: String(soId),
     soName: p ? p.name : 'SO',
     cluster: p ? p.cluster : '',
     custName,
@@ -253,26 +322,44 @@ function saveRetailLeadFromSo(){
     submissionDate,
     loginDate,
     status
-  });
+  };
+
+  state.retailLeadsList = state.retailLeadsList || [];
+  state.retailLeadsList.push(newLead);
 
   state.daily = state.daily || {};
   state.daily[submissionDate] = state.daily[submissionDate] || {};
   const cur = state.daily[submissionDate][soId] || { cases:0, amount:0, btLogins:0, retailLeads:0 };
   state.daily[submissionDate][soId] = { ...cur, retailLeads: Number(cur.retailLeads || 0) + 1 };
 
-  state.history = state.history || [];
-  state.history.push({
-    time: new Date().toLocaleString('en-IN'),
-    action: 'SO Retail Lead Input',
-    detail: (p ? p.name : soId) + ' submitted ' + custName + ' (' + productType + ')'
-  });
-
   localStorage.setItem(KEY, JSON.stringify(state));
   document.getElementById('rlCust').value = '';
   document.getElementById('rlMob').value = '';
   document.getElementById('rlLogDt').value = '';
   renderSo();
-  alert('Retail Lead saved successfully!');
+
+  const url = getCloudUrl();
+  if (url){
+    const btn = document.getElementById('saveRlBtn');
+    btn.disabled = true;
+    btn.textContent = '⏳ Syncing to Master Portal...';
+    try {
+      await fetch(url, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'addRetailLead', lead: newLead })
+      });
+      alert('✅ Retail Lead saved & sent directly to Regional Head Master Portal!');
+    } catch(e){
+      alert('Saved locally on phone (network error during cloud push).');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '+ Save & Sync Retail Lead';
+    }
+  } else {
+    alert('Saved locally! Ask Regional Head to share the Cloud-connected SO Portal link for automatic sync.');
+  }
 }
 
 function shareRetailLeadsWhatsApp(){
@@ -288,7 +375,9 @@ function shareRetailLeadsWhatsApp(){
     rLeads.map((r,i) => `${i+1}. *${r.custName}* (${r.mobileNo})\n   🏷️ Product: ${r.productType}\n   📅 Sub Date: ${r.submissionDate} | Login Date: ${r.loginDate||'Pending'}\n   📌 Status: *${r.status}*`).join('\n\n');
   window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
 }
+
 renderSo();
+syncFromCloud(false);
 </script>
 </body>
 </html>

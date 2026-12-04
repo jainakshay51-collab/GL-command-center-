@@ -1,0 +1,9 @@
+{
+  "name": "GL Business Command Center • Rajasthan",
+  "short_name": "GL Command",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0d1a2f",
+  "theme_color": "#0d1a2f",
+  "icons": []
+}

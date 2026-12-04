@@ -2677,6 +2677,7 @@ const TABS = [
   ['mitra',       '🤖 GL Mitra'],
   ['league',      '🏏 GL Premier League'],
   ['incentives',  '💰 Salary & Incentives'],
+  ['retailleads', '📋 Retail Leads'],
   ['pipeline',    '🔄 Lead Pipeline'],
   ['wizard',      '🎯 Target Wizard'],
   ['executive',   '📑 Executive Report'],
@@ -2709,6 +2710,7 @@ const VIEWS = {
   mitra: viewGLMitra,
   league: viewPremierLeague,
   incentives: viewSalaryAndIncentives,
+  retailleads: viewRetailLeads,
   pipeline: viewPipeline,
   wizard: viewTargetWizard,
   executive: viewExecutiveSummary,
@@ -3359,6 +3361,215 @@ function viewSalaryAndIncentives(){
 }
 
 
+
+/* ================= RETAIL LEADS DAY-WISE TRACKING MODULE (v39) ================= */
+function addRetailLead(form){
+  const soId = form.rlSoId.value;
+  const custName = form.rlCustName.value.trim();
+  const mobileNo = form.rlMobile.value.trim();
+  const productType = form.rlProduct.value;
+  const submissionDate = form.rlSubDate.value || state.asOf;
+  const loginDate = form.rlLoginDate.value || '';
+  const status = form.rlStatus.value;
+
+  if (!soId || !custName || !mobileNo){
+    toast('Please fill SO Name, Customer Name, and Mobile No.');
+    return;
+  }
+  const so = state.people.find(x => String(x.id) === String(soId));
+  state.retailLeadsList = state.retailLeadsList || [];
+  state.retailLeadsList.push({
+    id: 'rl_' + Date.now() + '_' + Math.floor(Math.random()*1000),
+    soId,
+    soName: so ? so.name : 'SO',
+    cluster: so ? so.cluster : '',
+    custName,
+    mobileNo,
+    productType,
+    submissionDate,
+    loginDate,
+    status
+  });
+
+  // Also increment daily retailLeads count for that SO on submissionDate
+  state.daily[submissionDate] = state.daily[submissionDate] || {};
+  state.daily[submissionDate][soId] = state.daily[submissionDate][soId] || { cases:0, amount:0, btLogins:0, retailLeads:0 };
+  state.daily[submissionDate][soId].retailLeads = num(state.daily[submissionDate][soId].retailLeads) + 1;
+
+  pushHistory('Retail Lead Added', custName + ' (' + mobileNo + ') • ' + productType + ' • SO: ' + (so ? so.name : soId));
+  persist(); render();
+  toast('Retail lead saved & synced!');
+  form.reset();
+}
+
+function updateRetailLeadField(id, field, val){
+  state.retailLeadsList = state.retailLeadsList || [];
+  const item = state.retailLeadsList.find(x => x.id === id);
+  if (!item) return;
+  item[field] = val;
+  pushHistory('Retail Lead Updated', item.custName + ' • ' + field + ' = ' + val);
+  persist(); render();
+  toast('Retail lead updated');
+}
+
+function deleteRetailLead(id){
+  state.retailLeadsList = (state.retailLeadsList || []).filter(x => x.id !== id);
+  persist(); render();
+  toast('Retail lead removed');
+}
+
+let rlFilterDate = 'ALL';
+let rlFilterSo = 'ALL';
+let rlFilterStatus = 'ALL';
+
+function retailLeadsWhatsAppText(){
+  const list = state.retailLeadsList || [];
+  const targetDate = rlFilterDate !== 'ALL' ? rlFilterDate : state.asOf;
+  const dayLeads = list.filter(x => x.submissionDate === targetDate);
+  const dateStr = targetDate.split('-').reverse().join('-');
+  let txt = '📋 *RETAIL LEADS DAY-WISE TRACKING REPORT* 📋\n';
+  txt += '📅 *Date:* ' + dateStr + ' (' + MONTH_NAMES[getMonth()-1] + ' ' + getYear() + ')\n';
+  txt += '━━━━━━━━━━━━━━━━━━━━━\n\n';
+  if (!dayLeads.length){
+    txt += 'No retail leads logged for ' + dateStr + '.\n';
+  } else {
+    dayLeads.forEach((l, i) => {
+      txt += (i+1) + '. *' + l.custName + '* (' + l.mobileNo + ')\n';
+      txt += '   👤 SO: ' + l.soName + ' (' + l.cluster + ')\n';
+      txt += '   🏷️ Product: ' + l.productType + '\n';
+      txt += '   📅 Sub Date: ' + l.submissionDate + ' | Login Date: ' + (l.loginDate || 'Pending') + '\n';
+      txt += '   📌 Status: *' + l.status + '*\n\n';
+    });
+  }
+  txt += '━━━━━━━━━━━━━━━━━━━━━\n';
+  txt += '📊 *Total Leads on ' + dateStr + ':* ' + dayLeads.length + '\n';
+  txt += '✅ *Logins Done:* ' + dayLeads.filter(x => x.loginDate || x.status === 'Login Done' || x.status === 'Disbursed' || x.status === 'Sanctioned').length + '\n';
+  txt += '━━━━━━━━━━━━━━━━━━━━━';
+  return txt;
+}
+
+function exportRetailLeadsCsv(){
+  const list = state.retailLeadsList || [];
+  downloadRows('Rajasthan_Retail_Leads_' + getYearMonth() + '.csv', [
+    ['SO Name', 'Cluster', 'Customer Name', 'Mobile No.', 'Type of Product', 'Lead Submission Date', 'Login Date', 'Status'],
+    ...list.map(l => [l.soName, l.cluster, l.custName, l.mobileNo, l.productType, l.submissionDate, l.loginDate || '', l.status])
+  ]);
+  toast('Retail Leads CSV exported');
+}
+
+function viewRetailLeads(){
+  state.retailLeadsList = state.retailLeadsList || [];
+  const ym = getYearMonth();
+  const monthLeads = state.retailLeadsList.filter(l => l.submissionDate && l.submissionDate.startsWith(ym));
+  const todayLeads = state.retailLeadsList.filter(l => l.submissionDate === state.asOf);
+  const loggedInCount = monthLeads.filter(l => l.loginDate || ['Login Done','Sanctioned','Disbursed'].includes(l.status)).length;
+  const disbursedCount = monthLeads.filter(l => l.status === 'Disbursed').length;
+
+  let filteredList = state.retailLeadsList.slice().reverse().filter(l => {
+    if (rlFilterDate === 'TODAY' && l.submissionDate !== state.asOf) return false;
+    if (rlFilterDate === 'MONTH' && !(l.submissionDate && l.submissionDate.startsWith(ym))) return false;
+    if (rlFilterSo !== 'ALL' && String(l.soId) !== String(rlFilterSo)) return false;
+    if (rlFilterStatus !== 'ALL' && l.status !== rlFilterStatus) return false;
+    return true;
+  });
+
+  // Day-wise & SO-wise pivot summary for active month
+  const soSummary = state.people.map(p => {
+    const pLeads = monthLeads.filter(l => String(l.soId) === String(p.id));
+    const pToday = pLeads.filter(l => l.submissionDate === state.asOf).length;
+    const pLogins = pLeads.filter(l => l.loginDate || ['Login Done','Sanctioned','Disbursed'].includes(l.status)).length;
+    const pDisb = pLeads.filter(l => l.status === 'Disbursed').length;
+    return { name: p.name, cluster: p.cluster, today: pToday, mtd: pLeads.length, logins: pLogins, disb: pDisb };
+  }).filter(x => x.mtd > 0 || x.today > 0);
+
+  return '<div class="panel"><h2>📋 Retail Leads • SO Day-Wise Tracking</h2>' +
+    '<div class="note" style="margin-bottom:12px">Track daily SO-wise Retail Leads with <b>SO Name, Customer Name, Mobile No., Type of Product, Lead Submission Date, Login Date, and Status</b>.</div>' +
+    '<div class="grid3" style="margin-bottom:14px">' +
+      '<div class="kpi blue"><div class="kpi-body"><label>FTD Retail Leads (' + state.asOf + ')</label><strong>' + todayLeads.length + ' Leads</strong><small>Submitted Today</small></div></div>' +
+      '<div class="kpi gold"><div class="kpi-body"><label>MTD Retail Leads (' + MONTH_NAMES[getMonth()-1] + ')</label><strong>' + monthLeads.length + ' Leads</strong><small>' + loggedInCount + ' Logins Done</small></div></div>' +
+      '<div class="kpi green"><div class="kpi-body"><label>Disbursed / Converted</label><strong>' + disbursedCount + ' Cases</strong><small>From Retail Leads</small></div></div>' +
+    '</div>' +
+    '<form onsubmit="event.preventDefault(); addRetailLead(this);" class="formgrid">' +
+      '<div class="field"><label>1. SO Name *</label><select name="rlSoId" required>' +
+        '<option value="">Select Service Officer</option>' +
+        state.people.map(p => '<option value="' + p.id + '">' + esc(p.name) + ' (' + esc(p.cluster) + ')</option>').join('') +
+      '</select></div>' +
+      '<div class="field"><label>2. Customer Name *</label><input type="text" name="rlCustName" placeholder="e.g. Mukesh Verma" required></div>' +
+      '<div class="field"><label>3. Mobile No. *</label><input type="tel" name="rlMobile" placeholder="10-digit Mobile No." required></div>' +
+      '<div class="field"><label>4. Type of Product *</label><select name="rlProduct" required>' +
+        '<option value="Gold Loan (Fresh)">Gold Loan (Fresh)</option>' +
+        '<option value="Gold Loan (BT / Takeover)">Gold Loan (BT / Takeover)</option>' +
+        '<option value="Gold Loan (Top-Up)">Gold Loan (Top-Up)</option>' +
+        '<option value="Home Loan (HL)">Home Loan (HL)</option>' +
+        '<option value="LAP (Loan Against Property)">LAP (Loan Against Property)</option>' +
+        '<option value="Business Loan (BL)">Business Loan (BL)</option>' +
+        '<option value="Personal Loan (PL)">Personal Loan (PL)</option>' +
+        '<option value="Auto / Vehicle Loan">Auto / Vehicle Loan</option>' +
+        '<option value="Insurance / Cross-Sell">Insurance / Cross-Sell</option>' +
+      '</select></div>' +
+      '<div class="field"><label>5. Lead Submission Date *</label><input type="date" name="rlSubDate" value="' + state.asOf + '" required></div>' +
+      '<div class="field"><label>6. Login Date</label><input type="date" name="rlLoginDate"></div>' +
+      '<div class="field"><label>7. Status *</label><select name="rlStatus" required>' +
+        '<option value="Lead Submitted">Lead Submitted</option>' +
+        '<option value="Docs Pending">Docs Pending</option>' +
+        '<option value="Login Done">Login Done</option>' +
+        '<option value="Sanctioned">Sanctioned</option>' +
+        '<option value="Disbursed">Disbursed</option>' +
+        '<option value="Rejected / Dropped">Rejected / Dropped</option>' +
+      '</select></div>' +
+    '</form>' +
+    '<div class="actions" style="margin-top:10px">' +
+      '<button class="btn gold" onclick="addRetailLead(this.form)">+ Save Retail Lead</button>' +
+      '<button class="btn" onclick="fallbackCopy(retailLeadsWhatsAppText())">📋 Copy Day-Wise WhatsApp</button>' +
+      '<button class="btn light" onclick="exportRetailLeadsCsv()">⬇ Export Excel/CSV</button>' +
+    '</div>' +
+  '</div>' +
+  '<div class="panel"><h2>📊 SO-Wise Retail Lead & Login Summary (' + MONTH_NAMES[getMonth()-1] + ')</h2>' +
+    '<div class="scroll"><table style="min-width:620px"><thead><tr><th>SO Name</th><th>Cluster</th><th>FTD Leads (' + state.asOf + ')</th><th>MTD Leads</th><th>Logins Done</th><th>Disbursed</th></tr></thead><tbody>' +
+    (soSummary.length ? soSummary.map(s =>
+      '<tr><td><b>' + esc(s.name) + '</b></td><td>' + esc(s.cluster) + '</td><td><b>' + s.today + '</b></td><td><b>' + s.mtd + '</b></td><td><span class="pill info">' + s.logins + '</span></td><td><span class="pill good">' + s.disb + '</span></td></tr>'
+    ).join('') : '<tr><td colspan="6" class="muted center">No retail leads recorded in ' + MONTH_NAMES[getMonth()-1] + ' yet. Add a lead above to see live SO summary.</td></tr>') +
+    '</tbody></table></div>' +
+  '</div>' +
+  '<div class="panel"><div class="flex between"><h2>🗂️ Day-Wise Retail Leads Register</h2><span class="pill info">' + filteredList.length + ' Records</span></div>' +
+    '<div class="formgrid" style="margin-bottom:12px">' +
+      '<div class="field"><label>Date Scope</label><select onchange="rlFilterDate=this.value;render()">' +
+        '<option value="ALL" ' + (rlFilterDate==='ALL'?'selected':'') + '>All Dates</option>' +
+        '<option value="TODAY" ' + (rlFilterDate==='TODAY'?'selected':'') + '>Report Date Only (' + state.asOf + ')</option>' +
+        '<option value="MONTH" ' + (rlFilterDate==='MONTH'?'selected':'') + '>Active Month (' + MONTH_NAMES[getMonth()-1] + ')</option>' +
+      '</select></div>' +
+      '<div class="field"><label>Filter by SO</label><select onchange="rlFilterSo=this.value;render()">' +
+        '<option value="ALL">All SOs</option>' +
+        state.people.map(p => '<option value="' + p.id + '" ' + (String(rlFilterSo)===String(p.id)?'selected':'') + '>' + esc(p.name) + '</option>').join('') +
+      '</select></div>' +
+      '<div class="field"><label>Filter by Status</label><select onchange="rlFilterStatus=this.value;render()">' +
+        '<option value="ALL">All Statuses</option>' +
+        ['Lead Submitted','Docs Pending','Login Done','Sanctioned','Disbursed','Rejected / Dropped'].map(st => '<option ' + (rlFilterStatus===st?'selected':'') + '>' + st + '</option>').join('') +
+      '</select></div>' +
+    '</div>' +
+    '<div class="scroll"><table><thead><tr>' +
+      '<th>#</th><th>SO Name</th><th>Customer Name</th><th>Mobile No.</th><th>Type of Product</th><th>Lead Submission Date</th><th>Login Date</th><th>Status</th><th></th>' +
+    '</tr></thead><tbody>' +
+    (filteredList.length ? filteredList.map((l, idx) =>
+      '<tr>' +
+        '<td>' + (idx+1) + '</td>' +
+        '<td><b>' + esc(l.soName) + '</b><div class="muted">' + esc(l.cluster) + '</div></td>' +
+        '<td><b>' + esc(l.custName) + '</b></td>' +
+        '<td><a href="tel:' + esc(l.mobileNo) + '" style="color:var(--blue);font-weight:750;text-decoration:none">' + esc(l.mobileNo) + '</a></td>' +
+        '<td><span class="pill info">' + esc(l.productType) + '</span></td>' +
+        '<td><input type="date" value="' + esc(l.submissionDate) + '" onchange="updateRetailLeadField(\'' + l.id + '\',\'submissionDate\',this.value)" style="width:128px;text-align:left"></td>' +
+        '<td><input type="date" value="' + esc(l.loginDate || '') + '" onchange="updateRetailLeadField(\'' + l.id + '\',\'loginDate\',this.value)" style="width:128px;text-align:left"></td>' +
+        '<td><select onchange="updateRetailLeadField(\'' + l.id + '\',\'status\',this.value)">' +
+          ['Lead Submitted','Docs Pending','Login Done','Sanctioned','Disbursed','Rejected / Dropped'].map(st => '<option ' + (l.status===st?'selected':'') + '>' + st + '</option>').join('') +
+        '</select></td>' +
+        '<td><button class="btn danger" onclick="deleteRetailLead(\'' + l.id + '\')">✕</button></td>' +
+      '</tr>'
+    ).join('') : '<tr><td colspan="9" class="muted center">No retail leads matching selected filters.</td></tr>') +
+    '</tbody></table></div>' +
+  '</div>';
+}
+
+
 /* ================= BOOT ================= */
 applyTheme();
 persist();
@@ -3371,7 +3582,7 @@ render();
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('sw.js?v=38').then(reg => {
+    navigator.serviceWorker.register('sw.js?v=39').then(reg => {
       reg.update();
     }).catch(() => {});
   });

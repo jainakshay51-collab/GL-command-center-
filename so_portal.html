@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d1a2f">
+<title>SO Retail Leads Portal • Manipal Rajasthan</title>
+<style>
+:root{--navy:#0d1a2f;--navy2:#16304f;--gold:#e8bc63;--bg:#f2f6fc;--card:#ffffff;--line:#e3e9f2;--ink:#16243a;--muted:#64748b;--green:#0f9d63;--red:#d0454f;--blue:#3b74c4}
+*{box-sizing:border-box;-webkit-font-smoothing:antialiased}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:60px}
+header{background:linear-gradient(135deg,#0d1a2f,#16304f);color:#fff;padding:14px 16px;border-bottom:2px solid rgba(232,188,99,.4);position:sticky;top:0;z-index:20}
+.brand{font-size:10px;letter-spacing:2px;color:var(--gold);font-weight:800;text-transform:uppercase}
+h1{margin:2px 0;font-size:18px;font-weight:850}
+.sub{font-size:11px;color:#c8d5e6}
+.wrap{max-width:720px;margin:0 auto;padding:12px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 3px 12px rgba(20,39,71,.05)}
+.panel h2{margin:0 0 10px;font-size:14.5px;font-weight:800}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.field{display:flex;flex-direction:column;gap:4px;margin-bottom:9px}
+.field label{font-size:11px;color:var(--muted);font-weight:750}
+input,select{width:100%;padding:9px 10px;border:1px solid #cbd7e5;border-radius:9px;font:inherit;background:#fff}
+.btn{background:linear-gradient(135deg,#12253f,#1c3a5e);color:#fff;border:0;padding:10px 14px;border-radius:10px;font-weight:780;cursor:pointer;font-size:12.5px}
+.btn.gold{background:linear-gradient(135deg,#e0ae4a,#f0cd7d);color:#1a2740}
+.kpi{background:#f8fbff;border:1px solid var(--line);border-radius:11px;padding:10px}
+.kpi label{font-size:10px;color:var(--muted);font-weight:750;display:block}
+.kpi strong{font-size:17px;font-weight:850}
+.pill{padding:3px 8px;border-radius:999px;font-size:10px;font-weight:800;display:inline-block}
+.pill.good{background:#def7eb;color:#0b7449}
+.pill.info{background:#e4eefb;color:#255089}
+.lock-note{background:#fff8e9;border:1px solid #f2e0b5;border-radius:10px;padding:9px 11px;font-size:11.5px;color:#7d5b16;margin-bottom:10px}
+@media(max-width:520px){.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">Manipal • Rajasthan Field Portal</div>
+  <h1>SO Retail Leads Entry Portal</h1>
+  <div class="sub">Retail Leads Day-Wise Submission • Restricted Field Access</div>
+</header>
+<main class="wrap">
+  <div class="panel">
+    <h2>👤 Select Service Officer (SO / SBO)</h2>
+    <div class="lock-note">🔒 <b>Restricted Access Mode:</b> This portal is strictly for submitting daily <b>Retail Leads</b>. All master targets, disbursement figures, and controls are locked and managed by Regional Head.</div>
+    <div class="grid2">
+      <div class="field"><label>1. SO Name *</label><select id="soSelect" onchange="renderSo()"></select></div>
+      <div class="field"><label>Filter / View Date</label><input type="date" id="soDate" onchange="syncDateAndRender()"></div>
+    </div>
+    <div id="soStats" class="grid2"></div>
+  </div>
+
+  <div class="panel">
+    <h2>📋 Submit New Retail Lead</h2>
+    <div class="grid2">
+      <div class="field"><label>2. Customer Name *</label><input id="rlCust" placeholder="Enter Customer Full Name"></div>
+      <div class="field"><label>3. Mobile No. *</label><input type="tel" id="rlMob" placeholder="10-digit Mobile No."></div>
+      <div class="field"><label>4. Type of Product *</label>
+        <select id="rlProd">
+          <option value="Gold Loan (Fresh)">Gold Loan (Fresh)</option>
+          <option value="Gold Loan (BT / Takeover)">Gold Loan (BT / Takeover)</option>
+          <option value="Gold Loan (Top-Up)">Gold Loan (Top-Up)</option>
+          <option value="Home Loan (HL)">Home Loan (HL)</option>
+          <option value="LAP (Loan Against Property)">LAP (Loan Against Property)</option>
+          <option value="Business Loan (BL)">Business Loan (BL)</option>
+          <option value="Personal Loan (PL)">Personal Loan (PL)</option>
+          <option value="Auto / Vehicle Loan">Auto / Vehicle Loan</option>
+          <option value="Insurance / Cross-Sell">Insurance / Cross-Sell</option>
+        </select>
+      </div>
+      <div class="field"><label>5. Lead Submission Date *</label><input type="date" id="rlSubDt"></div>
+      <div class="field"><label>6. Login Date</label><input type="date" id="rlLogDt"></div>
+      <div class="field"><label>7. Status *</label>
+        <select id="rlStat">
+          <option value="Lead Submitted">Lead Submitted</option>
+          <option value="Docs Pending">Docs Pending</option>
+          <option value="Login Done">Login Done</option>
+          <option value="Sanctioned">Sanctioned</option>
+          <option value="Disbursed">Disbursed</option>
+          <option value="Rejected / Dropped">Rejected / Dropped</option>
+        </select>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+      <button class="btn gold" onclick="saveRetailLeadFromSo()">+ Save Retail Lead</button>
+      <button class="btn" onclick="shareRetailLeadsWhatsApp()">📲 Send Retail Leads on WhatsApp</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>🗂️ Your Submitted Retail Leads (<span id="lblDate"></span>)</h2>
+    <div id="rlTodayList" style="font-size:12.5px"></div>
+  </div>
+</main>
+<script>
+const KEY = 'gl_command_center_v41_RestrictedSO';
+const DEFAULT_SOS = [
+  {id:"1", name:"Abhishek Soni", cluster:"Jodhpur", target:70, baseTarget:35},
+  {id:"2", name:"Adityaraj Singh Sisodiya", cluster:"Ajmer", target:125, baseTarget:63},
+  {id:"3", name:"Arpit Pancholi", cluster:"Udaipur", target:100, baseTarget:50},
+  {id:"4", name:"Avinash Trivedi", cluster:"Jodhpur", target:100, baseTarget:50},
+  {id:"5", name:"Bablu Dhaker", cluster:"Chittorgarh", target:100, baseTarget:50},
+  {id:"6", name:"Deepak Singh Rathore", cluster:"Bikaner", target:225, baseTarget:113},
+  {id:"7", name:"Dimple Nagoura", cluster:"Jodhpur", target:225, baseTarget:113},
+  {id:"8", name:"Firoz Khan", cluster:"Nagaur", target:225, baseTarget:113},
+  {id:"9", name:"Gourav Prajapat", cluster:"Jaipur", target:200, baseTarget:100},
+  {id:"10", name:"Indarajeet Bishnoi", cluster:"Jodhpur", target:225, baseTarget:113},
+  {id:"11", name:"Kuldeep", cluster:"Jaipur", target:50, baseTarget:25},
+  {id:"12", name:"Maan Kanwar", cluster:"Jodhpur", target:200, baseTarget:100},
+  {id:"13", name:"Ram Kumar Yadav", cluster:"Jaipur", target:50, baseTarget:25},
+  {id:"14", name:"Ravi Kumar", cluster:"Jaipur", target:130, baseTarget:65},
+  {id:"15", name:"Rinku Kumar Saini", cluster:"Jaipur", target:50, baseTarget:25},
+  {id:"16", name:"Rishabh Dadha", cluster:"Jodhpur", target:225, baseTarget:113}
+];
+function getState(){
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.people) return s; } catch(e){}
+  return { asOf: new Date().toISOString().slice(0,10), people: DEFAULT_SOS, loans: [], retailLeadsList: [], daily: {}, insurance: { daily: {} }, history: [] };
+}
+let state = getState();
+const now = new Date();
+const todayISO = now.getFullYear() + '-' + String(now.getMonth()+1).padStart(2,'0') + '-' + String(now.getDate()).padStart(2,'0');
+document.getElementById('soDate').value = todayISO;
+document.getElementById('rlSubDt').value = todayISO;
+
+const activePeople = (state.people || []).filter(p => p.status !== 'Exit');
+document.getElementById('soSelect').innerHTML = activePeople.map(p => `<option value="${p.id}">${p.name} (${p.cluster})</option>`).join('');
+
+function syncDateAndRender(){
+  document.getElementById('rlSubDt').value = document.getElementById('soDate').value;
+  renderSo();
+}
+
+function renderSo(){
+  state = getState();
+  const id = document.getElementById('soSelect').value;
+  const dt = document.getElementById('soDate').value;
+  document.getElementById('lblDate').textContent = dt;
+  const ym = dt.slice(0,7);
+  const allMyLeads = (state.retailLeadsList || []).filter(r => String(r.soId) === String(id));
+  const dayLeads = allMyLeads.filter(r => r.submissionDate === dt);
+  const monthLeads = allMyLeads.filter(r => r.submissionDate && r.submissionDate.startsWith(ym));
+
+  document.getElementById('soStats').innerHTML = `
+    <div class="kpi"><label>Selected Date Retail Leads</label><strong>${dayLeads.length} Leads</strong><span style="font-size:10px;color:#64748b">Date: ${dt}</span></div>
+    <div class="kpi"><label>MTD Retail Leads (${ym})</label><strong>${monthLeads.length} Leads</strong><span class="pill good">${monthLeads.filter(x => x.loginDate || ['Login Done','Sanctioned','Disbursed'].includes(x.status)).length} Logins Done</span></div>
+  `;
+
+  document.getElementById('rlTodayList').innerHTML = dayLeads.length
+    ? dayLeads.map((r, idx) => `<div style="padding:8px 0;border-bottom:1px solid #eef2f8">
+        <b>${idx+1}. ${r.custName}</b> (${r.mobileNo}) • <span class="pill info">${r.productType}</span><br>
+        <span style="font-size:11px;color:#64748b">Sub Date: ${r.submissionDate} | Login Date: ${r.loginDate || 'Pending'} | Status: <b>${r.status}</b></span>
+      </div>`).join('')
+    : '<span style="color:#64748b">No retail leads submitted for ' + dt + ' yet.</span>';
+}
+
+function saveRetailLeadFromSo(){
+  state = getState();
+  const soId = document.getElementById('soSelect').value;
+  const p = state.people.find(x => String(x.id) === String(soId));
+  const custName = document.getElementById('rlCust').value.trim();
+  const mobileNo = document.getElementById('rlMob').value.trim();
+  const productType = document.getElementById('rlProd').value;
+  const submissionDate = document.getElementById('rlSubDt').value || document.getElementById('soDate').value;
+  const loginDate = document.getElementById('rlLogDt').value || '';
+  const status = document.getElementById('rlStat').value;
+
+  if (!custName || !mobileNo){
+    alert('Please enter Customer Name and Mobile No.');
+    return;
+  }
+
+  // Only append to retailLeadsList and increment daily retailLeads counter — NEVER modify targets, disbursal, insurance, or controls!
+  state.retailLeadsList = state.retailLeadsList || [];
+  state.retailLeadsList.push({
+    id: 'rl_' + Date.now() + '_' + Math.floor(Math.random()*1000),
+    soId,
+    soName: p ? p.name : 'SO',
+    cluster: p ? p.cluster : '',
+    custName,
+    mobileNo,
+    productType,
+    submissionDate,
+    loginDate,
+    status
+  });
+
+  state.daily = state.daily || {};
+  state.daily[submissionDate] = state.daily[submissionDate] || {};
+  const cur = state.daily[submissionDate][soId] || { cases:0, amount:0, btLogins:0, retailLeads:0 };
+  state.daily[submissionDate][soId] = { ...cur, retailLeads: Number(cur.retailLeads || 0) + 1 };
+
+  state.history = state.history || [];
+  state.history.push({
+    time: new Date().toLocaleString('en-IN'),
+    action: 'SO Retail Lead Input',
+    detail: (p ? p.name : soId) + ' submitted ' + custName + ' (' + productType + ')'
+  });
+
+  localStorage.setItem(KEY, JSON.stringify(state));
+  document.getElementById('rlCust').value = '';
+  document.getElementById('rlMob').value = '';
+  document.getElementById('rlLogDt').value = '';
+  renderSo();
+  alert('Retail Lead saved successfully!');
+}
+
+function shareRetailLeadsWhatsApp(){
+  const id = document.getElementById('soSelect').value;
+  const dt = document.getElementById('soDate').value;
+  const p = state.people.find(x => String(x.id) === String(id));
+  const rLeads = (state.retailLeadsList || []).filter(r => String(r.soId) === String(id) && r.submissionDate === dt);
+  if (!rLeads.length){
+    alert('No retail leads found for ' + dt + ' to share.');
+    return;
+  }
+  let msg = `📋 *RETAIL LEADS DAY-WISE UPDATE*\n👤 *SO Name:* ${p.name} (${p.cluster})\n📅 *Date:* ${dt}\n📊 *Total Leads:* ${rLeads.length}\n━━━━━━━━━━━━━━━━━━━━━\n\n` +
+    rLeads.map((r,i) => `${i+1}. *${r.custName}* (${r.mobileNo})\n   🏷️ Product: ${r.productType}\n   📅 Sub Date: ${r.submissionDate} | Login Date: ${r.loginDate||'Pending'}\n   📌 Status: *${r.status}*`).join('\n\n');
+  window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
+}
+renderSo();
+</script>
+</body>
+</html>

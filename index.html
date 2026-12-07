@@ -356,7 +356,7 @@ table th:first-child {
     <div>
       <div class="brand">Manipal • Rajasthan</div>
       <div class="headline">GL Business Command Center</div>
-      <div class="sub" id="headerSubtitle">November 2026 • SO-wise Performance Intelligence • v47</div>
+      <div class="sub" id="headerSubtitle">November 2026 • SO-wise Performance Intelligence • v48 AI Suite</div>
     </div>
     <div class="header-actions">
       <button class="coin-btn" onclick="// startCoinRain(30)" title="Play 30-Sec Gold Coin Rain">🪙 Coins</button>
@@ -403,7 +403,7 @@ const INITIAL = [
   {id:"16",name:"Rishabh Dadha",             cluster:"Jodhpur",      target:225, code:"200531", baseL:0, baseC:0}
 ];
 
-const KEY     = 'gl_command_center_v47_Live';
+const KEY     = 'gl_command_center_v48_AISuite';
 
 function normalizeDateISO(v, fallback){
   fallback = fallback || (state && state.asOf) || '2026-12-04';
@@ -1284,7 +1284,7 @@ function showKpis(){
   const curDayNum = state.asOf.slice(8);
   const subtitle = $('headerSubtitle');
   if (subtitle) {
-    subtitle.textContent = curMonthName + ' ' + getYear() + ' • SO-wise Performance Intelligence • v47';
+    subtitle.textContent = curMonthName + ' ' + getYear() + ' • SO-wise Performance Intelligence • v48 AI Suite';
   }
 
     const drrVal = remaining() ? Math.max(0, target - s.mtdL) / remaining() : Math.max(0, target - s.mtdL);
@@ -2932,6 +2932,180 @@ function getAIPerformanceInsights(){
 
 function p_cluster(p){ return p.cluster; }
 
+
+/* ================= COMPLETE AI SUITE v48: WHATSAPP PARSER, MORNING HUDDLE, STUCK LEADS & GEMINI CO-PILOT ================= */
+function getGeminiApiKey(){
+  try { return (state && state.geminiApiKey) || localStorage.getItem('gl_gemini_api_key_v48') || ''; } catch(e){ return ''; }
+}
+function setGeminiApiKey(k){
+  const clean = String(k || '').trim();
+  state.geminiApiKey = clean;
+  try {
+    if (clean) localStorage.setItem('gl_gemini_api_key_v48', clean);
+    else localStorage.removeItem('gl_gemini_api_key_v48');
+  } catch(e){}
+  persist();
+  toast(clean ? '🔑 Gemini API Key saved!' : 'Gemini API Key cleared');
+}
+
+function parseWhatsAppDisbursalText(rawText){
+  const lines = String(rawText || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  const parsed = [];
+  const peopleList = state.people || [];
+
+  lines.forEach((line, idx) => {
+    // Match SO name
+    const matchedSo = peopleList.find(p => line.toLowerCase().includes(p.name.toLowerCase())) ||
+                      peopleList.find(p => {
+                        const first = p.name.split(/\s+/)[0].toLowerCase();
+                        return first.length >= 4 && new RegExp('\\b' + first.replace(/[.*+?^${}()|[\]\\]/g,'\\$&') + '\\b', 'i').test(line);
+                      });
+
+    // Match bank
+    let matchedBank = 'Other Bank';
+    for (const b of PARTNER_BANKS){
+      const shortB = b.split(/\s+/)[0].toLowerCase();
+      if (line.toLowerCase().includes(b.toLowerCase()) || (shortB.length >= 2 && new RegExp('\\b' + shortB + '\\b', 'i').test(line))){
+        matchedBank = b;
+        break;
+      }
+    }
+
+    // Match amount (e.g., 12.50 L, ₹8.4L, 15 lakhs, or standalone decimal/number)
+    let amt = 0;
+    const amtMatch = line.match(/(?:₹|rs\.?|inr)?\s*(\d+(?:\.\d{1,2})?)\s*(?:l|lac|lakhs?|cr)?/i);
+    if (amtMatch){
+      amt = num(amtMatch[1]);
+      if (/\bcr\b/i.test(line)) amt = amt * 100;
+    }
+
+    // Match cases if explicitly written like "2 cases" or "(2)"
+    let cases = 0;
+    const caseMatch = line.match(/(\d+)\s*(?:case|cases|files?|loans?)/i);
+    if (caseMatch) cases = parseInt(caseMatch[1], 10) || 1;
+    else if (amt > 0) cases = 1;
+
+    if (matchedSo || amt > 0){
+      parsed.push({
+        idx: idx + 1,
+        raw: line,
+        soId: matchedSo ? matchedSo.id : '',
+        soName: matchedSo ? matchedSo.name : 'Unmatched SO',
+        cluster: matchedSo ? matchedSo.cluster : '',
+        bankName: matchedBank,
+        loanAmount: amt,
+        cases: cases,
+        acNo: 'WA_' + Date.now().toString().slice(-5) + '_' + (idx + 1)
+      });
+    }
+  });
+  return parsed;
+}
+
+let lastParsedWaItems = [];
+
+function runWhatsAppParserUI(){
+  const raw = document.getElementById('waParserInput') ? document.getElementById('waParserInput').value : '';
+  lastParsedWaItems = parseWhatsAppDisbursalText(raw);
+  const out = document.getElementById('waParserPreview');
+  if (!out) return;
+  if (!lastParsedWaItems.length){
+    out.innerHTML = '<div class="muted">Koi recognizable SO + Amount entry nahi mili. Example: <i>"Abhishek Soni - HDFC Bank - 12.50 L - 2 cases"</i></div>';
+    return;
+  }
+  out.innerHTML = '<div class="scroll"><table style="min-width:620px"><thead><tr><th>#</th><th>Matched SO</th><th>Bank</th><th>Amount ₹L</th><th>Cases</th><th>Source Line</th></tr></thead><tbody>' +
+    lastParsedWaItems.map(item =>
+      '<tr>' +
+        '<td>' + item.idx + '</td>' +
+        '<td><b>' + esc(item.soName) + '</b><div class="muted">' + esc(item.cluster) + '</div></td>' +
+        '<td>' + esc(item.bankName) + '</td>' +
+        '<td><b>₹' + fmt(item.loanAmount) + ' L</b></td>' +
+        '<td>' + item.cases + '</td>' +
+        '<td class="muted">' + esc(item.raw) + '</td>' +
+      '</tr>'
+    ).join('') +
+    '</tbody></table></div>' +
+    '<div class="actions" style="margin-top:10px">' +
+      '<button class="btn gold" onclick="applyParsedWhatsAppItems()">✅ Apply All to Loan Punching & FTD (' + state.asOf + ')</button>' +
+    '</div>';
+}
+
+function applyParsedWhatsAppItems(){
+  if (!lastParsedWaItems.length){ toast('Nothing to apply'); return; }
+  state.loans = state.loans || [];
+  let applied = 0;
+  lastParsedWaItems.forEach(item => {
+    if (!item.soId || item.loanAmount <= 0) return;
+    state.loans.push({
+      id: 'loan_wa_' + Date.now() + '_' + Math.floor(Math.random()*1000),
+      bankName: item.bankName,
+      loanAcNo: item.acNo,
+      loanAmount: item.loanAmount,
+      loanDate: state.asOf,
+      soId: item.soId,
+      soName: item.soName,
+      status: 'AI-Parsed',
+      source: 'WhatsApp AI Parser'
+    });
+    state.daily[state.asOf] = state.daily[state.asOf] || {};
+    const cur = state.daily[state.asOf][item.soId] || { cases:0, amount:0, btLogins:0, retailLeads:0 };
+    state.daily[state.asOf][item.soId] = {
+      ...cur,
+      amount: num(cur.amount) + item.loanAmount,
+      cases: num(cur.cases) + (item.cases || 1)
+    };
+    applied++;
+  });
+  pushHistory('AI WhatsApp Parser', 'Applied ' + applied + ' parsed loan entries for ' + state.asOf);
+  persist();
+  render();
+  toast('⚡ ' + applied + ' loan entry/entries added to Loan Punching & FTD!');
+}
+
+function generateMorningHuddleScript(){
+  const activeRs = rows().filter(p => p.status !== 'Exit');
+  const insList = insuranceRows();
+  const el = elapsed();
+  const wd = Math.max(1, num(state.workingDays));
+  const pacePct = 100 * el / wd;
+  const s = sums();
+  const target = num(state.teamTarget);
+  const top3 = activeRs.slice().sort((a,b) => b.pct - a.pct).slice(0,3);
+
+  const zeroToday = activeRs.filter(p => {
+    const ins = insList.find(x => String(x.id) === String(p.id)) || { insFtdPremium:0 };
+    const lds = getSoLeadsCounts(p.id);
+    return p.ftdL === 0 && ins.insFtdPremium === 0 && lds.ftd === 0;
+  });
+  const lowDrr = activeRs.filter(p => p.pct < pacePct).sort((a,b) => a.pct - b.pct);
+
+  let msg = '☀️ *MANIPAL RAJASTHAN — MORNING HUDDLE BRIEF* ☀️\n';
+  msg += '📅 *Date:* ' + state.asOf.split('-').reverse().join('-') + ' | *Working Day:* ' + el + '/' + wd + '\n';
+  msg += '🎯 *Team MTD:* ₹' + fmt(s.mtdL) + ' L / ' + cr(target) + ' (' + fmt(target ? 100*s.mtdL/target : 0, 1) + '%)\n';
+  msg += '━━━━━━━━━━━━━━━━━━━━━\n\n';
+
+  msg += '🏆 *TOP 3 PERFORMERS (BENCHMARK):*\n';
+  top3.forEach((p, i) => {
+    msg += (i+1) + '. *' + p.name + '* (' + p.cluster + ') — ' + fmt(p.pct,1) + '% (₹' + fmt(p.mtdL) + 'L)\n';
+  });
+
+  msg += '\n🚨 *ZERO SOURCING FOCUS (' + zeroToday.length + ' SOs):*\n';
+  if (zeroToday.length){
+    msg += zeroToday.map(p => '• *' + p.name + '* (' + p.cluster + ') — Aaj ka target: min 1 Login / BT / Lead').join('\n') + '\n';
+  } else {
+    msg += '• Sabhi SOs active hain!\n';
+  }
+
+  msg += '\n📉 *LOW DRR ACTION PLAN (' + lowDrr.length + ' SOs below ' + fmt(pacePct,0) + '% pace):*\n';
+  lowDrr.slice(0,8).forEach(p => {
+    msg += '• *' + p.name + '*: Req DRR *₹' + fmt(p.reqDRR) + ' L/day* | Gap ₹' + fmt(p.gap) + 'L\n';
+  });
+
+  msg += '\n💪 *Aaj ka mantra:* Har SO kam se kam 1 Gold Loan login + 1 Insurance policy + 3 Retail Leads par focus karega!\n';
+  msg += '_— Regional Head Sales, Rajasthan_';
+  return msg;
+}
+
 function viewAIHub(){
   const insights = getAIPerformanceInsights();
   const rs = rows();
@@ -2975,6 +3149,24 @@ function viewAIHub(){
       '<button class="btn" onclick="window.open(\'https://wa.me/?text=\' + encodeURIComponent($(\'aiBroadcastText\').value), \'_blank\')">📲 Send via WhatsApp</button>' +
     '</div>' +
     '<textarea id="aiBroadcastText" readonly placeholder="Click generate to create AI message..."></textarea>' +
+  '</div>' +
+  '<div class="panel"><h2>⚡ AI WhatsApp Text-to-Entry Parser (Zero-Typing MIS)</h2>' +
+    '<div class="note" style="margin-bottom:10px">WhatsApp group ke disbursement messages yahan paste karein — AI automatically <b>SO Name, Partner Bank, Amount (₹L), aur Cases</b> nikaal kar preview karega.</div>' +
+    '<div class="field" style="margin-bottom:10px"><label>Paste WhatsApp Messages (One entry per line)</label>' +
+      '<textarea id="waParserInput" style="min-height:110px" placeholder="Example:\nAbhishek Soni - HDFC Bank - 12.50 L - 2 cases\nRavi Kumar - ICICI Bank - 8.00 L - 1 case"></textarea></div>' +
+    '<div class="actions" style="margin-bottom:10px">' +
+      '<button class="btn gold" onclick="runWhatsAppParserUI()">⚡ Parse WhatsApp Text</button>' +
+      '<button class="btn light" onclick="document.getElementById(\'waParserInput\').value=\'Abhishek Soni - HDFC Bank - 12.50 L - 2 cases\nRavi Kumar - ICICI Bank - 8.00 L - 1 case\';runWhatsAppParserUI()">Load Sample Text</button>' +
+    '</div>' +
+    '<div id="waParserPreview"></div>' +
+  '</div>' +
+  '<div class="panel"><h2>☀️ AI Morning Huddle & Team Action Script</h2>' +
+    '<div class="note" style="margin-bottom:10px">Subah ki team call ke liye 1-click ready brief jisme Top 3 performers, Zero-Sourcing SOs, aur Low-DRR action items shamil hain.</div>' +
+    '<div class="actions" style="margin-bottom:10px">' +
+      '<button class="btn gold" onclick="document.getElementById(\'aiHuddleBox\').value=generateMorningHuddleScript();toast(\'☀️ Morning Huddle brief generated!\')">☀️ Generate Morning Huddle Script</button>' +
+      '<button class="btn" onclick="window.open(\'https://wa.me/?text=\'+encodeURIComponent(document.getElementById(\'aiHuddleBox\').value || generateMorningHuddleScript()),\'_blank\')">📲 Share Huddle on WhatsApp</button>' +
+    '</div>' +
+    '<textarea id="aiHuddleBox" readonly placeholder="Click Generate Morning Huddle Script..."></textarea>' +
   '</div>';
 }
 
@@ -3146,7 +3338,14 @@ function viewExecutiveSummary(){
 
 // 1. GL Mitra AI Assistant View
 function viewGLMitra(){
-  return '<div class="panel"><h2>🤖 GL Mitra • AI Assistant & Query Hub</h2>' +
+  const gKey = getGeminiApiKey();
+  return '<div class="panel"><h2>🤖 GL Mitra • AI Assistant & Gemini Co-Pilot</h2>' +
+    '<div class="formgrid" style="margin-bottom:12px">' +
+      '<div class="field" style="grid-column:span 4"><label>Optional Gemini API Key (For Live LLM Answers — Works Even Without Key)</label>' +
+        '<input type="password" id="geminiKeyInp" value="' + esc(gKey) + '" placeholder="AIza... (Optional)"></div>' +
+      '<div class="field" style="justify-content:flex-end"><label>&nbsp;</label>' +
+        '<button class="btn light" onclick="setGeminiApiKey(document.getElementById(\'geminiKeyInp\').value)">💾 Save Key</button></div>' +
+    '</div>' +
     '<div class="note" style="margin-bottom:12px">Ask questions or type commands to instantly analyze team performance, cluster standings, and balance gaps.</div>' +
     '<div class="formgrid" style="margin-bottom:12px">' +
       '<div class="field" style="grid-column:span 4"><label>Ask GL Mitra (e.g. "Who is the top performer?", "Show Jodhpur gap", "Cluster summary")</label>' +
@@ -3165,13 +3364,45 @@ function viewGLMitra(){
   '</div>';
 }
 
-function processGLMitraQuery(){
-  const q = (document.getElementById('glMitraQuery').value || '').toLowerCase();
+async function processGLMitraQuery(){
+  const rawQ = (document.getElementById('glMitraQuery').value || '').trim();
+  const q = rawQ.toLowerCase();
   const out = document.getElementById('glMitraOutput');
   if (!out) return;
   const s = sums();
   const target = num(state.teamTarget);
   const rs = rows().sort((a,b) => b.pct - a.pct);
+  const gKey = getGeminiApiKey();
+
+  if (gKey && rawQ){
+    out.innerHTML = '🤖 <i>Consulting Gemini AI with your live Rajasthan GL & Leads context...</i>';
+    try {
+      const ctxSummary = {
+        asOf: state.asOf,
+        teamTargetLakhs: target,
+        mtdDisbursalLakhs: s.mtdL,
+        mtdCases: s.mtdC,
+        remainingDays: remaining(),
+        top3: rs.slice(0,3).map(x => ({ name: x.name, cluster: x.cluster, pct: Number(x.pct.toFixed(1)), mtdL: x.mtdL })),
+        lowest3: rs.slice(-3).map(x => ({ name: x.name, cluster: x.cluster, pct: Number(x.pct.toFixed(1)), mtdL: x.mtdL, gap: x.gap, reqDRR: Number(x.reqDRR.toFixed(2)) })),
+        totalRetailLeads: (state.retailLeadsList || []).length
+      };
+      const apiRes = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + encodeURIComponent(gKey), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: 'You are GL Mitra, an AI sales co-pilot for Manipal Fintech Gold Loan & Retail Leads in Rajasthan. Answer concisely in Hinglish/English based on this live JSON context: ' + JSON.stringify(ctxSummary) + '\n\nUser Question: ' + rawQ }] }]
+        })
+      });
+      const apiData = await apiRes.json();
+      const aiReply = apiData && apiData.candidates && apiData.candidates[0] && apiData.candidates[0].content && apiData.candidates[0].content.parts && apiData.candidates[0].content.parts[0] && apiData.candidates[0].content.parts[0].text;
+      if (aiReply){
+        out.innerHTML = '<div style="white-space:pre-wrap">' + esc(aiReply) + '</div>';
+        toast('🤖 Gemini AI replied');
+        return;
+      }
+    } catch(e){}
+  }
 
   let resp = '';
   if (q.includes('top') || q.includes('best') || q.includes('performer')){
@@ -3184,7 +3415,7 @@ function processGLMitraQuery(){
     const gap = Math.max(0, target - s.mtdL);
     resp = '📉 <b>Team Target Status:</b> Target is <b>' + cr(target) + '</b>. MTD Achieved is <b>₹' + fmt(s.mtdL) + ' L</b>. Remaining Balance Gap is <b>₹' + fmt(gap) + ' L</b> (' + cr(gap) + ').';
   } else {
-    resp = '🤖 GL Mitra analyzed your query: "<i>' + esc(q) + '</i>". Current team MTD is ₹' + fmt(s.mtdL) + ' L (' + fmt(100*s.mtdL/target,1) + '% of ₹' + target + ' L target). Try asking for "top performer", "cluster summary", or "team gap".';
+    resp = '🤖 GL Mitra analyzed: "<i>' + esc(rawQ) + '</i>". Team MTD: <b>₹' + fmt(s.mtdL) + ' L</b> (' + fmt(target ? 100*s.mtdL/target : 0,1) + '% of ₹' + target + ' L). Top SO: <b>' + esc(rs[0] ? rs[0].name : '—') + '</b> (' + fmt(rs[0] ? rs[0].pct : 0,1) + '%).';
   }
   out.innerHTML = resp;
   toast('GL Mitra responded');
@@ -3587,6 +3818,23 @@ function exportRetailLeadsCsv(){
   toast('Retail Leads CSV exported');
 }
 
+
+function getLeadAgingAndScore(l){
+  const subDt = normalizeDateISO(l.submissionDate, state.asOf);
+  const asOfMs = new Date(state.asOf + 'T00:00:00').getTime();
+  const subMs  = new Date(subDt + 'T00:00:00').getTime();
+  const ageDays = Math.max(0, Math.round((asOfMs - subMs) / 86400000));
+  const isStuck = ageDays >= 2 && !['Disbursed','Rejected / Dropped'].includes(l.status);
+  let score = 50;
+  if (l.status === 'Sanctioned') score = 90;
+  else if (l.status === 'Login Done') score = 78;
+  else if (l.status === 'Docs Pending') score = 55;
+  else if (l.status === 'Lead Submitted') score = 45;
+  if (String(l.productType || '').includes('Gold Loan')) score = Math.min(98, score + 10);
+  if (ageDays >= 4 && l.status !== 'Sanctioned') score = Math.max(15, score - 20);
+  return { ageDays, isStuck, score };
+}
+
 function viewRetailLeads(){
   state.retailLeadsList = state.retailLeadsList || [];
   const ym = getYearMonth();
@@ -3698,7 +3946,7 @@ function viewRetailLeads(){
       '</select></div>' +
     '</div>' +
     '<div class="scroll"><table><thead><tr>' +
-      '<th>#</th><th>SO Name</th><th>Customer Name</th><th>Mobile No.</th><th>Type of Product</th><th>Lead Submission Date</th><th>Login Date</th><th>Status</th><th></th>' +
+      '<th>#</th><th>SO Name</th><th>Customer Name</th><th>Mobile No.</th><th>Type of Product</th><th>AI Score & Age</th><th>Lead Submission Date</th><th>Login Date</th><th>Status</th><th></th>' +
     '</tr></thead><tbody>' +
     (filteredList.length ? filteredList.map((l, idx) =>
       '<tr>' +
@@ -3707,6 +3955,7 @@ function viewRetailLeads(){
         '<td><b>' + esc(l.custName) + '</b></td>' +
         '<td><a href="tel:' + esc(l.mobileNo) + '" style="color:var(--blue);font-weight:750;text-decoration:none">' + esc(l.mobileNo) + '</a></td>' +
         '<td><span class="pill info">' + esc(l.productType) + '</span></td>' +
+        (function(){ const a = getLeadAgingAndScore(l); return '<td><span class="pill ' + (a.score>=75?'good':(a.isStuck?'bad':'warn')) + '">' + a.score + '% Hot</span><div class="muted">' + a.ageDays + 'd old' + (a.isStuck ? ' • ⚠️ Stuck!' : '') + '</div></td>'; })() +
         '<td><div style="font-weight:750;font-size:11px;margin-bottom:2px">' + esc(normalizeDateISO(l.submissionDate, state.asOf)) + '</div><input type="date" value="' + esc(normalizeDateISO(l.submissionDate, state.asOf)) + '" onchange="updateRetailLeadField(\'' + l.id + '\',\'submissionDate\',this.value)" style="width:128px;text-align:left"></td>' +
         '<td><input type="date" value="' + esc(l.loginDate || '') + '" onchange="updateRetailLeadField(\'' + l.id + '\',\'loginDate\',this.value)" style="width:128px;text-align:left"></td>' +
         '<td><select onchange="updateRetailLeadField(\'' + l.id + '\',\'status\',this.value)">' +
@@ -3714,7 +3963,7 @@ function viewRetailLeads(){
         '</select></td>' +
         '<td><button class="btn danger" onclick="deleteRetailLead(\'' + l.id + '\')">✕</button></td>' +
       '</tr>'
-    ).join('') : '<tr><td colspan="9" class="muted center">No retail leads matching selected filters.</td></tr>') +
+    ).join('') : '<tr><td colspan="10" class="muted center">No retail leads matching selected filters.</td></tr>') +
     '</tbody></table></div>' +
   '</div>';
 }
@@ -3747,7 +3996,7 @@ function shareSoPortalLinkWhatsApp(){
 
 
 /* ================= GOOGLE SHEET CLOUD SYNC ENGINE (v43) ================= */
-const CLOUD_URL_KEY = 'gl_command_cloud_webhook_v47';
+const CLOUD_URL_KEY = 'gl_command_cloud_webhook_v48';
 
 function getCloudUrl(){
   try {
@@ -3878,11 +4127,11 @@ render();
 
 <script>
 if ('caches' in window) {
-  caches.keys().then(keys => keys.forEach(k => { if (k !== 'gl-command-v47') caches.delete(k); }));
+  caches.keys().then(keys => keys.forEach(k => { if (k !== 'gl-command-v48') caches.delete(k); }));
 }
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('sw.js?v=47').then(reg => {
+    navigator.serviceWorker.register('sw.js?v=48').then(reg => {
       reg.update();
     }).catch(() => {});
   });

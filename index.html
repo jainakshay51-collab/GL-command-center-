@@ -403,7 +403,33 @@ const INITIAL = [
   {id:"16",name:"Rishabh Dadha",             cluster:"Jodhpur",      target:225, code:"200531", baseL:0, baseC:0}
 ];
 
-const KEY     = 'gl_command_center_v24_LeaveHD';
+const KEY     = 'gl_command_center_v46_ZeroDrrReport';
+
+function normalizeDateISO(v, fallback){
+  fallback = fallback || (state && state.asOf) || '2026-12-04';
+  if (!v) return fallback;
+  let s = String(v).trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  if (/^\d{4}-\d{2}-\d{2}T/.test(s)) return s.slice(0,10);
+  // Match DD/MM/YYYY or DD-MM-YYYY
+  let m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+  if (m){
+    const d = m[1].padStart(2,'0'), mo = m[2].padStart(2,'0'), y = m[3];
+    return `${y}-${mo}-${d}`;
+  }
+  // Match YYYY/MM/DD
+  m = s.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})$/);
+  if (m){
+    return `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;
+  }
+  return fallback;
+}
+function cleanMobile(v){
+  const s = String(v ?? '').trim();
+  if (!s || /^#ERROR!?$/i.test(s)) return '';
+  return s.replace(/^[\+\=]+/, '').trim();
+}
+
 const INS_TGT = 15000;
 const PARTNER_BANKS = [
   'Bajaj Finance',
@@ -2174,7 +2200,14 @@ function viewAlerts(){
     ['📉 Behind Expected Pace', rs.filter(p => p.pct < paceLine && p.mtdL > 0)],
     ['🎯 Achieved Target', rs.filter(p => p.pct >= 100)]
   ];
-  return '<div class="note" style="margin-bottom:12px">Alerts are indicators for review, not proof of misconduct. ' +
+  return '<div class="panel"><h2>🚨 Zero Sourcing (GL + Insurance + Leads) & Low DRR WhatsApp Report</h2>' +
+    '<div class="note" style="margin-bottom:10px">Un SOs ki list jinhone FTD ya MTD me <b>Gold Loan, Insurance, aur Retail Leads</b> teeno me kuch source nahi kiya hai, aur jo <b>Required DRR</b> se neeche chal rahe hain.</div>' +
+    '<div class="actions">' +
+      '<button class="btn gold" onclick="fallbackCopy(zeroAndLowDrrWhatsAppText())">📋 Copy Zero Sourcing & Low DRR Report</button>' +
+      '<button class="btn" onclick="window.open(\'https://wa.me/?text=\'+encodeURIComponent(zeroAndLowDrrWhatsAppText()),\'_blank\')">📲 Share on WhatsApp</button>' +
+      '<button class="btn light" onclick="reportId=\'zero_drr\';setTab(\'reports\')">👁️ Preview Full Report</button>' +
+    '</div></div>' +
+    '<div class="note" style="margin-bottom:12px">Alerts are indicators for review, not proof of misconduct. ' +
     'Always use date and working-day context when evaluating performance.</div>' +
     groups.map(g => {
       const name = g[0], people = g[1];
@@ -2283,7 +2316,98 @@ function applyManualAttendanceFromForm(){
   setManualAttendance(soId, date, status);
 }
 
+
+function getSoLeadsCounts(soId){
+  const ym = getYearMonth();
+  const dt = state.asOf;
+  const list = state.retailLeadsList || [];
+  const listFtd = list.filter(l => String(l.soId) === String(soId) && normalizeDateISO(l.submissionDate, '') === dt).length;
+  const listMtd = list.filter(l => String(l.soId) === String(soId) && normalizeDateISO(l.submissionDate, '').startsWith(ym)).length;
+  const dailyFtd = num(entry(soId, dt).retailLeads);
+  let dailyMtd = 0;
+  const totalDays = getDaysInMonth(ym);
+  for (let i = 1; i <= totalDays; i++){
+    const d = dayKey(i, ym);
+    if (d > dt) break;
+    dailyMtd += num(entry(soId, d).retailLeads);
+  }
+  return {
+    ftd: Math.max(listFtd, dailyFtd),
+    mtd: Math.max(listMtd, dailyMtd)
+  };
+}
+
+function zeroAndLowDrrWhatsAppText(){
+  const activeRs = rows().filter(p => p.status !== 'Exit');
+  const insList = insuranceRows();
+  const el = elapsed();
+  const wd = Math.max(1, num(state.workingDays));
+  const expectedPacePct = 100 * el / wd;
+  const dateStr = state.asOf.split('-').reverse().join('-');
+  const curMonthName = MONTH_NAMES[getMonth()-1];
+
+  const enriched = activeRs.map(p => {
+    const ins = insList.find(x => String(x.id) === String(p.id)) || { insFtdPremium:0, insFtdPolicies:0, insMtdPremium:0, insMtdPolicies:0 };
+    const leads = getSoLeadsCounts(p.id);
+    const actualDrr = el > 0 ? (p.mtdL / el) : 0;
+    const targetDrr = num(p.target) / wd;
+    const isZeroFtd = (p.ftdL === 0 && p.ftdC === 0 && ins.insFtdPremium === 0 && ins.insFtdPolicies === 0 && leads.ftd === 0);
+    const isZeroMtd = (p.mtdL === 0 && p.mtdC === 0 && ins.insMtdPremium === 0 && ins.insMtdPolicies === 0 && leads.mtd === 0);
+    const isLowDrr = (p.pct < expectedPacePct) || (actualDrr < p.reqDRR && p.pct < 100);
+    return { ...p, ins, leads, actualDrr, targetDrr, isZeroFtd, isZeroMtd, isLowDrr };
+  });
+
+  const zeroFtdList = enriched.filter(x => x.isZeroFtd);
+  const zeroMtdList = enriched.filter(x => x.isZeroMtd);
+  const lowDrrList  = enriched.filter(x => x.isLowDrr).sort((a,b) => a.pct - b.pct);
+
+  let txt = '🚨 *ZERO SOURCING & LOW DRR ALERT REPORT* 🚨\n';
+  txt += '📅 *Date:* ' + dateStr + ' (' + curMonthName + ' ' + getYear() + ')\n';
+  txt += '⏱️ *Expected Pace:* ' + fmt(expectedPacePct,1) + '% (' + el + '/' + wd + ' Working Days)\n';
+  txt += '━━━━━━━━━━━━━━━━━━━━━\n\n';
+
+  txt += '1️⃣ *ZERO SOURCING TODAY (FTD = 0 in GL + Ins + Leads):* (' + zeroFtdList.length + ' SOs)\n';
+  if (zeroFtdList.length){
+    zeroFtdList.forEach((p, i) => {
+      txt += (i+1) + '. *' + p.name + '* (' + p.cluster + ')\n';
+      txt += '   • FTD: GL ₹0 | Ins ₹0 | Leads 0\n';
+      txt += '   • MTD: GL ₹' + fmt(p.mtdL) + 'L (' + fmt(p.pct,1) + '%) | Ins ₹' + fmt(p.ins.insMtdPremium,0) + ' | Leads ' + p.leads.mtd + '\n';
+      txt += '   • Req DRR: *₹' + fmt(p.reqDRR) + ' L/day*\n';
+    });
+  } else {
+    txt += '✅ Sabhi SOs ne aaj kuch na kuch source kiya hai!\n';
+  }
+
+  txt += '\n━━━━━━━━━━━━━━━━━━━━━\n\n';
+  txt += '2️⃣ *ZERO SOURCING MTD (MTD = 0 in GL + Ins + Leads):* (' + zeroMtdList.length + ' SOs)\n';
+  if (zeroMtdList.length){
+    zeroMtdList.forEach((p, i) => {
+      txt += (i+1) + '. *' + p.name + '* (' + p.cluster + ') — Target ₹' + fmt(p.target,0) + 'L | Req DRR: *₹' + fmt(p.reqDRR) + ' L/day*\n';
+    });
+  } else {
+    txt += '✅ Koi bhi SO MTD zero par nahi hai!\n';
+  }
+
+  txt += '\n━━━━━━━━━━━━━━━━━━━━━\n\n';
+  txt += '3️⃣ *BELOW REQUIRED DRR / PACE LAGGARDS:* (' + lowDrrList.length + ' SOs)\n';
+  if (lowDrrList.length){
+    lowDrrList.forEach((p, i) => {
+      txt += (i+1) + '. *' + p.name + '* (' + p.cluster + ')\n';
+      txt += '   🥇 GL: ₹' + fmt(p.mtdL) + ' / ' + fmt(p.target,0) + 'L (*' + fmt(p.pct,1) + '%*) | FTD: ₹' + fmt(p.ftdL) + 'L\n';
+      txt += '   ⏱️ Avg DRR: ₹' + fmt(p.actualDrr) + 'L vs Req DRR: *₹' + fmt(p.reqDRR) + ' L/day*\n';
+      txt += '   🛡️ Ins MTD: ₹' + fmt(p.ins.insMtdPremium,0) + ' (' + p.ins.insMtdPolicies + ' pol) | 📋 Leads MTD: ' + p.leads.mtd + ' (FTD: ' + p.leads.ftd + ')\n\n';
+    });
+  } else {
+    txt += '🏆 Sabhi SOs required DRR pace par chal rahe hain!\n';
+  }
+
+  txt += '━━━━━━━━━━━━━━━━━━━━━\n';
+  txt += '_Generated from GL Business Command Center_';
+  return txt;
+}
+
 function reportText(id){
+  if (id === 'zero_drr') return zeroAndLowDrrWhatsAppText();
   const rs = id === 'all' ? rows() : rows().filter(p => p.id === id);
   const ins = id === 'all' ? insuranceRows() : insuranceRows().filter(p => p.id === id);
   const s = sums();
@@ -2335,6 +2459,7 @@ function viewReports(){
     '<div class="field" style="margin-bottom:12px"><label>Choose Report</label>' +
       '<select onchange="reportId=this.value;render()">' +
         '<option value="all" ' + (reportId === 'all' ? 'selected' : '') + '>Full Rajasthan Team Report</option>' +
+        '<option value="zero_drr" ' + (reportId === 'zero_drr' ? 'selected' : '') + '>🚨 Zero Sourcing (GL+Ins+Leads) & Low DRR Report</option>' +
         state.people.map(p =>
           '<option value="' + p.id + '" ' + (reportId === p.id ? 'selected' : '') + '>' + esc(p.name) + '</option>').join('') +
       '</select></div>' +
@@ -3367,14 +3492,18 @@ function viewSalaryAndIncentives(){
 function addRetailLead(form){
   const soId = form.rlSoId.value;
   const custName = form.rlCustName.value.trim();
-  const mobileNo = form.rlMobile.value.trim();
+  const mobileNo = cleanMobile(form.rlMobile.value);
   const productType = form.rlProduct.value;
-  const submissionDate = form.rlSubDate.value || state.asOf;
-  const loginDate = form.rlLoginDate.value || '';
+  const submissionDate = normalizeDateISO(form.rlSubDate.value, state.asOf);
+  const loginDate = form.rlLoginDate.value ? normalizeDateISO(form.rlLoginDate.value, '') : '';
   const status = form.rlStatus.value;
 
   if (!soId || !custName || !mobileNo){
     toast('Please fill SO Name, Customer Name, and Mobile No.');
+    return;
+  }
+  const dup = (state.retailLeadsList || []).find(x => cleanMobile(x.mobileNo) === mobileNo);
+  if (dup && !confirm('⚠️ Duplicate Mobile Alert!\nMobile ' + mobileNo + ' is already registered for customer "' + dup.custName + '" under ' + dup.soName + ' (' + dup.submissionDate + ').\n\nDo you still want to save this lead?')){
     return;
   }
   const so = state.people.find(x => String(x.id) === String(soId));
@@ -3578,7 +3707,7 @@ function viewRetailLeads(){
         '<td><b>' + esc(l.custName) + '</b></td>' +
         '<td><a href="tel:' + esc(l.mobileNo) + '" style="color:var(--blue);font-weight:750;text-decoration:none">' + esc(l.mobileNo) + '</a></td>' +
         '<td><span class="pill info">' + esc(l.productType) + '</span></td>' +
-        '<td><input type="date" value="' + esc(l.submissionDate) + '" onchange="updateRetailLeadField(\'' + l.id + '\',\'submissionDate\',this.value)" style="width:128px;text-align:left"></td>' +
+        '<td><div style="font-weight:750;font-size:11px;margin-bottom:2px">' + esc(normalizeDateISO(l.submissionDate, state.asOf)) + '</div><input type="date" value="' + esc(normalizeDateISO(l.submissionDate, state.asOf)) + '" onchange="updateRetailLeadField(\'' + l.id + '\',\'submissionDate\',this.value)" style="width:128px;text-align:left"></td>' +
         '<td><input type="date" value="' + esc(l.loginDate || '') + '" onchange="updateRetailLeadField(\'' + l.id + '\',\'loginDate\',this.value)" style="width:128px;text-align:left"></td>' +
         '<td><select onchange="updateRetailLeadField(\'' + l.id + '\',\'status\',this.value)">' +
           ['Lead Submitted','Docs Pending','Login Done','Sanctioned','Disbursed','Rejected / Dropped'].map(st => '<option ' + (l.status===st?'selected':'') + '>' + st + '</option>').join('') +
@@ -3618,7 +3747,7 @@ function shareSoPortalLinkWhatsApp(){
 
 
 /* ================= GOOGLE SHEET CLOUD SYNC ENGINE (v43) ================= */
-const CLOUD_URL_KEY = 'gl_command_cloud_webhook_v44';
+const CLOUD_URL_KEY = 'gl_command_cloud_webhook_v46';
 
 function getCloudUrl(){
   try {
@@ -3696,10 +3825,10 @@ async function pullFromCloud(showNotice = false){
             soName: row.soName || 'SO',
             cluster: row.cluster || '',
             custName: row.custName || '',
-            mobileNo: String(row.mobileNo || ''),
+            mobileNo: cleanMobile(row.mobileNo),
             productType: row.productType || 'Gold Loan (Fresh)',
-            submissionDate: row.submissionDate || state.asOf,
-            loginDate: row.loginDate || '',
+            submissionDate: normalizeDateISO(row.submissionDate, state.asOf),
+            loginDate: row.loginDate ? normalizeDateISO(row.loginDate, '') : '',
             status: row.status || 'Lead Submitted'
           });
           existingIds.add(rid);
@@ -3750,7 +3879,7 @@ render();
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('sw.js?v=44').then(reg => {
+    navigator.serviceWorker.register('sw.js?v=46').then(reg => {
       reg.update();
     }).catch(() => {});
   });

@@ -112,8 +112,8 @@ input,select{width:100%;padding:9px 10px;border:1px solid #cbd7e5;border-radius:
   </div>
 </main>
 <script>
-const KEY = 'gl_command_center_v44_CloudSync';
-const CLOUD_URL_KEY = 'gl_command_cloud_webhook_v44';
+const KEY = 'gl_command_center_v46_ZeroDrrReport';
+const CLOUD_URL_KEY = 'gl_command_cloud_webhook_v46';
 const INS_TGT = 15000;
 const DEFAULT_SOS = [
   {id:"1", name:"Abhishek Soni", cluster:"Jodhpur", target:70, baseTarget:35, baseL:0, baseC:0},
@@ -300,7 +300,7 @@ async function saveRetailLeadFromSo(){
   const soId = document.getElementById('soSelect').value;
   const p = state.people.find(x => String(x.id) === String(soId));
   const custName = document.getElementById('rlCust').value.trim();
-  const mobileNo = document.getElementById('rlMob').value.trim();
+  const mobileNo = String(document.getElementById('rlMob').value || '').replace(/^[\+\=]+/, '').trim();
   const productType = document.getElementById('rlProd').value;
   const submissionDate = document.getElementById('rlSubDt').value || document.getElementById('soDate').value;
   const loginDate = document.getElementById('rlLogDt').value || '';
@@ -308,6 +308,10 @@ async function saveRetailLeadFromSo(){
 
   if (!custName || !mobileNo){
     alert('Please enter Customer Name and Mobile No.');
+    return;
+  }
+  const dupLead = (state.retailLeadsList || []).find(x => String(x.mobileNo || '').replace(/^[\+\=]+/, '').trim() === mobileNo);
+  if (dupLead && !confirm('⚠️ Duplicate Mobile Alert!\nMobile ' + mobileNo + ' is already logged for "' + dupLead.custName + '" (' + dupLead.soName + ', ' + dupLead.submissionDate + ').\n\nDo you still want to submit?')){
     return;
   }
 

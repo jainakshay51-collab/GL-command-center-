@@ -13,17 +13,17 @@ header{background:linear-gradient(135deg,#0d1a2f,#16304f);color:#fff;padding:14p
 .brand{font-size:10px;letter-spacing:2px;color:var(--gold);font-weight:800;text-transform:uppercase}
 h1{margin:2px 0;font-size:18px;font-weight:850}
 .sub{font-size:11px;color:#c8d5e6}
-.wrap{max-width:760px;margin:0 auto;padding:12px}
+.wrap{max-width:780px;margin:0 auto;padding:12px}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 3px 12px rgba(20,39,71,.05)}
 .panel h2{margin:0 0 10px;font-size:14.5px;font-weight:800;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:9px}
 .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
 .field{display:flex;flex-direction:column;gap:4px;margin-bottom:9px}
 .field label{font-size:11px;color:var(--muted);font-weight:750}
-input,select{width:100%;padding:9px 10px;border:1px solid #cbd7e5;border-radius:9px;font:inherit;background:#fff}
+input,select{width:100%;padding:8px 10px;border:1px solid #cbd7e5;border-radius:9px;font:inherit;background:#fff}
 .btn{background:linear-gradient(135deg,#12253f,#1c3a5e);color:#fff;border:0;padding:10px 14px;border-radius:10px;font-weight:780;cursor:pointer;font-size:12.5px}
 .btn.gold{background:linear-gradient(135deg,#e0ae4a,#f0cd7d);color:#1a2740}
-.btn.light{background:#eef3fa;color:#1e3653;border:1px solid #dbe4f0}
+.btn.light{background:#eef3fa;color:#1e3653;border:1px solid #dbe4f0;padding:7px 10px;font-size:11.5px}
 .kpi{background:#f8fbff;border:1px solid var(--line);border-radius:11px;padding:10px}
 .kpi label{font-size:10px;color:var(--muted);font-weight:750;display:block}
 .kpi strong{font-size:16.5px;font-weight:850;display:block;margin:2px 0}
@@ -34,14 +34,15 @@ input,select{width:100%;padding:9px 10px;border:1px solid #cbd7e5;border-radius:
 .pill.warn{background:#fff3dd;color:#8f6413}
 .pill.info{background:#e4eefb;color:#255089}
 .lock-note{background:#fff8e9;border:1px solid #f2e0b5;border-radius:10px;padding:9px 11px;font-size:11.5px;color:#7d5b16;margin-bottom:10px}
+.lead-card{border:1px solid #e3e9f2;border-radius:11px;padding:11px;margin-bottom:9px;background:#fbfdff}
 @media(max-width:600px){.grid2,.grid3{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 <header>
-  <div class="brand">Manipal • Rajasthan Field Portal</div>
+  <div class="brand">Manipal • Rajasthan Field Portal • v49</div>
   <h1>SO Performance & Retail Leads Portal</h1>
-  <div class="sub">Live Cloud Sync • Gold Loan & Insurance View + Retail Leads Entry</div>
+  <div class="sub">Live Cloud Sync • Gold Loan & Insurance View + Retail Leads & Follow-Up Tracker</div>
 </header>
 <main class="wrap">
   <div class="panel">
@@ -49,7 +50,7 @@ input,select{width:100%;padding:9px 10px;border:1px solid #cbd7e5;border-radius:
       <span>👤 Select Service Officer (SO / SBO)</span>
       <span id="cloudBadge" class="pill warn">⏳ Checking Cloud...</span>
     </h2>
-    <div class="lock-note">🔒 <b>View + Retail Leads Entry Mode:</b> View your live <b>Gold Loan</b> and <b>Insurance</b> figures and submit daily <b>Retail Leads</b> (auto-synced to Regional Head's Master Portal).</div>
+    <div class="lock-note">🔒 <b>Field Access Mode:</b> View your live <b>Gold Loan</b> & <b>Insurance</b> figures, submit new <b>Retail Leads</b>, and update your leads' <b>Login Date, Follow-up & Status</b> directly.</div>
     <div class="grid2">
       <div class="field"><label>1. SO Name *</label><select id="soSelect" onchange="renderSo()"></select></div>
       <div class="field"><label>Report / View Date</label><input type="date" id="soDate" onchange="syncDateAndRender()"></div>
@@ -87,9 +88,23 @@ input,select{width:100%;padding:9px 10px;border:1px solid #cbd7e5;border-radius:
           <option value="Insurance / Cross-Sell">Insurance / Cross-Sell</option>
         </select>
       </div>
-      <div class="field"><label>5. Lead Submission Date *</label><input type="date" id="rlSubDt"></div>
-      <div class="field"><label>6. Login Date</label><input type="date" id="rlLogDt"></div>
-      <div class="field"><label>7. Status *</label>
+      <div class="field"><label>5. Target Bank / NBFC</label>
+        <select id="rlBank">
+          <option value="Bajaj Finance">Bajaj Finance</option>
+          <option value="ICICI Bank">ICICI Bank</option>
+          <option value="HDFC Bank">HDFC Bank</option>
+          <option value="Muthoot Fincorp">Muthoot Fincorp</option>
+          <option value="Kotak Mahindra Bank">Kotak Mahindra Bank</option>
+          <option value="Axis Bank">Axis Bank</option>
+          <option value="AU Small Finance Bank">AU Small Finance Bank</option>
+          <option value="Other Bank">Other Bank</option>
+        </select>
+      </div>
+      <div class="field"><label>6. Expected Loan Amount (₹L)</label><input type="number" min="0" step="0.01" id="rlExpAmt" placeholder="e.g. 5.50"></div>
+      <div class="field"><label>7. Lead Submission Date *</label><input type="date" id="rlSubDt"></div>
+      <div class="field"><label>8. Login Date</label><input type="date" id="rlLogDt"></div>
+      <div class="field"><label>9. Next Follow-up Date</label><input type="date" id="rlFollowUp"></div>
+      <div class="field"><label>10. Status *</label>
         <select id="rlStat">
           <option value="Lead Submitted">Lead Submitted</option>
           <option value="Docs Pending">Docs Pending</option>
@@ -99,22 +114,31 @@ input,select{width:100%;padding:9px 10px;border:1px solid #cbd7e5;border-radius:
           <option value="Rejected / Dropped">Rejected / Dropped</option>
         </select>
       </div>
+      <div class="field"><label>11. Call Remark / Feedback</label><input id="rlRemark" placeholder="Customer meeting / doc status"></div>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
       <button id="saveRlBtn" class="btn gold" onclick="saveRetailLeadFromSo()">+ Save & Sync Retail Lead</button>
-      <button class="btn" onclick="shareRetailLeadsWhatsApp()">📲 Send Retail Leads on WhatsApp</button>
+      <button class="btn" onclick="shareRetailLeadsWhatsApp()">📲 Send Today's Leads on WhatsApp</button>
     </div>
   </div>
 
   <div class="panel">
-    <h2>🗂️ Submitted Retail Leads (<span id="lblDate"></span>)</h2>
+    <h2>
+      <span>🗂️ My Retail Leads & Follow-Up Tracker</span>
+      <span style="display:flex;gap:6px">
+        <button id="btnViewDate" class="btn gold" style="padding:5px 9px;font-size:11px" onclick="soViewScope='DATE';renderSo()">Date View</button>
+        <button id="btnViewDue" class="btn light" style="padding:5px 9px;font-size:11px" onclick="soViewScope='DUE';renderSo()">📞 Due Follow-Ups</button>
+        <button id="btnViewAll" class="btn light" style="padding:5px 9px;font-size:11px" onclick="soViewScope='ALL';renderSo()">All Leads</button>
+      </span>
+    </h2>
     <div id="rlTodayList" style="font-size:12.5px"></div>
   </div>
 </main>
 <script>
-const KEY = 'gl_command_center_v48_AISuite';
-const CLOUD_URL_KEY = 'gl_command_cloud_webhook_v48';
+const KEY = 'gl_command_center_v49_RetailTracking';
+const CLOUD_URL_KEY = 'gl_command_cloud_webhook_v49';
 const INS_TGT = 15000;
+let soViewScope = 'DATE';
 const DEFAULT_SOS = [
   {id:"1", name:"Abhishek Soni", cluster:"Jodhpur", target:70, baseTarget:35, baseL:0, baseC:0},
   {id:"2", name:"Adityaraj Singh Sisodiya", cluster:"Ajmer", target:125, baseTarget:63, baseL:0, baseC:0},
@@ -155,6 +179,7 @@ const now = new Date();
 const todayISO = now.getFullYear() + '-' + String(now.getMonth()+1).padStart(2,'0') + '-' + String(now.getDate()).padStart(2,'0');
 document.getElementById('soDate').value = todayISO;
 document.getElementById('rlSubDt').value = todayISO;
+document.getElementById('rlFollowUp').value = todayISO;
 
 function populateDropdown(){
   const sel = document.getElementById('soSelect');
@@ -223,14 +248,37 @@ function getInsMetrics(p, dt){
   return { ftdPrem: Number(todayI.premium||0), ftdPol: Number(todayI.policies||0), mtdPrem, mtdPol, gap, ach };
 }
 
+async function updateOwnLead(leadId, field, val){
+  state = getState();
+  const item = (state.retailLeadsList || []).find(x => String(x.id) === String(leadId));
+  if (!item) return;
+  item[field] = val;
+  localStorage.setItem(KEY, JSON.stringify(state));
+  renderSo();
+  const url = getCloudUrl();
+  if (url){
+    try {
+      await fetch(url, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'updateRetailLead', lead: item })
+      });
+    } catch(e){}
+  }
+}
+
 function renderSo(){
   state = getState();
   const id = document.getElementById('soSelect').value;
   const dt = document.getElementById('soDate').value;
-  document.getElementById('lblDate').textContent = dt;
   const p = state.people.find(x => String(x.id) === String(id)) || state.people[0];
   const gl = getGlMetrics(p, dt);
   const ins = getInsMetrics(p, dt);
+
+  document.getElementById('btnViewDate').className = soViewScope === 'DATE' ? 'btn gold' : 'btn light';
+  document.getElementById('btnViewDue').className  = soViewScope === 'DUE'  ? 'btn gold' : 'btn light';
+  document.getElementById('btnViewAll').className  = soViewScope === 'ALL'  ? 'btn gold' : 'btn light';
 
   document.getElementById('glStats').innerHTML = `
     <div class="kpi"><label>GL Target / MTD</label><strong>₹${fmtNum(gl.mtdL)} / ${fmtNum(gl.target,0)} L</strong><small>${gl.mtdC} MTD Cases • ${fmtNum(gl.ach,1)}% Ach</small></div>
@@ -244,13 +292,29 @@ function renderSo(){
     <div class="kpi"><label>Insurance Balance</label><strong>₹${fmtNum(ins.gap,0)}</strong><small>${ins.gap === 0 ? 'Target Achieved ✅' : 'Remaining Premium'}</small></div>
   `;
 
-  const dayLeads = (state.retailLeadsList || []).filter(r => String(r.soId) === String(id) && r.submissionDate === dt);
-  document.getElementById('rlTodayList').innerHTML = dayLeads.length
-    ? dayLeads.map((r, idx) => `<div style="padding:8px 0;border-bottom:1px solid #eef2f8">
-        <b>${idx+1}. ${r.custName}</b> (${r.mobileNo}) • <span class="pill info">${r.productType}</span><br>
-        <span style="font-size:11px;color:#64748b">Sub Date: ${r.submissionDate} | Login Date: ${r.loginDate || 'Pending'} | Status: <b>${r.status}</b></span>
+  let myLeads = (state.retailLeadsList || []).filter(r => String(r.soId) === String(id));
+  if (soViewScope === 'DATE') myLeads = myLeads.filter(r => r.submissionDate === dt);
+  else if (soViewScope === 'DUE') myLeads = myLeads.filter(r => r.nextFollowUp && r.nextFollowUp <= dt && !['Disbursed','Rejected / Dropped'].includes(r.status));
+
+  document.getElementById('rlTodayList').innerHTML = myLeads.length
+    ? myLeads.slice().reverse().map((r, idx) => `<div class="lead-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
+          <div><b>${idx+1}. ${r.custName}</b> (<a href="tel:${r.mobileNo}" style="color:#3b74c4;text-decoration:none;font-weight:750">${r.mobileNo}</a>)</div>
+          <span class="pill info">${r.productType} • ${r.targetBank || 'Bank'} • ₹${fmtNum(r.expectedAmt||0)}L</span>
+        </div>
+        <div style="font-size:11px;color:#64748b;margin:4px 0 8px">Submitted: ${r.submissionDate}</div>
+        <div class="grid2">
+          <div class="field" style="margin:0"><label>Login Date</label><input type="date" value="${r.loginDate || ''}" onchange="updateOwnLead('${r.id}','loginDate',this.value)"></div>
+          <div class="field" style="margin:0"><label>Next Follow-up</label><input type="date" value="${r.nextFollowUp || ''}" onchange="updateOwnLead('${r.id}','nextFollowUp',this.value)"></div>
+          <div class="field" style="margin:0"><label>Status</label>
+            <select onchange="updateOwnLead('${r.id}','status',this.value)">
+              ${['Lead Submitted','Docs Pending','Login Done','Sanctioned','Disbursed','Rejected / Dropped'].map(st => `<option ${r.status===st?'selected':''}>${st}</option>`).join('')}
+            </select>
+          </div>
+          <div class="field" style="margin:0"><label>Call Remark</label><input type="text" value="${r.remark || ''}" placeholder="Add remark…" onchange="updateOwnLead('${r.id}','remark',this.value)"></div>
+        </div>
       </div>`).join('')
-    : '<span style="color:#64748b">No retail leads submitted for ' + dt + ' yet.</span>';
+    : '<span style="color:#64748b">No leads found in this filter.</span>';
 }
 
 async function syncFromCloud(manual = false){
@@ -302,8 +366,12 @@ async function saveRetailLeadFromSo(){
   const custName = document.getElementById('rlCust').value.trim();
   const mobileNo = String(document.getElementById('rlMob').value || '').replace(/^[\+\=]+/, '').trim();
   const productType = document.getElementById('rlProd').value;
+  const targetBank = document.getElementById('rlBank').value;
+  const expectedAmt = Number(document.getElementById('rlExpAmt').value) || 0;
   const submissionDate = document.getElementById('rlSubDt').value || document.getElementById('soDate').value;
   const loginDate = document.getElementById('rlLogDt').value || '';
+  const nextFollowUp = document.getElementById('rlFollowUp').value || '';
+  const remark = document.getElementById('rlRemark').value.trim();
   const status = document.getElementById('rlStat').value;
 
   if (!custName || !mobileNo){
@@ -323,8 +391,12 @@ async function saveRetailLeadFromSo(){
     custName,
     mobileNo,
     productType,
+    targetBank,
+    expectedAmt,
     submissionDate,
     loginDate,
+    nextFollowUp,
+    remark,
     status
   };
 
@@ -339,7 +411,9 @@ async function saveRetailLeadFromSo(){
   localStorage.setItem(KEY, JSON.stringify(state));
   document.getElementById('rlCust').value = '';
   document.getElementById('rlMob').value = '';
+  document.getElementById('rlExpAmt').value = '';
   document.getElementById('rlLogDt').value = '';
+  document.getElementById('rlRemark').value = '';
   renderSo();
 
   const url = getCloudUrl();
@@ -376,7 +450,7 @@ function shareRetailLeadsWhatsApp(){
     return;
   }
   let msg = `📋 *RETAIL LEADS DAY-WISE UPDATE*\n👤 *SO Name:* ${p.name} (${p.cluster})\n📅 *Date:* ${dt}\n📊 *Total Leads:* ${rLeads.length}\n━━━━━━━━━━━━━━━━━━━━━\n\n` +
-    rLeads.map((r,i) => `${i+1}. *${r.custName}* (${r.mobileNo})\n   🏷️ Product: ${r.productType}\n   📅 Sub Date: ${r.submissionDate} | Login Date: ${r.loginDate||'Pending'}\n   📌 Status: *${r.status}*`).join('\n\n');
+    rLeads.map((r,i) => `${i+1}. *${r.custName}* (${r.mobileNo})\n   🏷️ Product: ${r.productType} (${r.targetBank || 'Bank'}) • ₹${fmtNum(r.expectedAmt||0)}L\n   📅 Sub: ${r.submissionDate} | Login: ${r.loginDate||'Pending'} | Follow-up: ${r.nextFollowUp||'—'}\n   📌 Status: *${r.status}*${r.remark ? '\n   📝 Remark: ' + r.remark : ''}`).join('\n\n');
   window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
 }
 

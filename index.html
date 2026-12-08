@@ -356,7 +356,7 @@ table th:first-child {
     <div>
       <div class="brand">Manipal • Rajasthan</div>
       <div class="headline">GL Business Command Center</div>
-      <div class="sub" id="headerSubtitle">November 2026 • SO-wise Performance Intelligence • v48 AI Suite</div>
+      <div class="sub" id="headerSubtitle">November 2026 • SO-wise Performance Intelligence • v49 Complete Tracking</div>
     </div>
     <div class="header-actions">
       <button class="coin-btn" onclick="// startCoinRain(30)" title="Play 30-Sec Gold Coin Rain">🪙 Coins</button>
@@ -403,7 +403,7 @@ const INITIAL = [
   {id:"16",name:"Rishabh Dadha",             cluster:"Jodhpur",      target:225, code:"200531", baseL:0, baseC:0}
 ];
 
-const KEY     = 'gl_command_center_v48_AISuite';
+const KEY     = 'gl_command_center_v49_RetailTracking';
 
 function normalizeDateISO(v, fallback){
   fallback = fallback || (state && state.asOf) || '2026-12-04';
@@ -1284,7 +1284,7 @@ function showKpis(){
   const curDayNum = state.asOf.slice(8);
   const subtitle = $('headerSubtitle');
   if (subtitle) {
-    subtitle.textContent = curMonthName + ' ' + getYear() + ' • SO-wise Performance Intelligence • v48 AI Suite';
+    subtitle.textContent = curMonthName + ' ' + getYear() + ' • SO-wise Performance Intelligence • v49 Complete Tracking';
   }
 
     const drrVal = remaining() ? Math.max(0, target - s.mtdL) / remaining() : Math.max(0, target - s.mtdL);
@@ -3725,8 +3725,12 @@ function addRetailLead(form){
   const custName = form.rlCustName.value.trim();
   const mobileNo = cleanMobile(form.rlMobile.value);
   const productType = form.rlProduct.value;
+  const targetBank = form.rlBank ? form.rlBank.value : 'HDFC Bank';
+  const expectedAmt = form.rlExpAmt ? num(form.rlExpAmt.value) : 0;
   const submissionDate = normalizeDateISO(form.rlSubDate.value, state.asOf);
   const loginDate = form.rlLoginDate.value ? normalizeDateISO(form.rlLoginDate.value, '') : '';
+  const nextFollowUp = form.rlFollowUp && form.rlFollowUp.value ? normalizeDateISO(form.rlFollowUp.value, '') : '';
+  const remark = form.rlRemark ? form.rlRemark.value.trim() : '';
   const status = form.rlStatus.value;
 
   if (!soId || !custName || !mobileNo){
@@ -3747,8 +3751,12 @@ function addRetailLead(form){
     custName,
     mobileNo,
     productType,
+    targetBank,
+    expectedAmt,
     submissionDate,
     loginDate,
+    nextFollowUp,
+    remark,
     status
   });
 
@@ -3835,6 +3843,21 @@ function getLeadAgingAndScore(l){
   return { ageDays, isStuck, score };
 }
 
+function sendLeadFollowUpWhatsApp(id){
+  const l = (state.retailLeadsList || []).find(x => String(x.id) === String(id));
+  if (!l) return;
+  const msg = '📞 *RETAIL LEAD FOLLOW-UP REMINDER*\n' +
+    '👤 *SO:* ' + l.soName + ' (' + l.cluster + ')\n' +
+    '🧑 *Customer:* ' + l.custName + ' (' + l.mobileNo + ')\n' +
+    '🏷️ *Product:* ' + l.productType + ' | *Bank:* ' + (l.targetBank || '—') + '\n' +
+    '💰 *Expected Amt:* ₹' + fmt(l.expectedAmt || 0) + ' L\n' +
+    '📅 *Next Follow-up:* ' + (l.nextFollowUp || 'Today') + '\n' +
+    '📌 *Current Status:* ' + l.status + '\n' +
+    (l.remark ? '📝 *Remark:* ' + l.remark + '\n' : '') +
+    '\nPlease update login/disbursal status today.';
+  window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank', 'noopener');
+}
+
 function viewRetailLeads(){
   state.retailLeadsList = state.retailLeadsList || [];
   const ym = getYearMonth();
@@ -3842,14 +3865,36 @@ function viewRetailLeads(){
   const todayLeads = state.retailLeadsList.filter(l => l.submissionDate === state.asOf);
   const loggedInCount = monthLeads.filter(l => l.loginDate || ['Login Done','Sanctioned','Disbursed'].includes(l.status)).length;
   const disbursedCount = monthLeads.filter(l => l.status === 'Disbursed').length;
+  const totalPipeAmt = monthLeads.reduce((a,b) => a + num(b.expectedAmt), 0);
+  const dueFollowUps = state.retailLeadsList.filter(l => !['Disbursed','Rejected / Dropped'].includes(l.status) && l.nextFollowUp && l.nextFollowUp <= state.asOf).length;
+  const stuckCount = state.retailLeadsList.filter(l => getLeadAgingAndScore(l).isStuck).length;
 
   let filteredList = state.retailLeadsList.slice().reverse().filter(l => {
     if (rlFilterDate === 'TODAY' && l.submissionDate !== state.asOf) return false;
     if (rlFilterDate === 'MONTH' && !(l.submissionDate && l.submissionDate.startsWith(ym))) return false;
+    if (rlFilterDate === 'DUE_FOLLOWUP' && (!l.nextFollowUp || l.nextFollowUp > state.asOf || ['Disbursed','Rejected / Dropped'].includes(l.status))) return false;
+    if (rlFilterDate === 'STUCK' && !getLeadAgingAndScore(l).isStuck) return false;
     if (rlFilterSo !== 'ALL' && String(l.soId) !== String(rlFilterSo)) return false;
     if (rlFilterStatus !== 'ALL' && l.status !== rlFilterStatus) return false;
     return true;
   });
+
+  // Product-Wise & Stage-Wise Conversion Funnel
+  const productTypes = [
+    'Gold Loan (Fresh)', 'Gold Loan (BT / Takeover)', 'Gold Loan (Top-Up)',
+    'Home Loan (HL)', 'LAP (Loan Against Property)', 'Business Loan (BL)',
+    'Personal Loan (PL)', 'Auto / Vehicle Loan', 'Insurance / Cross-Sell'
+  ];
+  const funnelRows = productTypes.map(pt => {
+    const pList = monthLeads.filter(l => l.productType === pt);
+    const logins = pList.filter(l => l.loginDate || ['Login Done','Sanctioned','Disbursed'].includes(l.status)).length;
+    const sanc = pList.filter(l => ['Sanctioned','Disbursed'].includes(l.status)).length;
+    const disb = pList.filter(l => l.status === 'Disbursed').length;
+    const drop = pList.filter(l => l.status === 'Rejected / Dropped').length;
+    const valL = pList.reduce((a,b) => a + num(b.expectedAmt), 0);
+    const convPct = pList.length ? (100 * disb / pList.length) : 0;
+    return { pt, total: pList.length, logins, sanc, disb, drop, valL, convPct };
+  }).filter(x => x.total > 0);
 
   // Day-wise & SO-wise pivot summary for active month
   const soSummary = state.people.map(p => {
@@ -3857,7 +3902,9 @@ function viewRetailLeads(){
     const pToday = pLeads.filter(l => l.submissionDate === state.asOf).length;
     const pLogins = pLeads.filter(l => l.loginDate || ['Login Done','Sanctioned','Disbursed'].includes(l.status)).length;
     const pDisb = pLeads.filter(l => l.status === 'Disbursed').length;
-    return { name: p.name, cluster: p.cluster, today: pToday, mtd: pLeads.length, logins: pLogins, disb: pDisb };
+    const pAmt = pLeads.reduce((a,b) => a + num(b.expectedAmt), 0);
+    const pConv = pLeads.length ? (100 * pDisb / pLeads.length) : 0;
+    return { name: p.name, cluster: p.cluster, today: pToday, mtd: pLeads.length, logins: pLogins, disb: pDisb, amt: pAmt, conv: pConv };
   }).filter(x => x.mtd > 0 || x.today > 0);
 
   const cUrl = getCloudUrl();
@@ -3866,8 +3913,8 @@ function viewRetailLeads(){
       '<span class="pill ' + (cUrl ? 'good' : 'warn') + '">' + (cUrl ? '🟢 Live Cloud Connected' : '⚠️ Not Connected') + '</span></div>' +
     '<div class="note" style="margin-bottom:10px">' +
       (cUrl
-        ? 'Connected to Google Sheet Cloud! Last sync: <b>' + esc(state.lastCloudPull || 'Just now') + '</b>. Share the SO Portal Link below — any lead submitted by an SO on their phone will sync here.'
-        : 'Paste your <b>Google Apps Script Web App URL</b> below so retail leads submitted by SOs on their phones automatically appear here!') +
+        ? 'Connected to Google Sheet Cloud! Last sync: <b>' + esc(state.lastCloudPull || 'Just now') + '</b>. Both new leads and SO status/follow-up updates sync automatically.'
+        : 'Paste your <b>Google Apps Script Web App URL</b> below so retail leads & status updates from SOs sync here!') +
     '</div>' +
     '<div class="formgrid">' +
       '<div class="field" style="grid-column:span 3"><label>Google Apps Script Web App URL</label>' +
@@ -3878,12 +3925,11 @@ function viewRetailLeads(){
         '<button class="btn" onclick="pullFromCloud(true);pushMasterToCloud(false)">🔄 Sync Now</button></div>' +
     '</div>' +
   '</div>' +
-  '<div class="panel"><h2>📋 Retail Leads • SO Day-Wise Tracking</h2>' +
-    '<div class="note" style="margin-bottom:12px">Track daily SO-wise Retail Leads with <b>SO Name, Customer Name, Mobile No., Type of Product, Lead Submission Date, Login Date, and Status</b>.</div>' +
+  '<div class="panel"><h2>📋 Retail Leads • Complete Funnel & Follow-up Tracking</h2>' +
     '<div class="grid3" style="margin-bottom:14px">' +
-      '<div class="kpi blue"><div class="kpi-body"><label>FTD Retail Leads (' + state.asOf + ')</label><strong>' + todayLeads.length + ' Leads</strong><small>Submitted Today</small></div></div>' +
-      '<div class="kpi gold"><div class="kpi-body"><label>MTD Retail Leads (' + MONTH_NAMES[getMonth()-1] + ')</label><strong>' + monthLeads.length + ' Leads</strong><small>' + loggedInCount + ' Logins Done</small></div></div>' +
-      '<div class="kpi green"><div class="kpi-body"><label>Disbursed / Converted</label><strong>' + disbursedCount + ' Cases</strong><small>From Retail Leads</small></div></div>' +
+      '<div class="kpi blue"><div class="kpi-body"><label>FTD / MTD Leads</label><strong>' + todayLeads.length + ' / ' + monthLeads.length + '</strong><small>' + loggedInCount + ' Logins • ' + disbursedCount + ' Disbursed</small></div></div>' +
+      '<div class="kpi gold"><div class="kpi-body"><label>MTD Pipeline Value</label><strong>₹' + fmt(totalPipeAmt) + ' L</strong><small>Across ' + monthLeads.length + ' Leads</small></div></div>' +
+      '<div class="kpi red"><div class="kpi-body"><label>Follow-ups & Stuck</label><strong>' + dueFollowUps + ' Due / ' + stuckCount + ' Stuck</strong><small>Needs Action Today</small></div></div>' +
     '</div>' +
     '<form onsubmit="event.preventDefault(); addRetailLead(this);" class="formgrid">' +
       '<div class="field"><label>1. SO Name *</label><select name="rlSoId" required>' +
@@ -3893,19 +3939,17 @@ function viewRetailLeads(){
       '<div class="field"><label>2. Customer Name *</label><input type="text" name="rlCustName" placeholder="e.g. Mukesh Verma" required></div>' +
       '<div class="field"><label>3. Mobile No. *</label><input type="tel" name="rlMobile" placeholder="10-digit Mobile No." required></div>' +
       '<div class="field"><label>4. Type of Product *</label><select name="rlProduct" required>' +
-        '<option value="Gold Loan (Fresh)">Gold Loan (Fresh)</option>' +
-        '<option value="Gold Loan (BT / Takeover)">Gold Loan (BT / Takeover)</option>' +
-        '<option value="Gold Loan (Top-Up)">Gold Loan (Top-Up)</option>' +
-        '<option value="Home Loan (HL)">Home Loan (HL)</option>' +
-        '<option value="LAP (Loan Against Property)">LAP (Loan Against Property)</option>' +
-        '<option value="Business Loan (BL)">Business Loan (BL)</option>' +
-        '<option value="Personal Loan (PL)">Personal Loan (PL)</option>' +
-        '<option value="Auto / Vehicle Loan">Auto / Vehicle Loan</option>' +
-        '<option value="Insurance / Cross-Sell">Insurance / Cross-Sell</option>' +
+        productTypes.map(pt => '<option value="' + esc(pt) + '">' + esc(pt) + '</option>').join('') +
       '</select></div>' +
-      '<div class="field"><label>5. Lead Submission Date *</label><input type="date" name="rlSubDate" value="' + state.asOf + '" required></div>' +
-      '<div class="field"><label>6. Login Date</label><input type="date" name="rlLoginDate"></div>' +
-      '<div class="field"><label>7. Status *</label><select name="rlStatus" required>' +
+      '<div class="field"><label>5. Target Bank / NBFC</label><select name="rlBank">' +
+        PARTNER_BANKS.map(b => '<option value="' + esc(b) + '">' + esc(b) + '</option>').join('') +
+        '<option value="Other Bank">Other Bank</option>' +
+      '</select></div>' +
+      '<div class="field"><label>6. Expected Loan (₹L)</label><input type="number" min="0" step="0.01" name="rlExpAmt" placeholder="e.g. 5.50"></div>' +
+      '<div class="field"><label>7. Submission Date *</label><input type="date" name="rlSubDate" value="' + state.asOf + '" required></div>' +
+      '<div class="field"><label>8. Login Date</label><input type="date" name="rlLoginDate"></div>' +
+      '<div class="field"><label>9. Next Follow-up Date</label><input type="date" name="rlFollowUp" value="' + state.asOf + '"></div>' +
+      '<div class="field"><label>10. Status *</label><select name="rlStatus" required>' +
         '<option value="Lead Submitted">Lead Submitted</option>' +
         '<option value="Docs Pending">Docs Pending</option>' +
         '<option value="Login Done">Login Done</option>' +
@@ -3913,6 +3957,7 @@ function viewRetailLeads(){
         '<option value="Disbursed">Disbursed</option>' +
         '<option value="Rejected / Dropped">Rejected / Dropped</option>' +
       '</select></div>' +
+      '<div class="field" style="grid-column:span 2"><label>11. Call Remark / Notes</label><input type="text" name="rlRemark" placeholder="e.g. Customer visiting branch tomorrow at 11 AM"></div>' +
     '</form>' +
     '<div class="actions" style="margin-top:10px">' +
       '<button class="btn gold" onclick="addRetailLead(this.form)">+ Save Retail Lead</button>' +
@@ -3922,20 +3967,28 @@ function viewRetailLeads(){
       '<button class="btn light" onclick="exportRetailLeadsCsv()">⬇ Export Excel/CSV</button>' +
     '</div>' +
   '</div>' +
-  '<div class="panel"><h2>📊 SO-Wise Retail Lead & Login Summary (' + MONTH_NAMES[getMonth()-1] + ')</h2>' +
-    '<div class="scroll"><table style="min-width:620px"><thead><tr><th>SO Name</th><th>Cluster</th><th>FTD Leads (' + state.asOf + ')</th><th>MTD Leads</th><th>Logins Done</th><th>Disbursed</th></tr></thead><tbody>' +
-    (soSummary.length ? soSummary.map(s =>
-      '<tr><td><b>' + esc(s.name) + '</b></td><td>' + esc(s.cluster) + '</td><td><b>' + s.today + '</b></td><td><b>' + s.mtd + '</b></td><td><span class="pill info">' + s.logins + '</span></td><td><span class="pill good">' + s.disb + '</span></td></tr>'
-    ).join('') : '<tr><td colspan="6" class="muted center">No retail leads recorded in ' + MONTH_NAMES[getMonth()-1] + ' yet. Add a lead above to see live SO summary.</td></tr>') +
+  '<div class="panel"><h2>📊 Product-Wise Conversion Funnel (' + MONTH_NAMES[getMonth()-1] + ')</h2>' +
+    '<div class="scroll"><table style="min-width:680px"><thead><tr><th>Product Type</th><th>Total Leads</th><th>Logins</th><th>Sanctioned</th><th>Disbursed</th><th>Dropped</th><th>Pipeline ₹L</th><th>Conv %</th></tr></thead><tbody>' +
+    (funnelRows.length ? funnelRows.map(f =>
+      '<tr><td><b>' + esc(f.pt) + '</b></td><td><b>' + f.total + '</b></td><td><span class="pill info">' + f.logins + '</span></td><td>' + f.sanc + '</td><td><span class="pill good">' + f.disb + '</span></td><td><span class="pill bad">' + f.drop + '</span></td><td><b>₹' + fmt(f.valL) + ' L</b></td><td><b>' + fmt(f.convPct,1) + '%</b></td></tr>'
+    ).join('') : '<tr><td colspan="8" class="muted center">No leads in ' + MONTH_NAMES[getMonth()-1] + ' yet.</td></tr>') +
     '</tbody></table></div>' +
   '</div>' +
-  '<div class="panel"><div class="flex between"><h2>🗂️ Day-Wise Retail Leads Register</h2><span class="pill info">' + filteredList.length + ' Records</span></div>' +
+  '<div class="panel"><h2>👥 SO-Wise Retail Lead & Pipeline Summary (' + MONTH_NAMES[getMonth()-1] + ')</h2>' +
+    '<div class="scroll"><table style="min-width:680px"><thead><tr><th>SO Name</th><th>Cluster</th><th>FTD Leads</th><th>MTD Leads</th><th>Logins</th><th>Disbursed</th><th>Pipeline ₹L</th><th>Conv %</th></tr></thead><tbody>' +
+    (soSummary.length ? soSummary.map(s =>
+      '<tr><td><b>' + esc(s.name) + '</b></td><td>' + esc(s.cluster) + '</td><td><b>' + s.today + '</b></td><td><b>' + s.mtd + '</b></td><td><span class="pill info">' + s.logins + '</span></td><td><span class="pill good">' + s.disb + '</span></td><td><b>₹' + fmt(s.amt) + ' L</b></td><td>' + fmt(s.conv,1) + '%</td></tr>'
+    ).join('') : '<tr><td colspan="8" class="muted center">No retail leads recorded in ' + MONTH_NAMES[getMonth()-1] + ' yet.</td></tr>') +
+    '</tbody></table></div>' +
+  '</div>' +
+  '<div class="panel"><div class="flex between"><h2>🗂️ Day-Wise Retail Leads & Follow-Up Register</h2><span class="pill info">' + filteredList.length + ' Records</span></div>' +
+    '<div class="actions" style="margin-bottom:10px">' +
+      '<button class="btn ' + (rlFilterDate==='ALL'?'gold':'light') + '" onclick="rlFilterDate=\'ALL\';render()">All (' + state.retailLeadsList.length + ')</button>' +
+      '<button class="btn ' + (rlFilterDate==='TODAY'?'gold':'light') + '" onclick="rlFilterDate=\'TODAY\';render()">Today (' + todayLeads.length + ')</button>' +
+      '<button class="btn ' + (rlFilterDate==='DUE_FOLLOWUP'?'gold':'light') + '" onclick="rlFilterDate=\'DUE_FOLLOWUP\';render()">📞 Due Follow-Ups (' + dueFollowUps + ')</button>' +
+      '<button class="btn ' + (rlFilterDate==='STUCK'?'gold':'light') + '" onclick="rlFilterDate=\'STUCK\';render()">⚠️ Stuck Leads (' + stuckCount + ')</button>' +
+    '</div>' +
     '<div class="formgrid" style="margin-bottom:12px">' +
-      '<div class="field"><label>Date Scope</label><select onchange="rlFilterDate=this.value;render()">' +
-        '<option value="ALL" ' + (rlFilterDate==='ALL'?'selected':'') + '>All Dates</option>' +
-        '<option value="TODAY" ' + (rlFilterDate==='TODAY'?'selected':'') + '>Report Date Only (' + state.asOf + ')</option>' +
-        '<option value="MONTH" ' + (rlFilterDate==='MONTH'?'selected':'') + '>Active Month (' + MONTH_NAMES[getMonth()-1] + ')</option>' +
-      '</select></div>' +
       '<div class="field"><label>Filter by SO</label><select onchange="rlFilterSo=this.value;render()">' +
         '<option value="ALL">All SOs</option>' +
         state.people.map(p => '<option value="' + p.id + '" ' + (String(rlFilterSo)===String(p.id)?'selected':'') + '>' + esc(p.name) + '</option>').join('') +
@@ -3946,29 +3999,31 @@ function viewRetailLeads(){
       '</select></div>' +
     '</div>' +
     '<div class="scroll"><table><thead><tr>' +
-      '<th>#</th><th>SO Name</th><th>Customer Name</th><th>Mobile No.</th><th>Type of Product</th><th>AI Score & Age</th><th>Lead Submission Date</th><th>Login Date</th><th>Status</th><th></th>' +
+      '<th>#</th><th>SO Name</th><th>Customer & Mobile</th><th>Product & Bank</th><th>Exp ₹L</th><th>AI Score & Age</th><th>Sub Date</th><th>Login Date</th><th>Next Follow-Up</th><th>Remark</th><th>Status</th><th>Action</th>' +
     '</tr></thead><tbody>' +
-    (filteredList.length ? filteredList.map((l, idx) =>
-      '<tr>' +
+    (filteredList.length ? filteredList.map((l, idx) => {
+      const a = getLeadAgingAndScore(l);
+      const isDue = l.nextFollowUp && l.nextFollowUp <= state.asOf && !['Disbursed','Rejected / Dropped'].includes(l.status);
+      return '<tr>' +
         '<td>' + (idx+1) + '</td>' +
         '<td><b>' + esc(l.soName) + '</b><div class="muted">' + esc(l.cluster) + '</div></td>' +
-        '<td><b>' + esc(l.custName) + '</b></td>' +
-        '<td><a href="tel:' + esc(l.mobileNo) + '" style="color:var(--blue);font-weight:750;text-decoration:none">' + esc(l.mobileNo) + '</a></td>' +
-        '<td><span class="pill info">' + esc(l.productType) + '</span></td>' +
-        (function(){ const a = getLeadAgingAndScore(l); return '<td><span class="pill ' + (a.score>=75?'good':(a.isStuck?'bad':'warn')) + '">' + a.score + '% Hot</span><div class="muted">' + a.ageDays + 'd old' + (a.isStuck ? ' • ⚠️ Stuck!' : '') + '</div></td>'; })() +
-        '<td><div style="font-weight:750;font-size:11px;margin-bottom:2px">' + esc(normalizeDateISO(l.submissionDate, state.asOf)) + '</div><input type="date" value="' + esc(normalizeDateISO(l.submissionDate, state.asOf)) + '" onchange="updateRetailLeadField(\'' + l.id + '\',\'submissionDate\',this.value)" style="width:128px;text-align:left"></td>' +
-        '<td><input type="date" value="' + esc(l.loginDate || '') + '" onchange="updateRetailLeadField(\'' + l.id + '\',\'loginDate\',this.value)" style="width:128px;text-align:left"></td>' +
+        '<td><b>' + esc(l.custName) + '</b><div><a href="tel:' + esc(l.mobileNo) + '" style="color:var(--blue);font-weight:750;text-decoration:none">' + esc(l.mobileNo) + '</a></div></td>' +
+        '<td><span class="pill info">' + esc(l.productType) + '</span><div class="muted">' + esc(l.targetBank || '—') + '</div></td>' +
+        '<td><input type="number" min="0" step="0.01" value="' + num(l.expectedAmt) + '" onchange="updateRetailLeadField(\'' + l.id + '\',\'expectedAmt\',num(this.value))" style="width:74px"></td>' +
+        '<td><span class="pill ' + (a.score>=75?'good':(a.isStuck?'bad':'warn')) + '">' + a.score + '% Hot</span><div class="muted">' + a.ageDays + 'd old' + (a.isStuck ? ' • ⚠️ Stuck' : '') + '</div></td>' +
+        '<td><div style="font-weight:750;font-size:11px;margin-bottom:2px">' + esc(normalizeDateISO(l.submissionDate, state.asOf)) + '</div><input type="date" value="' + esc(normalizeDateISO(l.submissionDate, state.asOf)) + '" onchange="updateRetailLeadField(\'' + l.id + '\',\'submissionDate\',this.value)" style="width:124px;text-align:left"></td>' +
+        '<td><input type="date" value="' + esc(l.loginDate || '') + '" onchange="updateRetailLeadField(\'' + l.id + '\',\'loginDate\',this.value)" style="width:124px;text-align:left"></td>' +
+        '<td><input type="date" value="' + esc(l.nextFollowUp || '') + '" onchange="updateRetailLeadField(\'' + l.id + '\',\'nextFollowUp\',this.value)" style="width:124px;text-align:left;' + (isDue ? 'border-color:var(--red);background:#fff5f5' : '') + '"></td>' +
+        '<td><input type="text" value="' + esc(l.remark || '') + '" placeholder="Add note…" onchange="updateRetailLeadField(\'' + l.id + '\',\'remark\',this.value)" style="width:140px;text-align:left"></td>' +
         '<td><select onchange="updateRetailLeadField(\'' + l.id + '\',\'status\',this.value)">' +
           ['Lead Submitted','Docs Pending','Login Done','Sanctioned','Disbursed','Rejected / Dropped'].map(st => '<option ' + (l.status===st?'selected':'') + '>' + st + '</option>').join('') +
         '</select></td>' +
-        '<td><button class="btn danger" onclick="deleteRetailLead(\'' + l.id + '\')">✕</button></td>' +
-      '</tr>'
-    ).join('') : '<tr><td colspan="10" class="muted center">No retail leads matching selected filters.</td></tr>') +
+        '<td style="white-space:nowrap"><button class="btn light" onclick="sendLeadFollowUpWhatsApp(\'' + l.id + '\')" title="Send Follow-up Reminder on WhatsApp">📲</button> <button class="btn danger" onclick="deleteRetailLead(\'' + l.id + '\')">✕</button></td>' +
+      '</tr>';
+    }).join('') : '<tr><td colspan="12" class="muted center">No retail leads matching selected filters.</td></tr>') +
     '</tbody></table></div>' +
   '</div>';
 }
-
-
 
 function getSoPortalUrl(){
   let base = 'https://jainakshay51-collab.github.io/GL-command-center-/so_portal.html';
@@ -3996,7 +4051,7 @@ function shareSoPortalLinkWhatsApp(){
 
 
 /* ================= GOOGLE SHEET CLOUD SYNC ENGINE (v43) ================= */
-const CLOUD_URL_KEY = 'gl_command_cloud_webhook_v48';
+const CLOUD_URL_KEY = 'gl_command_cloud_webhook_v49';
 
 function getCloudUrl(){
   try {
@@ -4067,7 +4122,17 @@ async function pullFromCloud(showNotice = false){
       data.retailLeads.forEach(row => {
         const rid = String(row.id || '');
         if (!rid) return;
-        if (!existingIds.has(rid)){
+        if (existingIds.has(rid)){
+          const ex = state.retailLeadsList.find(x => String(x.id) === rid);
+          if (ex){
+            if (row.loginDate) ex.loginDate = normalizeDateISO(row.loginDate, '');
+            if (row.status) ex.status = row.status;
+            if (row.nextFollowUp) ex.nextFollowUp = normalizeDateISO(row.nextFollowUp, '');
+            if (row.remark) ex.remark = row.remark;
+            if (row.targetBank) ex.targetBank = row.targetBank;
+            if (row.expectedAmt !== undefined && row.expectedAmt !== '') ex.expectedAmt = num(row.expectedAmt);
+          }
+        } else {
           state.retailLeadsList.push({
             id: rid,
             soId: String(row.soId || ''),
@@ -4076,8 +4141,12 @@ async function pullFromCloud(showNotice = false){
             custName: row.custName || '',
             mobileNo: cleanMobile(row.mobileNo),
             productType: row.productType || 'Gold Loan (Fresh)',
+            targetBank: row.targetBank || 'HDFC Bank',
+            expectedAmt: num(row.expectedAmt),
             submissionDate: normalizeDateISO(row.submissionDate, state.asOf),
             loginDate: row.loginDate ? normalizeDateISO(row.loginDate, '') : '',
+            nextFollowUp: row.nextFollowUp ? normalizeDateISO(row.nextFollowUp, '') : '',
+            remark: row.remark || '',
             status: row.status || 'Lead Submitted'
           });
           existingIds.add(rid);
@@ -4127,11 +4196,11 @@ render();
 
 <script>
 if ('caches' in window) {
-  caches.keys().then(keys => keys.forEach(k => { if (k !== 'gl-command-v48') caches.delete(k); }));
+  caches.keys().then(keys => keys.forEach(k => { if (k !== 'gl-command-v49') caches.delete(k); }));
 }
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('sw.js?v=48').then(reg => {
+    navigator.serviceWorker.register('sw.js?v=49').then(reg => {
       reg.update();
     }).catch(() => {});
   });

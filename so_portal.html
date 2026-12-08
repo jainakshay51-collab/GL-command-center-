@@ -428,7 +428,9 @@ async function saveRetailLeadFromSo(){
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({ action: 'addRetailLead', lead: newLead })
       });
-      alert('✅ Retail Lead saved & sent directly to Regional Head Master Portal!');
+      document.getElementById('cloudBadge').className = 'pill good';
+      document.getElementById('cloudBadge').textContent = '🟢 Lead Synced to Cloud';
+      alert('✅ Retail Lead saved & sent directly to Google Sheet & Regional Head Portal!');
     } catch(e){
       alert('Saved locally on phone (network error during cloud push).');
     } finally {

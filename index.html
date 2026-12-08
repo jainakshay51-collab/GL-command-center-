@@ -3922,7 +3922,7 @@ function viewRetailLeads(){
       '<div class="field" style="justify-content:flex-end"><label>&nbsp;</label>' +
         '<button class="btn gold" onclick="setCloudUrl(document.getElementById(\'rlCloudUrlInp\').value)">💾 Connect Cloud</button></div>' +
       '<div class="field" style="justify-content:flex-end"><label>&nbsp;</label>' +
-        '<button class="btn" onclick="pullFromCloud(true);pushMasterToCloud(false)">🔄 Sync Now</button></div>' +
+        '<button class="btn" onclick="syncNowFull()">🔄 Sync Now</button></div>' +
     '</div>' +
   '</div>' +
   '<div class="panel"><h2>📋 Retail Leads • Complete Funnel & Follow-up Tracking</h2>' +
@@ -4106,6 +4106,17 @@ async function pushMasterToCloud(silent = true){
   }
 }
 
+async function syncNowFull(){
+  const url = getCloudUrl();
+  if (!url){
+    toast('⚠️ Pehle Google Apps Script Web App URL paste karke Connect Cloud dabayein');
+    return;
+  }
+  toast('⏳ Syncing from Google Sheet...');
+  await pullFromCloud(true);
+  await pushMasterToCloud(false);
+}
+
 async function pullFromCloud(showNotice = false){
   const url = getCloudUrl();
   if (!url){
@@ -4113,63 +4124,70 @@ async function pullFromCloud(showNotice = false){
     return;
   }
   try {
-    const res = await fetch(url + (url.includes('?') ? '&' : '?') + 'action=getAll&t=' + Date.now());
+    const res = await fetch(url + (url.includes('?') ? '&' : '?') + 'action=getAll&t=' + Date.now(), { cache: 'no-store' });
     const data = await res.json();
-    if (data && Array.isArray(data.retailLeads)){
-      state.retailLeadsList = state.retailLeadsList || [];
-      const existingIds = new Set(state.retailLeadsList.map(x => String(x.id)));
-      let newCount = 0;
-      data.retailLeads.forEach(row => {
-        const rid = String(row.id || '');
-        if (!rid) return;
-        if (existingIds.has(rid)){
-          const ex = state.retailLeadsList.find(x => String(x.id) === rid);
-          if (ex){
-            if (row.loginDate) ex.loginDate = normalizeDateISO(row.loginDate, '');
-            if (row.status) ex.status = row.status;
-            if (row.nextFollowUp) ex.nextFollowUp = normalizeDateISO(row.nextFollowUp, '');
-            if (row.remark) ex.remark = row.remark;
-            if (row.targetBank) ex.targetBank = row.targetBank;
-            if (row.expectedAmt !== undefined && row.expectedAmt !== '') ex.expectedAmt = num(row.expectedAmt);
-          }
-        } else {
-          state.retailLeadsList.push({
-            id: rid,
-            soId: String(row.soId || ''),
-            soName: row.soName || 'SO',
-            cluster: row.cluster || '',
-            custName: row.custName || '',
-            mobileNo: cleanMobile(row.mobileNo),
-            productType: row.productType || 'Gold Loan (Fresh)',
-            targetBank: row.targetBank || 'HDFC Bank',
-            expectedAmt: num(row.expectedAmt),
-            submissionDate: normalizeDateISO(row.submissionDate, state.asOf),
-            loginDate: row.loginDate ? normalizeDateISO(row.loginDate, '') : '',
-            nextFollowUp: row.nextFollowUp ? normalizeDateISO(row.nextFollowUp, '') : '',
-            remark: row.remark || '',
-            status: row.status || 'Lead Submitted'
-          });
-          existingIds.add(rid);
-          // Also update daily retailLeads counter
-          const subDt = row.submissionDate || state.asOf;
-          const sid = String(row.soId || '');
-          if (sid){
-            state.daily[subDt] = state.daily[subDt] || {};
-            state.daily[subDt][sid] = state.daily[subDt][sid] || { cases:0, amount:0, btLogins:0, retailLeads:0 };
-            state.daily[subDt][sid].retailLeads = num(state.daily[subDt][sid].retailLeads) + 1;
-          }
-          newCount++;
+    const sheetLeads = (data && Array.isArray(data.retailLeads)) ? data.retailLeads : [];
+    const masterLeads = (data && data.masterState && Array.isArray(data.masterState.retailLeadsList)) ? data.masterState.retailLeadsList : [];
+    const combined = [...masterLeads, ...sheetLeads];
+
+    state.retailLeadsList = state.retailLeadsList || [];
+    const existingIds = new Set(state.retailLeadsList.map(x => String(x.id)));
+    let newCount = 0;
+
+    combined.forEach((row, idx) => {
+      const rid = String(row.id || ('sheet_row_' + idx + '_' + cleanMobile(row.mobileNo)));
+      if (!rid) return;
+      const subDt = normalizeDateISO(row.submissionDate, state.asOf);
+      if (existingIds.has(rid)){
+        const ex = state.retailLeadsList.find(x => String(x.id) === rid);
+        if (ex){
+          if (row.loginDate) ex.loginDate = normalizeDateISO(row.loginDate, '');
+          if (row.status) ex.status = row.status;
+          if (row.nextFollowUp) ex.nextFollowUp = normalizeDateISO(row.nextFollowUp, '');
+          if (row.remark) ex.remark = row.remark;
+          if (row.targetBank) ex.targetBank = row.targetBank;
+          if (row.expectedAmt !== undefined && row.expectedAmt !== '') ex.expectedAmt = num(row.expectedAmt);
         }
-      });
-      state.lastCloudPull = new Date().toLocaleTimeString('en-IN');
-      persist();
-      render();
-      if (showNotice || newCount > 0){
-        toast(newCount > 0 ? `☁️ ${newCount} new Retail Lead(s) synced from SOs!` : '☁️ Up to date with Cloud');
+      } else {
+        let matchedSo = state.people.find(p => String(p.id) === String(row.soId));
+        if (!matchedSo && row.soName){
+          matchedSo = state.people.find(p => p.name.toLowerCase() === String(row.soName).trim().toLowerCase());
+        }
+        const sid = matchedSo ? String(matchedSo.id) : String(row.soId || '');
+        state.retailLeadsList.push({
+          id: rid,
+          soId: sid,
+          soName: matchedSo ? matchedSo.name : (row.soName || 'SO'),
+          cluster: matchedSo ? matchedSo.cluster : (row.cluster || ''),
+          custName: row.custName || '',
+          mobileNo: cleanMobile(row.mobileNo),
+          productType: row.productType || 'Gold Loan (Fresh)',
+          targetBank: row.targetBank || 'HDFC Bank',
+          expectedAmt: num(row.expectedAmt),
+          submissionDate: subDt,
+          loginDate: row.loginDate ? normalizeDateISO(row.loginDate, '') : '',
+          nextFollowUp: row.nextFollowUp ? normalizeDateISO(row.nextFollowUp, '') : '',
+          remark: row.remark || '',
+          status: row.status || 'Lead Submitted'
+        });
+        existingIds.add(rid);
+        if (sid){
+          state.daily[subDt] = state.daily[subDt] || {};
+          state.daily[subDt][sid] = state.daily[subDt][sid] || { cases:0, amount:0, btLogins:0, retailLeads:0 };
+          state.daily[subDt][sid].retailLeads = num(state.daily[subDt][sid].retailLeads) + 1;
+        }
+        newCount++;
       }
+    });
+
+    state.lastCloudPull = new Date().toLocaleTimeString('en-IN') + ' (' + sheetLeads.length + ' sheet rows)';
+    _origPersist();
+    render();
+    if (showNotice || newCount > 0){
+      toast(newCount > 0 ? `☁️ ${newCount} new Retail Lead(s) synced! (Total in Sheet: ${sheetLeads.length})` : `☁️ Synced! (${sheetLeads.length} leads in Sheet)`);
     }
   } catch(e){
-    if (showNotice) toast('⚠️ Could not fetch from Cloud URL. Check deployment permissions (Anyone).');
+    if (showNotice) toast('⚠️ Cloud fetch failed! Apps Script me "Who has access: Anyone" check karein.');
   }
 }
 
@@ -4187,8 +4205,9 @@ persist = function(){
 
 /* ================= BOOT ================= */
 applyTheme();
-persist();
+_origPersist();
 render();
+if (getCloudUrl()) { setTimeout(() => pullFromCloud(false), 600); }
 
 // 30-Second Gold Coin Rain upon page open
 // Coin rain disabled by user request

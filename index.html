@@ -356,7 +356,7 @@ table th:first-child {
     <div>
       <div class="brand">Manipal • Rajasthan</div>
       <div class="headline">GL Business Command Center</div>
-      <div class="sub" id="headerSubtitle">November 2026 • SO-wise Performance Intelligence • v49 Complete Tracking</div>
+      <div class="sub" id="headerSubtitle">November 2026 • SO-wise Performance Intelligence • v50 Daily Commitment & JPEG Report</div>
     </div>
     <div class="header-actions">
       <button class="coin-btn" onclick="// startCoinRain(30)" title="Play 30-Sec Gold Coin Rain">🪙 Coins</button>
@@ -797,7 +797,15 @@ function entry(id, date){
 function commitEntry(id, date){
   const d = state.commitments[date];
   const r = d && d[id];
-  return r ? { cases: num(r.cases), amount: num(r.amount) } : { cases:0, amount:0 };
+  return r ? {
+    cases: num(r.cases),
+    amount: num(r.amount),
+    insPol: num(r.insPol),
+    insPrem: num(r.insPrem),
+    leads: num(r.leads),
+    retailDisb: num(r.retailDisb),
+    visits: num(r.visits)
+  } : { cases:0, amount:0, insPol:0, insPrem:0, leads:0, retailDisb:0, visits:0 };
 }
 function insEntry(id, date){
   const d = state.insurance.daily[date];
@@ -1121,10 +1129,11 @@ function editMTD(id, k, v){
 
 function editCommit(id, k, v){
   state.commitments[state.asOf] = state.commitments[state.asOf] || {};
-  state.commitments[state.asOf][id] = state.commitments[state.asOf][id] || { cases:0, amount:0 };
-  state.commitments[state.asOf][id][k] = num(v);
+  const cur = commitEntry(id, state.asOf);
+  cur[k] = num(v);
+  state.commitments[state.asOf][id] = cur;
   const p = state.people.find(x => x.id === id);
-  pushHistory('Commitment entry', (p ? p.name : id) + ' • ' + k + ' = ' + num(v) + ' • ' + state.asOf);
+  pushHistory('Morning Commitment', (p ? p.name : id) + ' • ' + k + ' = ' + num(v) + ' • ' + state.asOf);
   persist(); render();
 }
 function editInsuranceDaily(id, k, v){
@@ -1284,7 +1293,7 @@ function showKpis(){
   const curDayNum = state.asOf.slice(8);
   const subtitle = $('headerSubtitle');
   if (subtitle) {
-    subtitle.textContent = curMonthName + ' ' + getYear() + ' • SO-wise Performance Intelligence • v49 Complete Tracking';
+    subtitle.textContent = curMonthName + ' ' + getYear() + ' • SO-wise Performance Intelligence • v50 Daily Commitment & JPEG Report';
   }
 
     const drrVal = remaining() ? Math.max(0, target - s.mtdL) / remaining() : Math.max(0, target - s.mtdL);
@@ -2799,6 +2808,7 @@ function copyInsuranceWhatsApp(){
 
 /* ================= RENDER ================= */
 const TABS = [
+  ['commitment',  '🌅 Daily Commitment'],
   ['ai', '🤖 AI Hub'],
   ['mitra',       '🤖 GL Mitra'],
   ['league',      '🏏 GL Premier League'],
@@ -2832,6 +2842,7 @@ const TABS = [
 ];
 
 const VIEWS = {
+  commitment: viewDailyCommitment,
   ai: viewAIHub,
   mitra: viewGLMitra,
   league: viewPremierLeague,
@@ -4090,6 +4101,7 @@ async function pushMasterToCloud(silent = true){
         daily: state.daily,
         insurance: state.insurance,
         holidays: state.holidays,
+        commitments: state.commitments || {},
         retailLeadsList: state.retailLeadsList || []
       }
     };
@@ -4203,6 +4215,423 @@ persist = function(){
 };
 
 
+
+/* ================= DAILY MORNING COMMITMENT & JPEG REPORT MODULE (v50) ================= */
+let commitClusterFilter = 'All';
+
+function getFilteredCommitRows(){
+  const active = rows().filter(p => p.status !== 'Exit');
+  return active.filter(p => commitClusterFilter === 'All' || p.cluster === commitClusterFilter)
+               .map(p => ({ ...p, c: commitEntry(p.id, state.asOf) }));
+}
+
+function getCommitTotals(list){
+  return list.reduce((a, p) => {
+    a.glAmt += num(p.c.amount);
+    a.glCases += num(p.c.cases);
+    a.insPrem += num(p.c.insPrem);
+    a.insPol += num(p.c.insPol);
+    a.leads += num(p.c.leads);
+    a.retailDisb += num(p.c.retailDisb);
+    a.visits += num(p.c.visits);
+    return a;
+  }, { glAmt:0, glCases:0, insPrem:0, insPol:0, leads:0, retailDisb:0, visits:0 });
+}
+
+function dailyCommitmentWhatsAppText(){
+  const list = getFilteredCommitRows();
+  const tot = getCommitTotals(list);
+  const dateStr = state.asOf.split('-').reverse().join('-');
+  const scopeLabel = commitClusterFilter === 'All' ? 'All Rajasthan Clusters' : (commitClusterFilter + ' Cluster');
+  let txt = '🌅 *MORNING CALL — SO-WISE DAILY COMMITMENT* 🌅\n';
+  txt += '📅 *Date:* ' + dateStr + ' | *Scope:* ' + scopeLabel + '\n';
+  txt += '━━━━━━━━━━━━━━━━━━━━━\n\n';
+  txt += '📊 *TEAM TODAY\'S PROJECTION SUMMARY:*\n';
+  txt += '🥇 *GL Disbursal:* ₹' + fmt(tot.glAmt) + ' L (' + tot.glCases + ' Cases)\n';
+  txt += '🛡️ *Insurance:* ₹' + fmt(tot.insPrem,0) + ' (' + tot.insPol + ' Policies)\n';
+  txt += '📋 *Retail Leads:* ' + tot.leads + ' Leads\n';
+  txt += '🏦 *Retail Disbursal:* ₹' + fmt(tot.retailDisb) + ' L\n';
+  txt += '📍 *Field Visits:* ' + tot.visits + ' Visits\n';
+  txt += '━━━━━━━━━━━━━━━━━━━━━\n\n';
+  list.forEach((p, i) => {
+    txt += (i+1) + '. *' + p.name + '* (' + p.cluster + ')\n';
+    txt += '   🥇 GL: *₹' + fmt(p.c.amount) + ' L* (' + p.c.cases + ') | 🛡️ Ins: *₹' + fmt(p.c.insPrem,0) + '* (' + p.c.insPol + ')\n';
+    txt += '   📋 Leads: *' + p.c.leads + '* | 🏦 Retail Disb: *₹' + fmt(p.c.retailDisb) + ' L* | 📍 Visits: *' + p.c.visits + '*\n\n';
+  });
+  txt += '━━━━━━━━━━━━━━━━━━━━━\n';
+  txt += '_— Regional Head Sales, Manipal Rajasthan_';
+  return txt;
+}
+
+function drawRoundedRect(ctx, x, y, w, h, r){
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+
+function renderCommitmentCanvas(){
+  const list = getFilteredCommitRows();
+  const tot = getCommitTotals(list);
+  const dateStr = state.asOf.split('-').reverse().join('-');
+  const scopeLabel = commitClusterFilter === 'All' ? 'RAJASTHAN REGION (ALL CLUSTERS)' : (commitClusterFilter.toUpperCase() + ' CLUSTER');
+
+  const W = 1240;
+  const headerH = 155;
+  const cardsH = 115;
+  const tblHeadH = 52;
+  const rowH = 46;
+  const totalRowH = 54;
+  const footerH = 58;
+  const pad = 28;
+  const H = headerH + cardsH + tblHeadH + (Math.max(1, list.length) * rowH) + totalRowH + footerH + 40;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+
+  // Background
+  ctx.fillStyle = '#f1f5fb';
+  ctx.fillRect(0, 0, W, H);
+
+  // Top Royal Navy & Gold Banner
+  const hdrGrad = ctx.createLinearGradient(0, 0, W, headerH);
+  hdrGrad.addColorStop(0, '#0b172a');
+  hdrGrad.addColorStop(0.55, '#152d4b');
+  hdrGrad.addColorStop(1, '#1e3f68');
+  ctx.fillStyle = hdrGrad;
+  ctx.fillRect(0, 0, W, headerH);
+
+  // Gold Accent Bar
+  ctx.fillStyle = '#e8bc63';
+  ctx.fillRect(0, headerH - 5, W, 5);
+
+  ctx.fillStyle = '#f5d68f';
+  ctx.font = '800 15px system-ui, -apple-system, sans-serif';
+  ctx.fillText('MANIPAL FINTECH • ' + scopeLabel, pad, 38);
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '900 32px system-ui, -apple-system, sans-serif';
+  ctx.fillText('MORNING CALL — SO-WISE DAILY COMMITMENT', pad, 82);
+
+  ctx.fillStyle = '#cbd5e1';
+  ctx.font = '600 17px system-ui, -apple-system, sans-serif';
+  ctx.fillText('Date: ' + dateStr + '  •  GL Disbursal, Insurance, Retail Leads, Retail Disbursal & Field Visits', pad, 118);
+
+  // Date Pill Badge on Right
+  drawRoundedRect(ctx, W - 245, 36, 217, 74, 14);
+  ctx.fillStyle = 'rgba(232,188,99,0.16)';
+  ctx.fill();
+  ctx.strokeStyle = '#e8bc63';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.fillStyle = '#ffdf98';
+  ctx.font = '800 13px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('REPORT DATE', W - 136, 62);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '900 22px system-ui, sans-serif';
+  ctx.fillText(dateStr, W - 136, 92);
+  ctx.textAlign = 'left';
+
+  // 5 Summary KPI Cards
+  const kpiY = headerH + 18;
+  const kpiGap = 14;
+  const kpiW = (W - pad * 2 - kpiGap * 4) / 5;
+  const kpis = [
+    { label: 'GL DISBURSAL PROJ.', val: '₹' + fmt(tot.glAmt) + ' L', sub: tot.glCases + ' Cases', accent: '#d9902b', bg: '#fffaf0' },
+    { label: 'INSURANCE PROJ.', val: '₹' + fmt(tot.insPrem, 0), sub: tot.insPol + ' Policies', accent: '#0f9d63', bg: '#f0fdf7' },
+    { label: 'RETAIL LEADS', val: String(tot.leads) + ' Leads', sub: 'New Sourcing', accent: '#3b74c4', bg: '#f2f7ff' },
+    { label: 'RETAIL DISBURSAL', val: '₹' + fmt(tot.retailDisb) + ' L', sub: 'HL/LAP/BL/PL', accent: '#7c3aed', bg: '#f7f3ff' },
+    { label: 'FIELD VISITS', val: String(tot.visits) + ' Visits', sub: 'Market & Dealer', accent: '#dc2626', bg: '#fff5f5' }
+  ];
+
+  kpis.forEach((k, idx) => {
+    const kx = pad + idx * (kpiW + kpiGap);
+    drawRoundedRect(ctx, kx, kpiY, kpiW, 88, 12);
+    ctx.fillStyle = k.bg;
+    ctx.fill();
+    ctx.strokeStyle = '#dbe4f0';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.fillStyle = k.accent;
+    ctx.fillRect(kx, kpiY + 12, 5, 64);
+
+    ctx.fillStyle = '#475569';
+    ctx.font = '800 12px system-ui, sans-serif';
+    ctx.fillText(k.label, kx + 15, kpiY + 27);
+
+    ctx.fillStyle = '#0f172a';
+    ctx.font = '900 23px system-ui, sans-serif';
+    ctx.fillText(k.val, kx + 15, kpiY + 56);
+
+    ctx.fillStyle = '#64748b';
+    ctx.font = '700 12.5px system-ui, sans-serif';
+    ctx.fillText(k.sub, kx + 15, kpiY + 77);
+  });
+
+  // Table Container
+  const tblY = kpiY + 106;
+  const tblW = W - pad * 2;
+  const cols = [
+    { title: '#', w: 46, align: 'center' },
+    { title: 'SO NAME & CLUSTER', w: 290, align: 'left' },
+    { title: 'GL DISB (₹L)', w: 145, align: 'right' },
+    { title: 'GL CASES', w: 110, align: 'center' },
+    { title: 'INSURANCE (₹)', w: 155, align: 'right' },
+    { title: 'INS POL', w: 95, align: 'center' },
+    { title: 'RETAIL LEADS', w: 125, align: 'center' },
+    { title: 'RETAIL DISB (₹L)', w: 138, align: 'right' },
+    { title: 'VISITS', w: 80, align: 'center' }
+  ];
+
+  // Table Header
+  ctx.fillStyle = '#12253f';
+  drawRoundedRect(ctx, pad, tblY, tblW, tblHeadH, 10);
+  ctx.fill();
+
+  let cx = pad;
+  ctx.fillStyle = '#ffdf98';
+  ctx.font = '800 13px system-ui, sans-serif';
+  cols.forEach(c => {
+    if (c.align === 'center'){
+      ctx.textAlign = 'center';
+      ctx.fillText(c.title, cx + c.w / 2, tblY + 31);
+    } else if (c.align === 'right'){
+      ctx.textAlign = 'right';
+      ctx.fillText(c.title, cx + c.w - 14, tblY + 31);
+    } else {
+      ctx.textAlign = 'left';
+      ctx.fillText(c.title, cx + 14, tblY + 31);
+    }
+    cx += c.w;
+  });
+
+  // Table Rows
+  let ry = tblY + tblHeadH;
+  list.forEach((p, idx) => {
+    ctx.fillStyle = idx % 2 === 0 ? '#ffffff' : '#f8fbff';
+    ctx.fillRect(pad, ry, tblW, rowH);
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(pad, ry + rowH);
+    ctx.lineTo(pad + tblW, ry + rowH);
+    ctx.stroke();
+
+    const vals = [
+      String(idx + 1),
+      p.name + ' (' + p.cluster + ')',
+      p.c.amount > 0 ? ('₹' + fmt(p.c.amount)) : '0.00',
+      String(p.c.cases),
+      p.c.insPrem > 0 ? ('₹' + fmt(p.c.insPrem, 0)) : '0',
+      String(p.c.insPol),
+      String(p.c.leads),
+      p.c.retailDisb > 0 ? ('₹' + fmt(p.c.retailDisb)) : '0.00',
+      String(p.c.visits)
+    ];
+
+    let rx = pad;
+    cols.forEach((c, ci) => {
+      const val = vals[ci];
+      const hasVal = (ci === 2 && p.c.amount > 0) || (ci === 4 && p.c.insPrem > 0) ||
+                     (ci === 6 && p.c.leads > 0) || (ci === 7 && p.c.retailDisb > 0) || (ci === 8 && p.c.visits > 0);
+      ctx.fillStyle = ci === 1 ? '#0f172a' : (hasVal ? '#0b6e46' : '#334155');
+      ctx.font = (ci === 1 || hasVal) ? '800 15px system-ui, sans-serif' : '600 14.5px system-ui, sans-serif';
+      if (c.align === 'center'){
+        ctx.textAlign = 'center';
+        ctx.fillText(val, rx + c.w / 2, ry + 29);
+      } else if (c.align === 'right'){
+        ctx.textAlign = 'right';
+        ctx.fillText(val, rx + c.w - 14, ry + 29);
+      } else {
+        ctx.textAlign = 'left';
+        ctx.fillText(val, rx + 14, ry + 29);
+      }
+      rx += c.w;
+    });
+    ry += rowH;
+  });
+
+  // Grand Total Row
+  ctx.fillStyle = '#e8eff9';
+  ctx.fillRect(pad, ry, tblW, totalRowH);
+  ctx.strokeStyle = '#94a3b8';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(pad, ry, tblW, totalRowH);
+
+  const totVals = [
+    '—',
+    'TOTAL TEAM PROJECTION (' + list.length + ' SOs)',
+    '₹' + fmt(tot.glAmt) + ' L',
+    String(tot.glCases),
+    '₹' + fmt(tot.insPrem, 0),
+    String(tot.insPol),
+    String(tot.leads),
+    '₹' + fmt(tot.retailDisb) + ' L',
+    String(tot.visits)
+  ];
+  let tx = pad;
+  cols.forEach((c, ci) => {
+    ctx.fillStyle = '#0d1a2f';
+    ctx.font = '900 15.5px system-ui, sans-serif';
+    if (c.align === 'center'){
+      ctx.textAlign = 'center';
+      ctx.fillText(totVals[ci], tx + c.w / 2, ry + 33);
+    } else if (c.align === 'right'){
+      ctx.textAlign = 'right';
+      ctx.fillText(totVals[ci], tx + c.w - 14, ry + 33);
+    } else {
+      ctx.textAlign = 'left';
+      ctx.fillText(totVals[ci], tx + 14, ry + 33);
+    }
+    tx += c.w;
+  });
+  ry += totalRowH;
+
+  // Footer
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#475569';
+  ctx.font = '700 14px system-ui, sans-serif';
+  ctx.fillText('Generated from GL Business Command Center • Regional Head Sales, Rajasthan', pad, ry + 34);
+  ctx.textAlign = 'right';
+  ctx.fillText('Morning Call Commitment Tracker', W - pad, ry + 34);
+  ctx.textAlign = 'left';
+
+  return canvas;
+}
+
+function generateCommitmentJpeg(autoDownload = true){
+  const canvas = renderCommitmentCanvas();
+  const dataUrl = canvas.toDataURL('image/jpeg', 0.95);
+  const previewWrap = document.getElementById('commitJpegPreviewWrap');
+  const previewImg = document.getElementById('commitJpegPreviewImg');
+  if (previewWrap && previewImg){
+    previewImg.src = dataUrl;
+    previewWrap.style.display = 'block';
+  }
+  if (autoDownload){
+    const a = document.createElement('a');
+    a.href = dataUrl;
+    a.download = 'Morning_Commitment_Report_' + state.asOf + '.jpg';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    toast('📸 Morning Commitment JPEG Image downloaded!');
+  } else {
+    toast('🖼️ JPEG Report preview updated!');
+  }
+}
+
+async function shareCommitmentJpegNative(){
+  const canvas = renderCommitmentCanvas();
+  canvas.toBlob(async blob => {
+    if (!blob){ generateCommitmentJpeg(true); return; }
+    const file = new File([blob], 'Morning_Commitment_Report_' + state.asOf + '.jpg', { type: 'image/jpeg' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })){
+      try {
+        await navigator.share({
+          title: 'Morning Call Commitment Report (' + state.asOf + ')',
+          text: '🌅 Morning Call SO-wise Daily Commitment Report • ' + state.asOf,
+          files: [file]
+        });
+        toast('📲 JPEG Image shared!');
+        return;
+      } catch(e){}
+    }
+    generateCommitmentJpeg(true);
+    toast('JPEG saved — attach it directly in WhatsApp!');
+  }, 'image/jpeg', 0.95);
+}
+
+function copyYesterdayCommitments(){
+  const parts = state.asOf.split('-').map(Number);
+  const prevDt = new Date(parts[0], parts[1] - 1, parts[2] - 1);
+  const yStr = prevDt.getFullYear() + '-' + String(prevDt.getMonth()+1).padStart(2,'0') + '-' + String(prevDt.getDate()).padStart(2,'0');
+  const prevMap = state.commitments[yStr];
+  if (!prevMap || !Object.keys(prevMap).length){
+    toast('No commitments found on ' + yStr);
+    return;
+  }
+  state.commitments[state.asOf] = clone(prevMap);
+  pushHistory('Copied Commitments', 'Copied from ' + yStr + ' to ' + state.asOf);
+  persist(); render();
+  toast('📋 Copied commitments from ' + yStr);
+}
+
+function viewDailyCommitment(){
+  const list = getFilteredCommitRows();
+  const tot = getCommitTotals(list);
+  const clusterList = [...new Set(state.people.map(x => x.cluster))].sort();
+
+  return '<div class="panel" style="border-left:4px solid var(--gold)">' +
+    '<div class="flex between"><h2>🌅 Morning Call • SO-Wise Daily Commitment & Projection</h2>' +
+      '<span class="pill gold">Date: ' + state.asOf + '</span></div>' +
+    '<div class="note" style="margin-bottom:12px">Morning call me har SO ki aaj ki projection update karein — <b>GL Disbursal (₹L & Cases), Insurance (₹ & Policies), Retail Leads, Retail Disbursement (₹L), aur Field Visits</b> — aur 1-click me WhatsApp par bhejne ke liye high-resolution <b>JPEG Image Report</b> download/share karein.</div>' +
+    '<div class="formgrid" style="margin-bottom:12px">' +
+      '<div class="field"><label>Commitment Date</label>' +
+        '<input type="date" value="' + state.asOf + '" onchange="setDate(this.value)"></div>' +
+      '<div class="field"><label>Filter by Cluster</label>' +
+        '<select onchange="commitClusterFilter=this.value;render()">' +
+          '<option value="All">All Rajasthan Clusters</option>' +
+          clusterList.map(c => '<option value="' + esc(c) + '" ' + (commitClusterFilter===c?'selected':'') + '>' + esc(c) + '</option>').join('') +
+        '</select></div>' +
+      '<div class="field" style="justify-content:flex-end"><label>&nbsp;</label>' +
+        '<button class="btn light" onclick="copyYesterdayCommitments()">📋 Copy Previous Day</button></div>' +
+    '</div>' +
+    '<div class="grid3" style="margin-bottom:12px">' +
+      '<div class="kpi gold"><div class="kpi-body"><label>GL Disbursal Projection</label><strong>₹' + fmt(tot.glAmt) + ' L</strong><small>' + tot.glCases + ' Cases Committed</small></div></div>' +
+      '<div class="kpi green"><div class="kpi-body"><label>Insurance Projection</label><strong>₹' + fmt(tot.insPrem,0) + '</strong><small>' + tot.insPol + ' Policies Committed</small></div></div>' +
+      '<div class="kpi blue"><div class="kpi-body"><label>Retail & Field Activity</label><strong>' + tot.leads + ' Leads • ₹' + fmt(tot.retailDisb) + ' L</strong><small>' + tot.visits + ' Field Visits Planned</small></div></div>' +
+    '</div>' +
+    '<div class="actions">' +
+      '<button class="btn gold" onclick="generateCommitmentJpeg(true)">📸 Download JPEG Image Report</button>' +
+      '<button class="btn" onclick="shareCommitmentJpegNative()">📲 Share JPEG Photo on WhatsApp</button>' +
+      '<button class="btn light" onclick="generateCommitmentJpeg(false)">👁️ Preview Report Photo</button>' +
+      '<button class="btn light" onclick="fallbackCopy(dailyCommitmentWhatsAppText())">📋 Copy WhatsApp Text</button>' +
+    '</div>' +
+    '<div id="commitJpegPreviewWrap" style="display:none;margin-top:14px;background:#0f172a;padding:12px;border-radius:12px;text-align:center">' +
+      '<div style="color:#ffdf98;font-size:11.5px;font-weight:800;margin-bottom:8px">📸 JPEG REPORT PREVIEW (Long-press image on mobile to Save/Share directly)</div>' +
+      '<img id="commitJpegPreviewImg" alt="Morning Commitment Report JPEG" style="max-width:100%;height:auto;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.4)">' +
+    '</div>' +
+  '</div>' +
+  '<div class="panel"><h2>✍️ Update SO-Wise Today\'s Commitment (' + state.asOf + ')</h2>' +
+    '<div class="scroll"><table><thead><tr>' +
+      '<th>#</th><th>SO Name & Cluster</th><th>GL Disb ₹L</th><th>GL Cases</th><th>Insurance ₹</th><th>Ins Policies</th><th>Retail Leads</th><th>Retail Disb ₹L</th><th>Visits</th><th>MTD GL Ach</th>' +
+    '</tr></thead><tbody>' +
+    list.map((p, idx) =>
+      '<tr>' +
+        '<td>' + (idx+1) + '</td>' +
+        '<td><b>' + esc(p.name) + '</b><div class="muted">' + esc(p.cluster) + ' • Target ₹' + fmt(p.target,0) + 'L</div></td>' +
+        '<td><input type="number" min="0" step="0.01" value="' + p.c.amount + '" onchange="editCommit(\'' + p.id + '\',\'amount\',this.value)"></td>' +
+        '<td><input type="number" min="0" step="1" value="' + p.c.cases + '" onchange="editCommit(\'' + p.id + '\',\'cases\',this.value)"></td>' +
+        '<td><input type="number" min="0" step="100" value="' + p.c.insPrem + '" onchange="editCommit(\'' + p.id + '\',\'insPrem\',this.value)"></td>' +
+        '<td><input type="number" min="0" step="1" value="' + p.c.insPol + '" onchange="editCommit(\'' + p.id + '\',\'insPol\',this.value)"></td>' +
+        '<td><input type="number" min="0" step="1" value="' + p.c.leads + '" onchange="editCommit(\'' + p.id + '\',\'leads\',this.value)"></td>' +
+        '<td><input type="number" min="0" step="0.01" value="' + p.c.retailDisb + '" onchange="editCommit(\'' + p.id + '\',\'retailDisb\',this.value)"></td>' +
+        '<td><input type="number" min="0" step="1" value="' + p.c.visits + '" onchange="editCommit(\'' + p.id + '\',\'visits\',this.value)"></td>' +
+        '<td><b>₹' + fmt(p.mtdL) + ' L</b><div class="muted">' + fmt(p.pct,1) + '%</div></td>' +
+      '</tr>'
+    ).join('') +
+    '<tr style="background:#eef3fa;font-weight:850">' +
+      '<td>—</td><td>TOTAL COMMITMENT (' + list.length + ' SOs)</td>' +
+      '<td>₹' + fmt(tot.glAmt) + ' L</td><td>' + tot.glCases + '</td>' +
+      '<td>₹' + fmt(tot.insPrem,0) + '</td><td>' + tot.insPol + '</td>' +
+      '<td>' + tot.leads + '</td><td>₹' + fmt(tot.retailDisb) + ' L</td><td>' + tot.visits + '</td><td>—</td>' +
+    '</tr>' +
+    '</tbody></table></div>' +
+  '</div>';
+}
+
 /* ================= BOOT ================= */
 applyTheme();
 _origPersist();
@@ -4215,11 +4644,11 @@ if (getCloudUrl()) { setTimeout(() => pullFromCloud(false), 600); }
 
 <script>
 if ('caches' in window) {
-  caches.keys().then(keys => keys.forEach(k => { if (k !== 'gl-command-v49') caches.delete(k); }));
+  caches.keys().then(keys => keys.forEach(k => { if (k !== 'gl-command-v50') caches.delete(k); }));
 }
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('sw.js?v=49').then(reg => {
+    navigator.serviceWorker.register('sw.js?v=50').then(reg => {
       reg.update();
     }).catch(() => {});
   });

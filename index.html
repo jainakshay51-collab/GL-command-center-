@@ -356,7 +356,7 @@ table th:first-child {
     <div>
       <div class="brand">Manipal • Rajasthan</div>
       <div class="headline">GL Business Command Center</div>
-      <div class="sub" id="headerSubtitle">November 2026 • SO-wise Performance Intelligence • v50 Daily Commitment & JPEG Report</div>
+      <div class="sub" id="headerSubtitle">November 2026 • SO-wise Performance Intelligence • v51 SO Achievement & Daily Commitment HD JPEG</div>
     </div>
     <div class="header-actions">
       <button class="coin-btn" onclick="// startCoinRain(30)" title="Play 30-Sec Gold Coin Rain">🪙 Coins</button>
@@ -1293,7 +1293,7 @@ function showKpis(){
   const curDayNum = state.asOf.slice(8);
   const subtitle = $('headerSubtitle');
   if (subtitle) {
-    subtitle.textContent = curMonthName + ' ' + getYear() + ' • SO-wise Performance Intelligence • v50 Daily Commitment & JPEG Report';
+    subtitle.textContent = curMonthName + ' ' + getYear() + ' • SO-wise Performance Intelligence • v51 SO Achievement & Daily Commitment HD JPEG';
   }
 
     const drrVal = remaining() ? Math.max(0, target - s.mtdL) / remaining() : Math.max(0, target - s.mtdL);
@@ -2052,8 +2052,22 @@ function viewProjection(){
 
 /* ================= VIEW: LEADERBOARD ================= */
 function viewLeaderboard(){
-  const rs = rows().sort((a,b) => b.pct - a.pct || b.mtdL - a.mtdL);
-  return '<div class="grid2">' +
+  const rs = rows().filter(p => p.status !== 'Exit').sort((a,b) => b.pct - a.pct || b.mtdL - a.mtdL);
+  return '<div class="panel" style="border-left:4px solid var(--gold)">' +
+    '<div class="flex between"><h2>🏆 SO Achievement Ranking Report • HD JPEG Export</h2>' +
+      '<span class="pill gold">' + MONTH_NAMES[getMonth()-1] + ' ' + getYear() + ' • ' + state.asOf + '</span></div>' +
+    '<div class="note" style="margin-bottom:10px">Sabhi Service Officers ki <b>Achievement % Ranking-Wise HD JPEG Photo</b> (Gold Loan Target, FTD, MTD, Ach %, Balance Gap, Req DRR & Insurance MTD ke saath) 1-click me download ya WhatsApp par share karein.</div>' +
+    '<div class="actions">' +
+      '<button class="btn gold" onclick="generateAchievementRankingJpeg(true)">📸 Download Ranking HD JPEG</button>' +
+      '<button class="btn" onclick="shareAchievementRankingJpegNative()">📲 Share Ranking JPEG on WhatsApp</button>' +
+      '<button class="btn light" onclick="generateAchievementRankingJpeg(false)">👁️ Preview Ranking HD Photo</button>' +
+    '</div>' +
+    '<div id="achJpegPreviewWrap" style="display:none;margin-top:14px;background:#0f172a;padding:12px;border-radius:12px;text-align:center">' +
+      '<div style="color:#ffdf98;font-size:11.5px;font-weight:800;margin-bottom:8px">📸 SO ACHIEVEMENT RANKING HD JPEG PREVIEW (Long-press on mobile to Save/Share)</div>' +
+      '<img id="achJpegPreviewImg" alt="SO Achievement Ranking HD JPEG" style="max-width:100%;height:auto;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.4)">' +
+    '</div>' +
+  '</div>' +
+  '<div class="grid2">' +
     '<div class="panel"><h2>🏆 Top 5 • Achievement</h2>' +
       rs.slice(0,5).map((p,i) =>
         '<div class="listrow"><div class="progressmeta"><span>' + (i+1) + '. ' + esc(p.name) + '</span><b>' + fmt(p.pct,1) + '%</b></div>' +
@@ -2065,20 +2079,23 @@ function viewLeaderboard(){
         progressBar(p.pct) + '</div>').join('') +
     '</div>' +
   '</div>' +
-  '<div class="panel"><h2>📊 Full Ranking</h2>' +
+  '<div class="panel"><h2>📊 Full Ranking (' + rs.length + ' SOs)</h2>' +
     '<div class="scroll"><table><thead><tr>' +
-      '<th>#</th><th>SO</th><th>Cluster</th><th>Target ₹L</th><th>MTD ₹L</th>' +
-      '<th>Cases</th><th>Ach %</th><th>Trend</th>' +
+      '<th>Rank</th><th>SO</th><th>Cluster</th><th>Target ₹L</th><th>FTD ₹L</th><th>MTD ₹L</th>' +
+      '<th>Cases</th><th>Ach %</th><th>Gap ₹L</th><th>Req DRR</th><th>Trend</th>' +
     '</tr></thead><tbody>' +
     rs.map((p,i) =>
       '<tr>' +
-        '<td>' + (i+1) + '</td>' +
+        '<td><b>#' + (i+1) + '</b></td>' +
         '<td><b>' + esc(p.name) + '</b></td>' +
         '<td>' + esc(p.cluster) + '</td>' +
         '<td>' + fmt(p.target) + '</td>' +
-        '<td>' + fmt(p.mtdL) + '</td>' +
+        '<td>' + fmt(p.ftdL) + '</td>' +
+        '<td><b>' + fmt(p.mtdL) + '</b></td>' +
         '<td>' + p.mtdC + '</td>' +
         '<td><b>' + fmt(p.pct,1) + '%</b></td>' +
+        '<td>' + fmt(p.gap) + '</td>' +
+        '<td>' + fmt(p.reqDRR) + '</td>' +
         '<td>' + sparkline(p.id) + '</td>' +
       '</tr>').join('') +
     '</tbody></table></div>' +
@@ -2475,6 +2492,7 @@ function viewReports(){
     '<div class="actions" style="margin-bottom:12px">' +
       '<button class="btn gold" onclick="copyReport()">📋 Copy Report</button>' +
       '<button class="btn" onclick="shareReport()">📲 Share on WhatsApp</button>' +
+      '<button class="btn gold" onclick="generateAchievementRankingJpeg(true)">📸 Download SO Ranking HD JPEG</button>' +
       '<button class="btn light" onclick="downloadReport()">⬇ Download TXT</button>' +
     '</div>' +
     '<textarea id="reportText" readonly>' + esc(reportText(reportId)) + '</textarea>' +
@@ -4632,6 +4650,339 @@ function viewDailyCommitment(){
   '</div>';
 }
 
+
+/* ================= SO ACHIEVEMENT RANKING HD JPEG GENERATOR (v51) ================= */
+function renderAchievementRankingCanvas(){
+  const rs = rows().filter(p => p.status !== 'Exit').sort((a,b) => b.pct - a.pct || b.mtdL - a.mtdL);
+  const insList = insuranceRows();
+  const s = sums(rs);
+  const iz = insSums(insList.filter(x => x.status !== 'Exit'));
+  const target = num(state.teamTarget);
+  const overallAch = target ? (100 * s.mtdL / target) : 0;
+  const overallGap = Math.max(0, target - s.mtdL);
+  const remDays = remaining();
+  const overallDrr = remDays > 0 ? (overallGap / remDays) : overallGap;
+  const dateStr = state.asOf.split('-').reverse().join('-');
+  const monthLabel = MONTH_NAMES[getMonth()-1].toUpperCase() + ' ' + getYear();
+
+  const scale = 2; // 2x Ultra-HD Crisp Retina Resolution (2640px wide)
+  const W = 1320;
+  const headerH = 160;
+  const cardsH = 114;
+  const tblHeadH = 54;
+  const rowH = 50;
+  const totalRowH = 56;
+  const footerH = 60;
+  const pad = 28;
+  const H = headerH + cardsH + tblHeadH + (Math.max(1, rs.length) * rowH) + totalRowH + footerH + 38;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = W * scale;
+  canvas.height = H * scale;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(scale, scale);
+
+  // Background
+  ctx.fillStyle = '#eef3fa';
+  ctx.fillRect(0, 0, W, H);
+
+  // Top Royal Navy & Gold Banner
+  const hdrGrad = ctx.createLinearGradient(0, 0, W, headerH);
+  hdrGrad.addColorStop(0, '#0a1526');
+  hdrGrad.addColorStop(0.55, '#142b47');
+  hdrGrad.addColorStop(1, '#1d3d66');
+  ctx.fillStyle = hdrGrad;
+  ctx.fillRect(0, 0, W, headerH);
+
+  ctx.fillStyle = '#e8bc63';
+  ctx.fillRect(0, headerH - 5, W, 5);
+
+  ctx.fillStyle = '#f5d68f';
+  ctx.font = '800 15px system-ui, -apple-system, sans-serif';
+  ctx.fillText('MANIPAL FINTECH • RAJASTHAN REGION • ' + monthLabel, pad, 38);
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '900 32px system-ui, -apple-system, sans-serif';
+  ctx.fillText('SO ACHIEVEMENT RANKING REPORT (FTD / MTD)', pad, 82);
+
+  ctx.fillStyle = '#cbd5e1';
+  ctx.font = '600 16.5px system-ui, -apple-system, sans-serif';
+  ctx.fillText('Ranked by Achievement %  •  Working Days: ' + elapsed() + '/' + num(state.workingDays) + ' Elapsed (' + remDays + ' Left)', pad, 118);
+
+  // Right Date & Pace Badge
+  drawRoundedRect(ctx, W - 260, 32, 232, 92, 14);
+  ctx.fillStyle = 'rgba(232,188,99,0.16)';
+  ctx.fill();
+  ctx.strokeStyle = '#e8bc63';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#ffdf98';
+  ctx.font = '800 12.5px system-ui, sans-serif';
+  ctx.fillText('REPORT AS ON', W - 144, 56);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '900 22px system-ui, sans-serif';
+  ctx.fillText(dateStr, W - 144, 84);
+  ctx.fillStyle = '#86efac';
+  ctx.font = '800 13px system-ui, sans-serif';
+  ctx.fillText('Team Ach: ' + fmt(overallAch, 1) + '%', W - 144, 108);
+  ctx.textAlign = 'left';
+
+  // 5 Summary KPI Cards
+  const kpiY = headerH + 18;
+  const kpiGap = 14;
+  const kpiW = (W - pad * 2 - kpiGap * 4) / 5;
+  const kpis = [
+    { label: 'TEAM TARGET', val: cr(target), sub: '₹' + fmt(target,0) + ' Lakhs', accent: '#d9902b', bg: '#fffaf0' },
+    { label: 'MTD DISBURSAL', val: '₹' + fmt(s.mtdL) + ' L', sub: s.mtdC + ' Cases (' + fmt(overallAch,1) + '%)', accent: '#0f9d63', bg: '#f0fdf7' },
+    { label: 'FTD TODAY', val: '₹' + fmt(s.ftdL) + ' L', sub: s.ftdC + ' Cases Today', accent: '#3b74c4', bg: '#f2f7ff' },
+    { label: 'GAP & REQ DRR', val: '₹' + fmt(overallGap) + ' L', sub: 'DRR: ₹' + fmt(overallDrr) + ' L/day', accent: '#dc2626', bg: '#fff5f5' },
+    { label: 'INSURANCE MTD', val: '₹' + fmt(iz.mtdPremium, 0), sub: iz.mtdPolicies + ' Pol (FTD ₹' + fmt(iz.ftdPremium,0) + ')', accent: '#7c3aed', bg: '#f7f3ff' }
+  ];
+
+  kpis.forEach((k, idx) => {
+    const kx = pad + idx * (kpiW + kpiGap);
+    drawRoundedRect(ctx, kx, kpiY, kpiW, 88, 12);
+    ctx.fillStyle = k.bg;
+    ctx.fill();
+    ctx.strokeStyle = '#d8e2ef';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.fillStyle = k.accent;
+    ctx.fillRect(kx, kpiY + 12, 5, 64);
+
+    ctx.fillStyle = '#475569';
+    ctx.font = '800 12px system-ui, sans-serif';
+    ctx.fillText(k.label, kx + 15, kpiY + 27);
+
+    ctx.fillStyle = '#0f172a';
+    ctx.font = '900 22px system-ui, sans-serif';
+    ctx.fillText(k.val, kx + 15, kpiY + 55);
+
+    ctx.fillStyle = '#64748b';
+    ctx.font = '700 12.5px system-ui, sans-serif';
+    ctx.fillText(k.sub, kx + 15, kpiY + 77);
+  });
+
+  // Ranking Table
+  const tblY = kpiY + 106;
+  const tblW = W - pad * 2;
+  const cols = [
+    { title: 'RANK', w: 68, align: 'center' },
+    { title: 'SO NAME & CLUSTER', w: 286, align: 'left' },
+    { title: 'TARGET ₹L', w: 108, align: 'right' },
+    { title: 'FTD ₹L (C)', w: 124, align: 'right' },
+    { title: 'MTD ₹L (C)', w: 136, align: 'right' },
+    { title: 'ACH %', w: 146, align: 'center' },
+    { title: 'GAP ₹L', w: 112, align: 'right' },
+    { title: 'REQ DRR', w: 114, align: 'right' },
+    { title: 'INS MTD ₹', w: 170, align: 'right' }
+  ];
+
+  ctx.fillStyle = '#12253f';
+  drawRoundedRect(ctx, pad, tblY, tblW, tblHeadH, 10);
+  ctx.fill();
+
+  let cx = pad;
+  ctx.fillStyle = '#ffdf98';
+  ctx.font = '800 13px system-ui, sans-serif';
+  cols.forEach(c => {
+    if (c.align === 'center'){
+      ctx.textAlign = 'center';
+      ctx.fillText(c.title, cx + c.w / 2, tblY + 32);
+    } else if (c.align === 'right'){
+      ctx.textAlign = 'right';
+      ctx.fillText(c.title, cx + c.w - 14, tblY + 32);
+    } else {
+      ctx.textAlign = 'left';
+      ctx.fillText(c.title, cx + 14, tblY + 32);
+    }
+    cx += c.w;
+  });
+
+  let ry = tblY + tblHeadH;
+  rs.forEach((p, idx) => {
+    const insP = insList.find(x => String(x.id) === String(p.id)) || { insMtdPremium: 0, insMtdPolicies: 0 };
+    const isTop3 = idx < 3 && p.pct > 0;
+    const isZero = p.mtdL === 0;
+
+    ctx.fillStyle = isTop3 ? '#f4fbf7' : (isZero ? '#fff8f8' : (idx % 2 === 0 ? '#ffffff' : '#f8fbff'));
+    ctx.fillRect(pad, ry, tblW, rowH);
+
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(pad, ry + rowH);
+    ctx.lineTo(pad + tblW, ry + rowH);
+    ctx.stroke();
+
+    // Rank Badge
+    const rankLabel = idx === 0 && p.pct > 0 ? '🥇 #1' :
+                      idx === 1 && p.pct > 0 ? '🥈 #2' :
+                      idx === 2 && p.pct > 0 ? '🥉 #3' : ('#' + (idx + 1));
+
+    let rx = pad;
+
+    // Col 0: Rank
+    ctx.textAlign = 'center';
+    ctx.fillStyle = isTop3 ? '#0b6e46' : (isZero ? '#b91c1c' : '#334155');
+    ctx.font = '900 15px system-ui, sans-serif';
+    ctx.fillText(rankLabel, rx + cols[0].w / 2, ry + 31);
+    rx += cols[0].w;
+
+    // Col 1: SO Name & Cluster
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#0f172a';
+    ctx.font = '800 15px system-ui, sans-serif';
+    ctx.fillText(p.name + ' (' + p.cluster + ')', rx + 14, ry + 31);
+    rx += cols[1].w;
+
+    // Col 2: Target
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#334155';
+    ctx.font = '700 14.5px system-ui, sans-serif';
+    ctx.fillText(fmt(p.target, 0), rx + cols[2].w - 14, ry + 31);
+    rx += cols[2].w;
+
+    // Col 3: FTD
+    ctx.fillStyle = p.ftdL > 0 ? '#1d4ed8' : '#64748b';
+    ctx.font = p.ftdL > 0 ? '800 14.5px system-ui, sans-serif' : '600 14px system-ui, sans-serif';
+    ctx.fillText(fmt(p.ftdL) + ' (' + p.ftdC + ')', rx + cols[3].w - 14, ry + 31);
+    rx += cols[3].w;
+
+    // Col 4: MTD
+    ctx.fillStyle = p.mtdL > 0 ? '#0f172a' : '#94a3b8';
+    ctx.font = '800 15px system-ui, sans-serif';
+    ctx.fillText(fmt(p.mtdL) + ' (' + p.mtdC + ')', rx + cols[4].w - 14, ry + 31);
+    rx += cols[4].w;
+
+    // Col 5: Ach % Progress Pill + Bar
+    const pillW = 114, pillH = 28;
+    const pillX = rx + (cols[5].w - pillW) / 2;
+    const pillY = ry + (rowH - pillH) / 2;
+    drawRoundedRect(ctx, pillX, pillY, pillW, pillH, 8);
+    ctx.fillStyle = p.pct >= 100 ? '#dcfce7' : (p.pct >= 50 ? '#dbeafe' : (p.pct > 0 ? '#fef3c7' : '#fee2e2'));
+    ctx.fill();
+    ctx.textAlign = 'center';
+    ctx.fillStyle = p.pct >= 100 ? '#15803d' : (p.pct >= 50 ? '#1d4ed8' : (p.pct > 0 ? '#b45309' : '#b91c1c'));
+    ctx.font = '900 14.5px system-ui, sans-serif';
+    ctx.fillText(fmt(p.pct, 1) + '%', rx + cols[5].w / 2, ry + 30);
+    rx += cols[5].w;
+
+    // Col 6: Gap
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#334155';
+    ctx.font = '700 14.5px system-ui, sans-serif';
+    ctx.fillText(fmt(p.gap), rx + cols[6].w - 14, ry + 31);
+    rx += cols[6].w;
+
+    // Col 7: Req DRR
+    ctx.fillStyle = '#b45309';
+    ctx.font = '800 14.5px system-ui, sans-serif';
+    ctx.fillText(fmt(p.reqDRR), rx + cols[7].w - 14, ry + 31);
+    rx += cols[7].w;
+
+    // Col 8: Insurance MTD
+    ctx.fillStyle = insP.insMtdPremium >= 15000 ? '#0b6e46' : (insP.insMtdPremium > 0 ? '#1e293b' : '#94a3b8');
+    ctx.font = insP.insMtdPremium > 0 ? '800 14px system-ui, sans-serif' : '600 14px system-ui, sans-serif';
+    ctx.fillText('₹' + fmt(insP.insMtdPremium, 0) + ' (' + insP.insMtdPolicies + ')', rx + cols[8].w - 14, ry + 31);
+
+    ry += rowH;
+  });
+
+  // Grand Total Row
+  ctx.fillStyle = '#e2ebf7';
+  ctx.fillRect(pad, ry, tblW, totalRowH);
+  ctx.strokeStyle = '#94a3b8';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(pad, ry, tblW, totalRowH);
+
+  const totVals = [
+    '—',
+    'TOTAL ACTIVE TEAM (' + rs.length + ' SOs)',
+    fmt(s.target, 0),
+    fmt(s.ftdL) + ' (' + s.ftdC + ')',
+    fmt(s.mtdL) + ' (' + s.mtdC + ')',
+    fmt(s.target ? 100 * s.mtdL / s.target : 0, 1) + '%',
+    fmt(Math.max(0, s.target - s.mtdL)),
+    fmt(remDays > 0 ? Math.max(0, s.target - s.mtdL) / remDays : 0),
+    '₹' + fmt(iz.mtdPremium, 0) + ' (' + iz.mtdPolicies + ')'
+  ];
+
+  let tx = pad;
+  cols.forEach((c, ci) => {
+    ctx.fillStyle = '#0d1a2f';
+    ctx.font = '900 15px system-ui, sans-serif';
+    if (c.align === 'center'){
+      ctx.textAlign = 'center';
+      ctx.fillText(totVals[ci], tx + c.w / 2, ry + 34);
+    } else if (c.align === 'right'){
+      ctx.textAlign = 'right';
+      ctx.fillText(totVals[ci], tx + c.w - 14, ry + 34);
+    } else {
+      ctx.textAlign = 'left';
+      ctx.fillText(totVals[ci], tx + 14, ry + 34);
+    }
+    tx += c.w;
+  });
+  ry += totalRowH;
+
+  // Footer
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#475569';
+  ctx.font = '700 14px system-ui, sans-serif';
+  ctx.fillText('Generated from GL Business Command Center • Regional Head Sales, Rajasthan', pad, ry + 36);
+  ctx.textAlign = 'right';
+  ctx.fillText('HD Achievement Ranking Report • ' + dateStr, W - pad, ry + 36);
+  ctx.textAlign = 'left';
+
+  return canvas;
+}
+
+function generateAchievementRankingJpeg(autoDownload = true){
+  const canvas = renderAchievementRankingCanvas();
+  const dataUrl = canvas.toDataURL('image/jpeg', 0.96);
+  const previewWrap = document.getElementById('achJpegPreviewWrap');
+  const previewImg = document.getElementById('achJpegPreviewImg');
+  if (previewWrap && previewImg){
+    previewImg.src = dataUrl;
+    previewWrap.style.display = 'block';
+  }
+  if (autoDownload){
+    const a = document.createElement('a');
+    a.href = dataUrl;
+    a.download = 'SO_Achievement_Ranking_HD_' + state.asOf + '.jpg';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    toast('📸 SO Achievement Ranking HD JPEG downloaded!');
+  } else {
+    toast('🖼️ SO Ranking HD JPEG preview ready!');
+  }
+}
+
+async function shareAchievementRankingJpegNative(){
+  const canvas = renderAchievementRankingCanvas();
+  canvas.toBlob(async blob => {
+    if (!blob){ generateAchievementRankingJpeg(true); return; }
+    const file = new File([blob], 'SO_Achievement_Ranking_HD_' + state.asOf + '.jpg', { type: 'image/jpeg' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })){
+      try {
+        await navigator.share({
+          title: 'SO Achievement Ranking Report (' + state.asOf + ')',
+          text: '🏆 SO Achievement Ranking Report (FTD/MTD) • ' + state.asOf,
+          files: [file]
+        });
+        toast('📲 Ranking HD JPEG shared!');
+        return;
+      } catch(e){}
+    }
+    generateAchievementRankingJpeg(true);
+    toast('HD JPEG saved — attach it directly in WhatsApp!');
+  }, 'image/jpeg', 0.96);
+}
+
 /* ================= BOOT ================= */
 applyTheme();
 _origPersist();
@@ -4644,11 +4995,11 @@ if (getCloudUrl()) { setTimeout(() => pullFromCloud(false), 600); }
 
 <script>
 if ('caches' in window) {
-  caches.keys().then(keys => keys.forEach(k => { if (k !== 'gl-command-v50') caches.delete(k); }));
+  caches.keys().then(keys => keys.forEach(k => { if (k !== 'gl-command-v51') caches.delete(k); }));
 }
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('sw.js?v=50').then(reg => {
+    navigator.serviceWorker.register('sw.js?v=51').then(reg => {
       reg.update();
     }).catch(() => {});
   });

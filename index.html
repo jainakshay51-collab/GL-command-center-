@@ -183,14 +183,15 @@ header{
 [data-theme="gold"] .btn.ghost{color:#a67315}
 .btn:disabled{opacity:.45;pointer-events:none}
 
-.scroll{overflow:auto;border:1px solid var(--line);border-radius:12px;background:#fff}
+.scroll{overflow:auto;max-height:68vh;border:1px solid var(--line);border-radius:12px;background:#fff;position:relative;-webkit-overflow-scrolling:touch}
 .scroll::-webkit-scrollbar{height:8px;width:8px}
 .scroll::-webkit-scrollbar-thumb{background:#c9d6e7;border-radius:8px}
 table{border-collapse:separate;border-spacing:0;width:100%;min-width:820px;font-size:12px}
 th{
   background:#eef3fa;color:#33506f;position:sticky;top:0;white-space:nowrap;text-align:left;
   font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;
-  padding:10px;border-bottom:1px solid #dde6f1;z-index:2;
+  padding:10px;border-bottom:2px solid #cbd7e8;z-index:5;
+  box-shadow:0 2px 5px rgba(15,30,54,.06);
 }
 [data-theme="gold"] th{background:#faeed2;color:#452d05;border-bottom-color:#e6d3a8}
 th:first-child{border-radius:11px 0 0 0}
@@ -338,8 +339,16 @@ table th:first-child, table td:first-child {
   background: var(--card);
 }
 table th:first-child {
-  z-index: 4;
+  z-index: 7;
+  top: 0;
+  left: 0;
   background: #eef3fa;
+}
+tr.active-edit-row td {
+  background: #fffbeb !important;
+}
+tr.active-edit-row td:first-child {
+  background: #fef3c7 !important;
 }
 [data-theme="gold"] table th:first-child {
   background: #faeed2;
@@ -356,7 +365,7 @@ table th:first-child {
     <div>
       <div class="brand">Manipal • Rajasthan</div>
       <div class="headline">GL Business Command Center</div>
-      <div class="sub" id="headerSubtitle">November 2026 • SO-wise Performance Intelligence • v51 SO Achievement & Daily Commitment HD JPEG</div>
+      <div class="sub" id="headerSubtitle">November 2026 • SO-wise Performance Intelligence • v52 Sticky Table Headers & Instant Auto-Save</div>
     </div>
     <div class="header-actions">
       <button class="coin-btn" onclick="// startCoinRain(30)" title="Play 30-Sec Gold Coin Rain">🪙 Coins</button>
@@ -1293,7 +1302,7 @@ function showKpis(){
   const curDayNum = state.asOf.slice(8);
   const subtitle = $('headerSubtitle');
   if (subtitle) {
-    subtitle.textContent = curMonthName + ' ' + getYear() + ' • SO-wise Performance Intelligence • v51 SO Achievement & Daily Commitment HD JPEG';
+    subtitle.textContent = curMonthName + ' ' + getYear() + ' • SO-wise Performance Intelligence • v52 Sticky Table Headers & Instant Auto-Save';
   }
 
     const drrVal = remaining() ? Math.max(0, target - s.mtdL) / remaining() : Math.max(0, target - s.mtdL);
@@ -2894,13 +2903,58 @@ const VIEWS = {
 };
 
 function render(){
+  const prevScrolls = Array.from(document.querySelectorAll('.scroll')).map(el => ({ top: el.scrollTop, left: el.scrollLeft }));
   showKpis();
   $('tabs').innerHTML = TABS.map(t =>
     '<button class="tab ' + (tab === t[0] ? 'active' : '') + '" onclick="setTab(\'' + t[0] + '\')">' + t[1] + '</button>'
   ).join('');
   const fn = VIEWS[tab] || viewOverview;
   $('view').innerHTML = fn();
+  const newScrolls = document.querySelectorAll('.scroll');
+  newScrolls.forEach((el, i) => {
+    if (prevScrolls[i]){
+      el.scrollTop = prevScrolls[i].top;
+      el.scrollLeft = prevScrolls[i].left;
+    }
+  });
 }
+
+// Live active-cell indicator (shows exact SO Name & Column Name floating badge while typing!)
+document.addEventListener('focusin', function(e){
+  const inp = e.target;
+  if (!inp || !inp.closest || !inp.closest('td')) return;
+  const td = inp.closest('td');
+  const tr = td.closest('tr');
+  const table = td.closest('table');
+  document.querySelectorAll('tr.active-edit-row').forEach(r => r.classList.remove('active-edit-row'));
+  if (tr) tr.classList.add('active-edit-row');
+  if (table && tr){
+    const colIdx = Array.from(tr.children).indexOf(td);
+    const th = table.querySelectorAll('thead th')[colIdx];
+    const firstTd = tr.children[0];
+    const colLabel = th ? th.innerText.replace(/\s+/g, ' ').trim() : '';
+    const rowLabel = firstTd ? firstTd.innerText.split('\n')[0].trim() : '';
+    let pill = document.getElementById('activeCellBanner');
+    if (!pill){
+      pill = document.createElement('div');
+      pill.id = 'activeCellBanner';
+      pill.style.cssText = 'position:fixed;bottom:14px;left:50%;transform:translateX(-50%);background:#0d1a2f;color:#ffdf98;border:1.5px solid #e8bc63;padding:7px 14px;border-radius:999px;font-size:12px;font-weight:800;z-index:99998;box-shadow:0 6px 20px rgba(0,0,0,.35);white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis;pointer-events:none';
+      document.body.appendChild(pill);
+    }
+    pill.textContent = '✏️ ' + rowLabel + '  →  ' + colLabel;
+    pill.style.display = 'block';
+  }
+});
+document.addEventListener('focusout', function(e){
+  setTimeout(() => {
+    const act = document.activeElement;
+    if (!act || !act.closest || !act.closest('td')){
+      document.querySelectorAll('tr.active-edit-row').forEach(r => r.classList.remove('active-edit-row'));
+      const pill = document.getElementById('activeCellBanner');
+      if (pill) pill.style.display = 'none';
+    }
+  }, 120);
+});
 
 /* ================= FILE IMPORT ================= */
 document.getElementById('fileImport').addEventListener('change', async e => {
@@ -4995,11 +5049,11 @@ if (getCloudUrl()) { setTimeout(() => pullFromCloud(false), 600); }
 
 <script>
 if ('caches' in window) {
-  caches.keys().then(keys => keys.forEach(k => { if (k !== 'gl-command-v51') caches.delete(k); }));
+  caches.keys().then(keys => keys.forEach(k => { if (k !== 'gl-command-v52') caches.delete(k); }));
 }
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('sw.js?v=51').then(reg => {
+    navigator.serviceWorker.register('sw.js?v=52').then(reg => {
       reg.update();
     }).catch(() => {});
   });

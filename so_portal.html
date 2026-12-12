@@ -35,14 +35,25 @@ input,select{width:100%;padding:8px 10px;border:1px solid #cbd7e5;border-radius:
 .pill.info{background:#e4eefb;color:#255089}
 .lock-note{background:#fff8e9;border:1px solid #f2e0b5;border-radius:10px;padding:9px 11px;font-size:11.5px;color:#7d5b16;margin-bottom:10px}
 .lead-card{border:1px solid #e3e9f2;border-radius:11px;padding:11px;margin-bottom:9px;background:#fbfdff}
+.att-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:10px}
+.att-day{border:1px solid #dbe4f0;border-radius:8px;padding:5px 2px;text-align:center;font-size:10.5px;background:#fff}
+.att-day b{display:block;font-size:11px;line-height:1.1}
+.att-day span{display:block;font-size:9.5px;font-weight:800;margin-top:2px}
+.att-day.P{background:#def7eb;border-color:#a7e8cd;color:#0b7449}
+.att-day.A{background:#ffe7ea;border-color:#f8c4ca;color:#a62838}
+.att-day.HD{background:#fff8e9;border-color:#fde68a;color:#b45309}
+.att-day.L{background:#e4eefb;border-color:#bfdbfe;color:#1d4ed8}
+.att-day.H{background:#fefbf3;border:1.5px dashed #e0ae4a;color:#b45309}
+.att-day.FUT{opacity:.38;background:#f8fafc;color:#64748b}
+.att-day.SEL{outline:2px solid #e8bc63;outline-offset:-2px}
 @media(max-width:600px){.grid2,.grid3{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 <header>
-  <div class="brand">Manipal • Rajasthan Field Portal • v49</div>
+  <div class="brand">Manipal • Rajasthan Field Portal • v53</div>
   <h1>SO Performance & Retail Leads Portal</h1>
-  <div class="sub">Live Cloud Sync • Gold Loan & Insurance View + Retail Leads & Follow-Up Tracker</div>
+  <div class="sub">Live Cloud Sync • Gold Loan, Insurance, My Attendance & Retail Leads Tracker</div>
 </header>
 <main class="wrap">
   <div class="panel">
@@ -68,6 +79,18 @@ input,select{width:100%;padding:8px 10px;border:1px solid #cbd7e5;border-radius:
   <div class="panel">
     <h2>🛡️ Insurance Cross-Sell Performance (Read-Only View)</h2>
     <div id="insStats" class="grid3"></div>
+  </div>
+
+  <div class="panel">
+    <h2>
+      <span>📅 My Monthly Attendance (Read-Only View)</span>
+      <span id="attTodayPill" class="pill info">—</span>
+    </h2>
+    <div id="attStats" class="grid3"></div>
+    <div id="attCalendar" class="att-grid"></div>
+    <div style="font-size:10.5px;color:#64748b;margin-top:8px">
+      <b>P</b> = Present • <b>A</b> = Absent • <b>HD</b> = Half-Day • <b>L</b> = Leave • <b>H</b> = Holiday/Sunday Off (Auto-synced from Master Portal)
+    </div>
   </div>
 
   <div class="panel">
@@ -227,6 +250,51 @@ function getGlMetrics(p, dt){
   return { ftdL: Number(todayE.amount||0), ftdC: Number(todayE.cases||0), mtdL, mtdC, target, gap, ach, drr };
 }
 
+function isHolidayDate(dt){
+  if (state.holidays && state.holidays[dt]) return true;
+  const parts = dt.split('-').map(Number);
+  return new Date(parts[0], parts[1]-1, parts[2]).getDay() === 0;
+}
+
+function getAttendanceStatus(soId, dt){
+  if (state.manualAttendance && state.manualAttendance[dt] && state.manualAttendance[dt][soId]){
+    return state.manualAttendance[dt][soId];
+  }
+  const gl = (state.daily && state.daily[dt] && state.daily[dt][soId]) || {};
+  const ins = (state.insurance && state.insurance.daily && state.insurance.daily[dt] && state.insurance.daily[dt][soId]) || {};
+  const hasLead = (state.retailLeadsList || []).some(r => String(r.soId) === String(soId) && r.submissionDate === dt);
+  if (Number(gl.amount||0) > 0 || Number(ins.premium||0) > 0 || Number(gl.btLogins||0) > 0 || Number(gl.retailLeads||0) > 0 || hasLead){
+    return 'P';
+  }
+  if (isHolidayDate(dt)) return 'H';
+  return 'A';
+}
+
+function getAttendanceMetrics(soId, dt){
+  const ym = dt.slice(0,7);
+  const maxD = new Date(Number(ym.slice(0,4)), Number(ym.slice(5,7)), 0).getDate();
+  const limitDt = dt > todayISO ? dt : todayISO;
+  let present = 0, absent = 0, holidays = 0, halfDays = 0, leaves = 0;
+  const days = [];
+  for (let i = 1; i <= maxD; i++){
+    const k = ym + '-' + String(i).padStart(2,'0');
+    const isFuture = k > limitDt;
+    const st = isFuture ? 'FUT' : getAttendanceStatus(soId, k);
+    if (!isFuture){
+      if (st === 'P') present++;
+      else if (st === 'HD'){ present += 0.5; halfDays++; }
+      else if (st === 'L') leaves++;
+      else if (st === 'H') holidays++;
+      else absent++;
+    }
+    days.push({ day: i, date: k, status: st, isFuture });
+  }
+  const workDays = present + absent + halfDays + leaves;
+  const pct = workDays ? (100 * present / workDays) : (present ? 100 : 0);
+  const selectedStatus = getAttendanceStatus(soId, dt);
+  return { present, absent, holidays, halfDays, leaves, pct, selectedStatus, days };
+}
+
 function getInsMetrics(p, dt){
   const ym = dt.slice(0,7);
   const maxD = new Date(Number(ym.slice(0,4)), Number(ym.slice(5,7)), 0).getDate();
@@ -292,6 +360,26 @@ function renderSo(){
     <div class="kpi"><label>Insurance Balance</label><strong>₹${fmtNum(ins.gap,0)}</strong><small>${ins.gap === 0 ? 'Target Achieved ✅' : 'Remaining Premium'}</small></div>
   `;
 
+  const att = getAttendanceMetrics(p.id, dt);
+  const stLabelMap = { P:'✅ Present (P)', A:'❌ Absent (A)', HD:'🌓 Half-Day (HD)', L:'📘 Leave (L)', H:'🏖️ Holiday/Off (H)' };
+  const stPillClass = att.selectedStatus === 'P' ? 'good' : (att.selectedStatus === 'A' || att.selectedStatus === 'L' ? 'bad' : 'warn');
+  const attPill = document.getElementById('attTodayPill');
+  attPill.className = 'pill ' + stPillClass;
+  attPill.textContent = dt + ': ' + (stLabelMap[att.selectedStatus] || att.selectedStatus);
+
+  document.getElementById('attStats').innerHTML = `
+    <div class="kpi"><label>Present / Absent (MTD)</label><strong>${att.present} P / ${att.absent} A</strong><small>${att.halfDays} Half-Day • ${att.leaves} Leave</small></div>
+    <div class="kpi"><label>Monthly Attendance %</label><strong>${fmtNum(att.pct,1)}%</strong><small>${att.holidays} Holidays / Sundays Off</small></div>
+    <div class="kpi"><label>Status on ${dt}</label><strong>${stLabelMap[att.selectedStatus] || att.selectedStatus}</strong><small>Tap any date below to inspect</small></div>
+  `;
+
+  document.getElementById('attCalendar').innerHTML = att.days.map(d => `
+    <div class="att-day ${d.status} ${d.date === dt ? 'SEL' : ''}" onclick="document.getElementById('soDate').value='${d.date}';syncDateAndRender()" title="${d.date}: ${d.isFuture ? 'Upcoming' : d.status}">
+      <b>${d.day}</b>
+      <span>${d.isFuture ? '–' : d.status}</span>
+    </div>
+  `).join('');
+
   let myLeads = (state.retailLeadsList || []).filter(r => String(r.soId) === String(id));
   if (soViewScope === 'DATE') myLeads = myLeads.filter(r => r.submissionDate === dt);
   else if (soViewScope === 'DUE') myLeads = myLeads.filter(r => r.nextFollowUp && r.nextFollowUp <= dt && !['Disbursed','Rejected / Dropped'].includes(r.status));
@@ -336,6 +424,8 @@ async function syncFromCloud(manual = false){
       state.insurance = data.masterState.insurance || state.insurance;
       state.teamTarget = data.masterState.teamTarget || state.teamTarget;
       state.workingDays = data.masterState.workingDays || state.workingDays;
+      state.holidays = data.masterState.holidays || state.holidays || {};
+      state.manualAttendance = data.masterState.manualAttendance || state.manualAttendance || {};
     }
     if (data && Array.isArray(data.retailLeads)){
       const map = {};

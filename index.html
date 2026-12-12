@@ -365,7 +365,7 @@ tr.active-edit-row td:first-child {
     <div>
       <div class="brand">Manipal • Rajasthan</div>
       <div class="headline">GL Business Command Center</div>
-      <div class="sub" id="headerSubtitle">November 2026 • SO-wise Performance Intelligence • v52 Sticky Table Headers & Instant Auto-Save</div>
+      <div class="sub" id="headerSubtitle">November 2026 • SO-wise Performance Intelligence • v53 SO Individual Attendance View & Sticky Headers</div>
     </div>
     <div class="header-actions">
       <button class="coin-btn" onclick="// startCoinRain(30)" title="Play 30-Sec Gold Coin Rain">🪙 Coins</button>
@@ -1302,7 +1302,7 @@ function showKpis(){
   const curDayNum = state.asOf.slice(8);
   const subtitle = $('headerSubtitle');
   if (subtitle) {
-    subtitle.textContent = curMonthName + ' ' + getYear() + ' • SO-wise Performance Intelligence • v52 Sticky Table Headers & Instant Auto-Save';
+    subtitle.textContent = curMonthName + ' ' + getYear() + ' • SO-wise Performance Intelligence • v53 SO Individual Attendance View & Sticky Headers';
   }
 
     const drrVal = remaining() ? Math.max(0, target - s.mtdL) / remaining() : Math.max(0, target - s.mtdL);
@@ -4173,6 +4173,7 @@ async function pushMasterToCloud(silent = true){
         daily: state.daily,
         insurance: state.insurance,
         holidays: state.holidays,
+        manualAttendance: state.manualAttendance || {},
         commitments: state.commitments || {},
         retailLeadsList: state.retailLeadsList || []
       }
@@ -5049,11 +5050,11 @@ if (getCloudUrl()) { setTimeout(() => pullFromCloud(false), 600); }
 
 <script>
 if ('caches' in window) {
-  caches.keys().then(keys => keys.forEach(k => { if (k !== 'gl-command-v52') caches.delete(k); }));
+  caches.keys().then(keys => keys.forEach(k => { if (k !== 'gl-command-v53') caches.delete(k); }));
 }
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('sw.js?v=52').then(reg => {
+    navigator.serviceWorker.register('sw.js?v=53').then(reg => {
       reg.update();
     }).catch(() => {});
   });

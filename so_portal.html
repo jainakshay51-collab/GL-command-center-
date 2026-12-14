@@ -51,7 +51,7 @@ input,select{width:100%;padding:8px 10px;border:1px solid #cbd7e5;border-radius:
 </head>
 <body>
 <header>
-  <div class="brand">Manipal • Rajasthan Field Portal • v53</div>
+  <div class="brand">Manipal • Rajasthan Field Portal • v54</div>
   <h1>SO Performance & Retail Leads Portal</h1>
   <div class="sub">Live Cloud Sync • Gold Loan, Insurance, My Attendance & Retail Leads Tracker</div>
 </header>
@@ -89,7 +89,7 @@ input,select{width:100%;padding:8px 10px;border:1px solid #cbd7e5;border-radius:
     <div id="attStats" class="grid3"></div>
     <div id="attCalendar" class="att-grid"></div>
     <div style="font-size:10.5px;color:#64748b;margin-top:8px">
-      <b>P</b> = Present • <b>A</b> = Absent • <b>HD</b> = Half-Day • <b>L</b> = Leave • <b>H</b> = Holiday/Sunday Off (Auto-synced from Master Portal)
+      <b>P</b> = Present • <b>A</b> = Absent • <b>HD</b> = Half-Day • <b>L</b> = Leave • <b>H</b> = Holiday/Off • <b>2nd & 4th Sat</b> = Insurance & Retail Drive (No GL)
     </div>
   </div>
 
@@ -245,9 +245,27 @@ function getGlMetrics(p, dt){
   const target = Number(p.target||0);
   const gap = Math.max(0, target - mtdL);
   const ach = target ? (100 * mtdL / target) : 0;
-  const wd = Math.max(1, Number(state.workingDays||17));
-  const drr = gap / wd;
+  let remGlDays = 0;
+  const curDayNum = Number(dt.slice(8,10));
+  for (let i = curDayNum + 1; i <= maxD; i++){
+    const k = ym + '-' + String(i).padStart(2,'0');
+    if (!isGlOffDate(k)) remGlDays++;
+  }
+  const wd = remGlDays > 0 ? remGlDays : Math.max(1, Number(state.workingDays||17));
+  const drr = remGlDays > 0 ? (gap / remGlDays) : gap;
   return { ftdL: Number(todayE.amount||0), ftdC: Number(todayE.cases||0), mtdL, mtdC, target, gap, ach, drr };
+}
+
+function isSecondOrFourthSat(dt){
+  const parts = dt.split('-').map(Number);
+  const dObj = new Date(parts[0], parts[1]-1, parts[2]);
+  if (dObj.getDay() !== 6) return false;
+  const nth = Math.ceil(parts[2] / 7);
+  return nth === 2 || nth === 4;
+}
+
+function isGlOffDate(dt){
+  return isHolidayDate(dt) || isSecondOrFourthSat(dt);
 }
 
 function isHolidayDate(dt){

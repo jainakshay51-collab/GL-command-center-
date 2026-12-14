@@ -248,6 +248,8 @@ svg.chart{width:100%;height:auto;display:block}
 .calcell.today{outline:2px solid var(--gold);outline-offset:-2px;box-shadow:0 0 0 3px rgba(232,188,99,.25)}
 .calcell.holiday{border:1.5px dashed #e0ae4a!important;background:#fefbf3}
 .calcell.holiday span{color:#b45309;font-weight:750}
+.calcell.sat-drive{border:1.5px dashed #3b74c4!important;background:#eef6ff}
+.calcell.sat-drive span{color:#1d4ed8;font-weight:800;font-size:8px}
 
 /* ATTENDANCE */
 .att-summary-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
@@ -365,7 +367,7 @@ tr.active-edit-row td:first-child {
     <div>
       <div class="brand">Manipal • Rajasthan</div>
       <div class="headline">GL Business Command Center</div>
-      <div class="sub" id="headerSubtitle">November 2026 • SO-wise Performance Intelligence • v53 SO Individual Attendance View & Sticky Headers</div>
+      <div class="sub" id="headerSubtitle">November 2026 • SO-wise Performance Intelligence • v54 2nd/4th Sat Ins & Retail Drive Clause + GL DRR Fix</div>
     </div>
     <div class="header-actions">
       <button class="coin-btn" onclick="// startCoinRain(30)" title="Play 30-Sec Gold Coin Rain">🪙 Coins</button>
@@ -574,6 +576,17 @@ function migrate(s){
     "2026-11-29": "Sunday"
   };
   s.people = (s.people || []).map(p => ({...p, target: num(p.target), baseTarget: p.baseTarget !== undefined ? num(p.baseTarget) : Math.round(num(p.target)*0.5), baseL: num(p.baseL), baseC: num(p.baseC), status: p.status || 'Active'}));
+  const _migYM = s.asOf.slice(0,7);
+  const _migMax = new Date(Number(_migYM.slice(0,4)), Number(_migYM.slice(5,7)), 0).getDate();
+  let _migWd = 0;
+  for (let i = 1; i <= _migMax; i++){
+    const _k = _migYM + '-' + String(i).padStart(2,'0');
+    const _parts = _k.split('-').map(Number);
+    const _dtObj = new Date(_parts[0], _parts[1]-1, _parts[2]);
+    const _is24Sat = (_dtObj.getDay() === 6) && (Math.ceil(_parts[2]/7) === 2 || Math.ceil(_parts[2]/7) === 4);
+    if (!(s.holidays && s.holidays[_k]) && !_is24Sat) _migWd++;
+  }
+  s.workingDays = Math.max(1, _migWd);
   return s;
 }
 
@@ -742,9 +755,8 @@ function changeMonthYear(year, month){
   if (curDay > maxDays) curDay = maxDays;
   state.asOf = newYM + '-' + String(curDay).padStart(2, '0');
   
-  // Recalculate working days for the newly selected month
-  const holCount = Object.keys(state.holidays || {}).filter(d => d.startsWith(newYM)).length;
-  state.workingDays = maxDays - holCount;
+  // Recalculate GL working days (excludes holidays + 2nd & 4th Saturdays)
+  state.workingDays = getMonthGlWorkingDays(newYM);
 
   pushHistory('Period Change', 'Switched to ' + MONTH_NAMES[month - 1] + ' ' + year);
   persist();
@@ -752,7 +764,30 @@ function changeMonthYear(year, month){
 setTimeout(() => pullFromCloud(false), 800);
 }
 
-/* ================= HOLIDAY HELPERS ================= */
+/* ================= HOLIDAY & 2ND/4TH SATURDAY DRIVE HELPERS ================= */
+function isSecondOrFourthSaturday(date){
+  if (!validDay(date)) return false;
+  const parts = date.split('-').map(Number);
+  const dtObj = new Date(parts[0], parts[1] - 1, parts[2]);
+  if (dtObj.getDay() !== 6) return false;
+  const nthSat = Math.ceil(parts[2] / 7);
+  return nthSat === 2 || nthSat === 4;
+}
+
+function isGlHoliday(date){
+  return isHoliday(date) || isSecondOrFourthSaturday(date);
+}
+
+function getMonthGlWorkingDays(ym){
+  ym = ym || getYearMonth();
+  const maxDays = getDaysInMonth(ym);
+  let wd = 0;
+  for (let i = 1; i <= maxDays; i++){
+    if (!isGlHoliday(dayKey(i, ym))) wd++;
+  }
+  return Math.max(1, wd);
+}
+
 function isHoliday(date){
   return Boolean(state.holidays && state.holidays[date]);
 }
@@ -770,8 +805,7 @@ function toggleHoliday(date, reason){
     toast('Holiday added: ' + state.holidays[date]);
   }
   const ym = getYearMonth();
-  const holCount = Object.keys(state.holidays).filter(d => d.startsWith(ym)).length;
-  state.workingDays = getDaysInMonth(ym) - holCount;
+  state.workingDays = getMonthGlWorkingDays(ym);
   persist(); render();
 }
 function fillSundays(){
@@ -789,8 +823,7 @@ function fillSundays(){
       }
     }
   }
-  const holCount = Object.keys(state.holidays).filter(d => d.startsWith(ym)).length;
-  state.workingDays = maxDays - holCount;
+  state.workingDays = getMonthGlWorkingDays(ym);
   pushHistory('Holidays updated', 'All Sundays marked off for ' + ym);
   persist(); render();
   toast(count ? count + ' Sundays marked off' : 'Sundays already marked');
@@ -988,7 +1021,7 @@ function elapsed(){
   let d = 0;
   for (let i = 1; i <= curDay; i++){
     const dt = dayKey(i);
-    if (!isHoliday(dt)) d++;
+    if (!isGlHoliday(dt)) d++;
   }
   return d;
 }
@@ -998,7 +1031,7 @@ function remaining(){
   let r = 0;
   for (let i = curDay + 1; i <= totalDays; i++){
     const dt = dayKey(i);
-    if (!isHoliday(dt)) r++;
+    if (!isGlHoliday(dt)) r++;
   }
   return r;
 }
@@ -1012,7 +1045,7 @@ function projected(){
     const parts = ym.split('-').map(Number);
     for (let i = Number(state.asOf.slice(-2)); i >= 1 && last.length < 3; i--){
       const date = dayKey(i);
-      if (new Date(parts[0], parts[1] - 1, i).getDay() === 0 || isHoliday(date)) continue;
+      if (new Date(parts[0], parts[1] - 1, i).getDay() === 0 || isGlHoliday(date)) continue;
       last.push(dateTotals(date).amount);
     }
     const avg = last.length ? last.reduce((a,b)=>a+b,0)/last.length : 0;
@@ -1069,9 +1102,7 @@ function setDate(date){
   state.asOf = date;
   const newYM = getYearMonth();
   if (newYM !== oldYM){
-    const maxDays = getDaysInMonth(newYM);
-    const holCount = Object.keys(state.holidays || {}).filter(d => d.startsWith(newYM)).length;
-    state.workingDays = Math.max(1, maxDays - holCount);
+    state.workingDays = getMonthGlWorkingDays(newYM);
   }
   pushHistory('Report date change', 'Report date = ' + date);
   persist(); render();
@@ -1302,7 +1333,7 @@ function showKpis(){
   const curDayNum = state.asOf.slice(8);
   const subtitle = $('headerSubtitle');
   if (subtitle) {
-    subtitle.textContent = curMonthName + ' ' + getYear() + ' • SO-wise Performance Intelligence • v53 SO Individual Attendance View & Sticky Headers';
+    subtitle.textContent = curMonthName + ' ' + getYear() + ' • SO-wise Performance Intelligence • v54 2nd/4th Sat Ins & Retail Drive Clause + GL DRR Fix';
   }
 
     const drrVal = remaining() ? Math.max(0, target - s.mtdL) / remaining() : Math.max(0, target - s.mtdL);
@@ -2155,17 +2186,23 @@ function viewCalendar(){
     const future = date > state.asOf;
     const today = date === state.asOf;
     const hol = isHoliday(date);
-    const holTitle = hol ? ' • Holiday: ' + state.holidays[date] : '';
-    const bg = future ? '' : (hol && !v ? 'background:#fefbf3;' : 'background:rgba(59,116,196,' + alpha + ');');
+    const satDrive = !hol && isSecondOrFourthSaturday(date);
+    const nthSat = Math.ceil(d / 7);
+    const holTitle = hol ? ' • Holiday: ' + state.holidays[date] : (satDrive ? ' • ' + (nthSat===2?'2nd':'4th') + ' Sat: Insurance & Retail Drive Only (No Gold Loan)' : '');
+    const bg = future ? '' : (hol && !v ? 'background:#fefbf3;' : (satDrive && !v ? 'background:#eef6ff;' : 'background:rgba(59,116,196,' + alpha + ');'));
+    const extraCls = hol ? ' holiday' : (satDrive ? ' sat-drive' : '');
+    const subTag = hol && !v ? 'OFF' : (satDrive && !v ? 'INS/RL' : (v ? fmt(v,0) : '–'));
     
-    cells += '<div class="calcell ' + (future ? 'future' : '') + ' ' + (today ? 'today' : '') + (hol ? ' holiday' : '') + '"' +
-      ' style="' + bg + '" onclick="setDate(\'' + date + '\')" title="' + date + holTitle + ' — ₹' + fmt(v) + ' L">' +
-      '<b>' + d + '</b><span>' + (hol && !v ? 'OFF' : (v ? fmt(v,0) : '–')) + '</span></div>';
+    cells += '<div class="calcell ' + (future ? 'future' : '') + ' ' + (today ? 'today' : '') + extraCls + '"' +
+      ' style="' + bg + '" onclick="setDate(\'' + date + '\')" title="' + date + holTitle + ' — GL ₹' + fmt(v) + ' L">' +
+      '<b>' + d + '</b><span>' + subTag + '</span></div>';
   }
 
   const s = sums();
   const bestDay = vals.indexOf(Math.max(...vals)) + 1;
   const hList = Object.entries(state.holidays || {}).filter(([d]) => d.startsWith(ym)).sort();
+  const satDriveList = Array.from({length:totalDays}, (_,i) => dayKey(i+1, ym)).filter(d => !isHoliday(d) && isSecondOrFourthSaturday(d));
+  const glWorkingDays = getMonthGlWorkingDays(ym);
 
   return '<div class="panel">' +
     '<div class="flex between" style="align-items:center;margin-bottom:12px">' +
@@ -2174,11 +2211,13 @@ function viewCalendar(){
       '<button class="btn light" onclick="shiftMonth(1)">Next Month ▶</button>' +
     '</div>' +
     '<div class="note" style="margin-bottom:12px">Tap any date to jump report date. ' +
-      'Dashed border = Holiday / Off-day. ' + (bestDay > 0 && vals[bestDay-1] > 0 ? 'Best day: <b>' + bestDay + ' ' + MONTH_NAMES[getMonth()-1].slice(0,3) + '</b> (₹' + fmt(vals[bestDay-1]) + ' L).' : '') + '</div>' +
+      'Gold dashed = <b>Holiday / Off-day</b> • Blue dashed (<b>INS/RL</b>) = <b>2nd & 4th Saturday (Insurance & Retail Drive Only — No Gold Loan; excluded from GL DRR)</b>. ' +
+      (bestDay > 0 && vals[bestDay-1] > 0 ? 'Best day: <b>' + bestDay + ' ' + MONTH_NAMES[getMonth()-1].slice(0,3) + '</b> (₹' + fmt(vals[bestDay-1]) + ' L).' : '') + '</div>' +
     '<div class="cal">' + cells + '</div>' +
     '<div class="actions">' +
       '<span class="pill">MTD ₹' + fmt(s.mtdL) + ' L • ' + s.mtdC + ' cases</span>' +
-      '<span class="pill">Working Days: ' + (totalDays - hList.length) + '</span>' +
+      '<span class="pill good">GL Working Days (for DRR): ' + glWorkingDays + '</span>' +
+      '<span class="pill info">2nd & 4th Sat (Ins & Retail Drive): ' + satDriveList.length + '</span>' +
       '<span class="pill warn">Holidays in Month: ' + hList.length + '</span>' +
     '</div>' +
   '</div>' +
@@ -2211,9 +2250,16 @@ function viewCalendar(){
       const d = dateTotals(date);
       const future = date > state.asOf;
       const hol = isHoliday(date);
+      const satDrive = !hol && isSecondOrFourthSaturday(date);
+      const nthSat = Math.ceil((i+1) / 7);
+      const statusBadge = hol
+        ? '<span class="pill warn">' + esc(state.holidays[date]) + '</span>'
+        : (satDrive
+            ? '<span class="pill info">🛡️ ' + (nthSat===2?'2nd':'4th') + ' Sat: Ins & Retail Drive (No GL)</span>'
+            : '<span class="pill good">GL + All Working</span>');
       return '<tr style="' + (future ? 'opacity:.4' : '') + '">' +
         '<td><b>' + date + '</b></td>' +
-        '<td>' + (hol ? '<span class="pill warn">' + esc(state.holidays[date]) + '</span>' : '<span class="pill good">Working</span>') + '</td>' +
+        '<td>' + statusBadge + '</td>' +
         '<td>' + (future ? '—' : d.cases) + '</td>' +
         '<td>' + (future ? '—' : fmt(d.amount)) + '</td>' +
         '<td>' + (future ? '—' : fmt(d.commitAmount)) + '</td>' +
@@ -5050,11 +5096,11 @@ if (getCloudUrl()) { setTimeout(() => pullFromCloud(false), 600); }
 
 <script>
 if ('caches' in window) {
-  caches.keys().then(keys => keys.forEach(k => { if (k !== 'gl-command-v53') caches.delete(k); }));
+  caches.keys().then(keys => keys.forEach(k => { if (k !== 'gl-command-v54') caches.delete(k); }));
 }
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('sw.js?v=53').then(reg => {
+    navigator.serviceWorker.register('sw.js?v=54').then(reg => {
       reg.update();
     }).catch(() => {});
   });

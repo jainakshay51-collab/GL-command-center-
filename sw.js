@@ -1,4 +1,4 @@
-const CACHE = 'gl-command-v54';
+const CACHE = 'gl-command-v55';
 self.addEventListener('install', e => {
   self.skipWaiting();
 });

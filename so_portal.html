@@ -47,13 +47,23 @@ input,select{width:100%;padding:8px 10px;border:1px solid #cbd7e5;border-radius:
 .att-day.FUT{opacity:.38;background:#f8fafc;color:#64748b}
 .att-day.SEL{outline:2px solid #e8bc63;outline-offset:-2px}
 @media(max-width:600px){.grid2,.grid3{grid-template-columns:1fr}}
+
+.mode-pill-btn{background:rgba(255,255,255,.16);border:1px solid rgba(232,188,99,.6);color:#ffdf98;padding:5px 10px;border-radius:999px;font-size:11px;font-weight:800;cursor:pointer}
+html[data-so-uimode="desktop"] .wrap{max-width:1280px}
+html[data-so-uimode="desktop"] .grid2{grid-template-columns:repeat(4,1fr)}
+html[data-so-uimode="desktop"] .grid3{grid-template-columns:repeat(3,1fr)}
+html[data-so-uimode="mobile"] input, html[data-so-uimode="mobile"] select{font-size:16px!important;padding:10px}
+
 </style>
 </head>
 <body>
 <header>
-  <div class="brand">Manipal • Rajasthan Field Portal • v54</div>
+  <div class="brand">Manipal • Rajasthan Field Portal • v56</div>
   <h1>SO Performance & Retail Leads Portal</h1>
-  <div class="sub">Live Cloud Sync • Gold Loan, Insurance, My Attendance & Retail Leads Tracker</div>
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px">
+    <div class="sub">Live Cloud Sync • Gold Loan, Insurance, My Attendance & Retail Leads Tracker</div>
+    <button class="mode-pill-btn" id="soUiModeBtn" onclick="toggleSoUiMode()">🖥️ Desktop Mode</button>
+  </div>
 </header>
 <main class="wrap">
   <div class="panel">
@@ -563,6 +573,21 @@ function shareRetailLeadsWhatsApp(){
     rLeads.map((r,i) => `${i+1}. *${r.custName}* (${r.mobileNo})\n   🏷️ Product: ${r.productType} (${r.targetBank || 'Bank'}) • ₹${fmtNum(r.expectedAmt||0)}L\n   📅 Sub: ${r.submissionDate} | Login: ${r.loginDate||'Pending'} | Follow-up: ${r.nextFollowUp||'—'}\n   📌 Status: *${r.status}*${r.remark ? '\n   📝 Remark: ' + r.remark : ''}`).join('\n\n');
   window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
 }
+
+
+function applySoUiMode(){
+  const m = localStorage.getItem('so_portal_uimode_v56') || (window.innerWidth <= 768 ? 'mobile' : 'desktop');
+  document.documentElement.setAttribute('data-so-uimode', m);
+  const b = document.getElementById('soUiModeBtn');
+  if (b) b.textContent = (m === 'mobile') ? '🖥️ Desktop Mode' : '📱 Mobile Mode';
+}
+function toggleSoUiMode(){
+  const cur = document.documentElement.getAttribute('data-so-uimode') || 'mobile';
+  const nxt = (cur === 'mobile') ? 'desktop' : 'mobile';
+  localStorage.setItem('so_portal_uimode_v56', nxt);
+  applySoUiMode();
+}
+applySoUiMode();
 
 renderSo();
 syncFromCloud(false);

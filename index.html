@@ -356,6 +356,88 @@ tr.active-edit-row td:first-child {
   background: #faeed2;
 }
 
+
+/* ================= MOBILE MODE & DESKTOP MODE SWITCHER (v56) ================= */
+.mode-btn{
+  background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.45);
+  color:#fff;padding:5px 10px;border-radius:999px;font-size:10.5px;font-weight:800;
+  display:inline-flex;align-items:center;gap:5px;cursor:pointer;transition:all .15s ease;
+}
+.mode-btn:hover{background:rgba(255,255,255,.28);transform:scale(1.03)}
+html[data-uimode="mobile"] .mode-btn{background:#0f9d63;border-color:#86efac;color:#fff}
+
+/* Mobile Mode App Styling */
+html[data-uimode="mobile"] body{padding-bottom:88px}
+html[data-uimode="mobile"] header{padding:10px 12px 9px}
+html[data-uimode="mobile"] .headline{font-size:16px}
+html[data-uimode="mobile"] .sub{display:none}
+html[data-uimode="mobile"] .wrap{padding:10px 10px 96px;max-width:640px}
+html[data-uimode="mobile"] .kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+html[data-uimode="mobile"] .kpi{padding:9px 9px 8px;border-radius:12px}
+html[data-uimode="mobile"] .kpi strong{font-size:15.5px}
+html[data-uimode="mobile"] .kpi-icon{width:26px;height:26px;font-size:13px}
+html[data-uimode="mobile"] .tabs{display:none}
+html[data-uimode="mobile"] .panel{padding:12px;border-radius:14px}
+html[data-uimode="mobile"] .formgrid{grid-template-columns:1fr!important;gap:8px}
+html[data-uimode="mobile"] input, html[data-uimode="mobile"] select, html[data-uimode="mobile"] textarea{
+  font-size:16px!important;padding:10px 11px;border-radius:10px;
+}
+html[data-uimode="mobile"] .btn{padding:10px 13px;font-size:12.5px}
+html[data-uimode="mobile"] .actions{gap:6px}
+html[data-uimode="mobile"] .actions .btn{flex:1 1 auto;text-align:center}
+
+/* Mobile SO Cards */
+.mob-so-list{display:grid;grid-template-columns:1fr;gap:10px}
+.mob-so-card{
+  background:#fff;border:1.5px solid #dbe4f0;border-radius:14px;padding:12px;
+  box-shadow:0 3px 12px rgba(15,30,54,.06);
+}
+[data-theme="gold"] .mob-so-card{border-color:#e6d3a8}
+.mob-so-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:8px;padding-bottom:7px;border-bottom:1px solid #eef2f8}
+.mob-so-title{font-size:14.5px;font-weight:850;color:var(--ink)}
+.mob-so-sub{font-size:11px;color:var(--muted)}
+.mob-so-metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:#f8fbff;border:1px solid #e6edf6;border-radius:10px;padding:7px;margin-bottom:9px;text-align:center}
+.mob-so-metrics div span{display:block;font-size:9.5px;color:var(--muted);font-weight:750;text-transform:uppercase}
+.mob-so-metrics div b{font-size:12.5px;font-weight:850;color:var(--ink)}
+.mob-inp-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mob-inp-box{background:#fbfcfe;border:1px solid #e2e8f0;border-radius:9px;padding:6px 8px}
+.mob-inp-box label{display:block;font-size:10px;font-weight:800;color:#475569;margin-bottom:3px}
+.mob-inp-box input{width:100%;font-size:16px!important;font-weight:800;padding:6px 8px;border:1px solid #cbd7e5;border-radius:7px;text-align:right;background:#fff}
+
+/* Bottom Sticky Mobile Nav & Drawer */
+#mobileBottomNav{display:none}
+html[data-uimode="mobile"] #mobileBottomNav{
+  display:grid;grid-template-columns:repeat(5,1fr);gap:2px;
+  position:fixed;bottom:0;left:0;right:0;z-index:9990;
+  background:#0d1a2f;border-top:1.5px solid rgba(232,188,99,.45);
+  padding:6px 4px calc(6px + env(safe-area-inset-bottom));
+  box-shadow:0 -6px 24px rgba(10,22,40,.32);
+}
+#mobileBottomNav button{
+  background:transparent;border:0;color:#cbd5e1;padding:4px 2px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  font-size:10px;font-weight:750;border-radius:8px;
+}
+#mobileBottomNav button span.ico{font-size:17px;line-height:1.1}
+#mobileBottomNav button.active{color:#ffdf98;background:rgba(232,188,99,.16)}
+
+#mobileMenuDrawer{
+  position:fixed;inset:0;background:rgba(10,20,38,.72);z-index:9995;
+  display:none;align-items:flex-end;justify-content:center;
+}
+#mobileMenuDrawer.open{display:flex}
+.mob-drawer-sheet{
+  background:#fff;width:100%;max-width:640px;max-height:82vh;overflow:auto;
+  border-radius:20px 20px 0 0;padding:16px 14px 28px;
+  box-shadow:0 -10px 36px rgba(0,0,0,.35);
+}
+.mob-drawer-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px}
+.mob-drawer-grid button{
+  background:#f8fbff;border:1px solid #dbe4f0;color:#16243a;
+  padding:11px 10px;border-radius:11px;text-align:left;font-size:12px;font-weight:800;
+}
+.mob-drawer-grid button.active{background:#12253f;color:#ffdf98;border-color:#12253f}
+
 </style>
 </head>
 <body>
@@ -367,10 +449,10 @@ tr.active-edit-row td:first-child {
     <div>
       <div class="brand">Manipal • Rajasthan</div>
       <div class="headline">GL Business Command Center</div>
-      <div class="sub" id="headerSubtitle">November 2026 • SO-wise Performance Intelligence • v55 SO Tracker Smooth Input & Auto-MTD Sync Fix</div>
+      <div class="sub" id="headerSubtitle">November 2026 • SO-wise Performance Intelligence • v56 Desktop & Mobile Mode Switcher + Mobile Card UI</div>
     </div>
     <div class="header-actions">
-      <button class="coin-btn" onclick="// startCoinRain(30)" title="Play 30-Sec Gold Coin Rain">🪙 Coins</button>
+      <button class="mode-btn" id="uiModeToggleBtn" onclick="toggleUiMode()" title="Switch between Desktop Mode & Mobile Mode">📱 Mobile Mode</button>
       <button class="theme-btn" id="themeToggleBtn" onclick="toggleTheme()">👑 Gold Theme</button>
       <div class="tag"><span class="dot"></span> LIVE</div>
     </div>
@@ -387,6 +469,31 @@ tr.active-edit-row td:first-child {
     Attendance is auto-calculated from GL + Insurance entries with Holiday protection.
   </div>
 </main>
+
+<nav id="mobileBottomNav" aria-label="Mobile Quick Navigation">
+  <button id="mnav-overview" onclick="setTab('overview')"><span class="ico">📊</span><span>Overview</span></button>
+  <button id="mnav-tracker" onclick="setTab('tracker')"><span class="ico">⚡</span><span>SO Tracker</span></button>
+  <button id="mnav-commitment" onclick="setTab('commitment')"><span class="ico">🌅</span><span>Commit</span></button>
+  <button id="mnav-retailleads" onclick="setTab('retailleads')"><span class="ico">📋</span><span>Leads</span></button>
+  <button id="mnav-more" onclick="toggleMobileDrawer(true)"><span class="ico">☰</span><span>All Tabs</span></button>
+</nav>
+
+<div id="mobileMenuDrawer" onclick="if(event.target===this)toggleMobileDrawer(false)">
+  <div class="mob-drawer-sheet">
+    <div class="flex between">
+      <div>
+        <div style="font-size:15px;font-weight:900;color:#0d1a2f">📱 All Command Center Modules</div>
+        <div class="muted">Tap any section or switch back to Desktop Mode anytime</div>
+      </div>
+      <div class="flex">
+        <button class="btn light" onclick="toggleUiMode();toggleMobileDrawer(false)">🖥️ Desktop</button>
+        <button class="btn danger" onclick="toggleMobileDrawer(false)">✕</button>
+      </div>
+    </div>
+    <div class="mob-drawer-grid" id="mobDrawerGrid"></div>
+  </div>
+</div>
+
 
 <input id="fileImport" type="file" accept="application/json,.json" class="hide">
 <div id="toast"></div>
@@ -518,6 +625,7 @@ function freshState(){
     version: 6,
     asOf: todayStr,
     theme: "navy",
+    uiMode: (typeof window !== "undefined" && window.innerWidth <= 768) ? "mobile" : "desktop",
     teamTarget: 2300,
     workingDays: 17,
     manualProjection: 100,
@@ -553,6 +661,7 @@ function migrate(s){
   const _todayLocal = _now.getFullYear() + '-' + String(_now.getMonth() + 1).padStart(2, '0') + '-' + String(_now.getDate()).padStart(2, '0');
   s.asOf = _todayLocal;
   s.theme = s.theme || 'navy';
+  s.uiMode = s.uiMode || ((typeof window !== 'undefined' && window.innerWidth <= 768) ? 'mobile' : 'desktop');
   s.workingDays = num(s.workingDays) || 17;
   s.teamTarget  = num(s.teamTarget)  || 2300;
   s.loans = s.loans || [];
@@ -614,6 +723,50 @@ function persist(){
 function pushHistory(action, detail){
   state.history.push({time: new Date().toLocaleString('en-IN'), action: action, detail: String(detail)});
   if (state.history.length > 400) state.history = state.history.slice(-400);
+}
+
+
+/* ================= DESKTOP / MOBILE MODE CONTROLLER (v56) ================= */
+function isMobileMode(){
+  return (state && state.uiMode === 'mobile');
+}
+function applyUiMode(){
+  const mobile = isMobileMode();
+  if (mobile){
+    document.documentElement.setAttribute('data-uimode', 'mobile');
+  } else {
+    document.documentElement.removeAttribute('data-uimode');
+  }
+  const btn = $('uiModeToggleBtn');
+  if (btn){
+    btn.innerHTML = mobile ? '🖥️ Desktop Mode' : '📱 Mobile Mode';
+  }
+  ['overview','tracker','commitment','retailleads'].forEach(k => {
+    const b = $('mnav-' + k);
+    if (b) b.classList.toggle('active', tab === k);
+  });
+}
+function toggleUiMode(){
+  state.uiMode = isMobileMode() ? 'desktop' : 'mobile';
+  applyUiMode();
+  persist();
+  render();
+  toast(isMobileMode() ? '📱 Mobile App Mode activated (Card Inputs & Bottom Nav)' : '🖥️ Desktop Full-Table Mode activated');
+}
+function toggleMobileDrawer(open){
+  const dr = $('mobileMenuDrawer');
+  if (!dr) return;
+  if (open){
+    const grid = $('mobDrawerGrid');
+    if (grid){
+      grid.innerHTML = TABS.map(t =>
+        '<button class="' + (tab === t[0] ? 'active' : '') + '" onclick="setTab(\'' + t[0] + '\');toggleMobileDrawer(false)">' + t[1] + '</button>'
+      ).join('');
+    }
+    dr.classList.add('open');
+  } else {
+    dr.classList.remove('open');
+  }
 }
 
 /* ================= THEME CONTROLLER ================= */
@@ -1345,7 +1498,7 @@ function showKpis(){
   const curDayNum = state.asOf.slice(8);
   const subtitle = $('headerSubtitle');
   if (subtitle) {
-    subtitle.textContent = curMonthName + ' ' + getYear() + ' • SO-wise Performance Intelligence • v55 SO Tracker Smooth Input & Auto-MTD Sync Fix';
+    subtitle.textContent = curMonthName + ' ' + getYear() + ' • SO-wise Performance Intelligence • v56 Desktop & Mobile Mode Switcher + Mobile Card UI';
   }
 
     const drrVal = remaining() ? Math.max(0, target - s.mtdL) / remaining() : Math.max(0, target - s.mtdL);
@@ -1906,6 +2059,38 @@ function viewTracker(){
       '<div class="note" style="margin-bottom:12px"><b>Reconciliation Summary (' + MONTH_NAMES[getMonth()-1] + '):</b> Reporting MTD = <b>₹' + fmt(s.mtdL) + ' L</b> | System Punched MIS = <b>₹' + fmt(sysSum.amount) + ' L</b> (' + sysSum.cases + ' cases) | Variance = <b style="color:' + (Math.abs(varAmt)<0.01 ? 'var(--green)' : 'var(--red)') + '">₹' + fmt(varAmt) + ' L</b></div>' +
       '<div class="note" style="margin-bottom:12px;background:#eef6ff;border-color:#b9d2f5;color:#1e40af">ℹ️ *Fully Editable:* Every cell in this table auto-saves instantly on change. Use the Save button above to force backup.</div>' +
       sortSel +
+      (isMobileMode() ? (
+        '<div class="mob-so-list">' +
+        list.map(p => {
+          const sysP = systemPunchedSummary(p.id, ym);
+          const insP = insList.find(x => x.id === p.id) || { insFtdPolicies:0, insFtdPremium:0, insMtdPolicies:0, insMtdPremium:0 };
+          const todayE = entry(p.id, state.asOf);
+          const rawMtdL = Number((num(p.mtdL)).toFixed(2));
+          return '<div class="mob-so-card">' +
+            '<div class="mob-so-head">' +
+              '<div><div class="mob-so-title">' + esc(p.name) + '</div>' +
+              '<div class="mob-so-sub">' + esc(p.cluster) + ' • ' + (p.salJustified ? '<span style="color:var(--green);font-weight:800">✅ Salary OK</span>' : '<span style="color:var(--red);font-weight:750">⚠️ ' + fmt(p.salPct,0) + '% Base</span>') + '</div></div>' +
+              '<span class="pill ' + (p.pct>=100?'good':(p.pct>=50?'info':'warn')) + '">' + fmt(p.pct,1) + '% Ach</span>' +
+            '</div>' +
+            '<div class="mob-so-metrics">' +
+              '<div><span>Target / Gap</span><b>₹' + fmt(p.target,0) + 'L / ₹' + fmt(p.gap,1) + 'L</b></div>' +
+              '<div><span>Req DRR</span><b style="color:#b45309">₹' + fmt(p.reqDRR) + ' L/d</b></div>' +
+              '<div onclick="openSoLoanCasesModal(\'' + p.id + '\')" style="cursor:pointer"><span>System MIS 🔍</span><b style="color:var(--blue)">₹' + fmt(sysP.amount) + 'L (' + sysP.cases + ')</b></div>' +
+            '</div>' +
+            '<div class="mob-inp-grid">' +
+              '<div class="mob-inp-box"><label>FTD Cases</label><input type="number" inputmode="numeric" min="0" step="1" data-cell-key="trk-' + p.id + '-ftdc" value="' + num(p.ftdC) + '" onfocus="this.select()" onchange="editDaily(\'' + p.id + '\',\'cases\',this.value)"></div>' +
+              '<div class="mob-inp-box"><label>FTD Amount (₹L)</label><input type="number" inputmode="decimal" min="0" step="0.01" data-cell-key="trk-' + p.id + '-ftdl" value="' + num(p.ftdL) + '" onfocus="this.select()" onchange="editDaily(\'' + p.id + '\',\'amount\',this.value)"></div>' +
+              '<div class="mob-inp-box"><label>MTD Cases</label><input type="number" inputmode="numeric" min="0" step="1" data-cell-key="trk-' + p.id + '-mtdc" value="' + num(p.mtdC) + '" onfocus="this.select()" onchange="editMTD(\'' + p.id + '\',\'cases\',this.value)"></div>' +
+              '<div class="mob-inp-box"><label>Reporting MTD (₹L)</label><input type="number" inputmode="decimal" min="0" step="0.01" data-cell-key="trk-' + p.id + '-mtdl" value="' + rawMtdL + '" onfocus="this.select()" onchange="editMTD(\'' + p.id + '\',\'amount\',this.value)"></div>' +
+              '<div class="mob-inp-box"><label>BT Logins</label><input type="number" inputmode="numeric" min="0" step="1" data-cell-key="trk-' + p.id + '-bt" value="' + num(todayE.btLogins) + '" onfocus="this.select()" onchange="editDaily(\'' + p.id + '\',\'btLogins\',this.value)"></div>' +
+              '<div class="mob-inp-box"><label>Retail Leads</label><input type="number" inputmode="numeric" min="0" step="1" data-cell-key="trk-' + p.id + '-rl" value="' + num(todayE.retailLeads) + '" onfocus="this.select()" onchange="editDaily(\'' + p.id + '\',\'retailLeads\',this.value)"></div>' +
+              '<div class="mob-inp-box"><label>Ins FTD Pol / ₹</label><div style="display:flex;gap:4px"><input type="number" inputmode="numeric" min="0" step="1" placeholder="Pol" data-cell-key="trk-' + p.id + '-ifp" value="' + num(insP.insFtdPolicies) + '" onfocus="this.select()" onchange="editInsuranceDaily(\'' + p.id + '\',\'policies\',this.value)" style="width:42%"><input type="number" inputmode="numeric" min="0" step="1" placeholder="₹" data-cell-key="trk-' + p.id + '-ifa" value="' + num(insP.insFtdPremium) + '" onfocus="this.select()" onchange="editInsuranceDaily(\'' + p.id + '\',\'premium\',this.value)" style="width:58%"></div></div>' +
+              '<div class="mob-inp-box"><label>Ins MTD Pol / ₹</label><div style="display:flex;gap:4px"><input type="number" inputmode="numeric" min="0" step="1" placeholder="Pol" data-cell-key="trk-' + p.id + '-imp" value="' + num(insP.insMtdPolicies) + '" onfocus="this.select()" onchange="editInsuranceMTD(\'' + p.id + '\',\'policies\',this.value)" style="width:42%"><input type="number" inputmode="numeric" min="0" step="1" placeholder="₹" data-cell-key="trk-' + p.id + '-ima" value="' + num(insP.insMtdPremium) + '" onfocus="this.select()" onchange="editInsuranceMTD(\'' + p.id + '\',\'premium\',this.value)" style="width:58%"></div></div>' +
+            '</div>' +
+          '</div>';
+        }).join('') +
+        '</div>'
+      ) : (
       '<div class="scroll"><table><thead><tr>' +
         '<th>SO / Cluster</th><th>Base Target ₹L (Salary)</th><th>Target ₹L</th><th>FTD Cases</th><th>FTD ₹L</th>' +
         '<th>BT Logins</th><th>Retail Leads</th>' +
@@ -1941,7 +2126,7 @@ function viewTracker(){
           '<td>' + sparkline(p.id) + '</td>' +
         '</tr>';
       }).join('') +
-      '</tbody></table></div>' +
+      '</tbody></table></div>')) +
       '<div class="actions">' +
         '<span class="pill">Filtered total reporting: ₹' + fmt(s.mtdL) + ' L • ' + s.mtdC + ' cases</span>' +
         '<button class="btn gold" onclick="persist();render();toast(\'💾 All Tracker changes saved successfully!\')">💾 Save Tracker Changes</button>' +
@@ -2962,6 +3147,7 @@ const VIEWS = {
 };
 
 function render(){
+  applyUiMode();
   const prevScrolls = Array.from(document.querySelectorAll('.scroll')).map(el => ({ top: el.scrollTop, left: el.scrollLeft }));
   const act = document.activeElement;
   const focusKey = act && act.getAttribute ? act.getAttribute('data-cell-key') : null;
@@ -4746,6 +4932,27 @@ function viewDailyCommitment(){
     '</div>' +
   '</div>' +
   '<div class="panel"><h2>✍️ Update SO-Wise Today\'s Commitment (' + state.asOf + ')</h2>' +
+    (isMobileMode() ? (
+      '<div class="mob-so-list">' +
+      list.map((p, idx) =>
+        '<div class="mob-so-card">' +
+          '<div class="mob-so-head">' +
+            '<div><div class="mob-so-title">' + (idx+1) + '. ' + esc(p.name) + '</div><div class="mob-so-sub">' + esc(p.cluster) + ' • MTD ₹' + fmt(p.mtdL) + 'L (' + fmt(p.pct,1) + '%)</div></div>' +
+            '<span class="pill gold">GL ₹' + fmt(p.c.amount) + 'L</span>' +
+          '</div>' +
+          '<div class="mob-inp-grid">' +
+            '<div class="mob-inp-box"><label>GL Disb (₹L)</label><input type="number" inputmode="decimal" min="0" step="0.01" value="' + p.c.amount + '" onfocus="this.select()" onchange="editCommit(\'' + p.id + '\',\'amount',this.value)"></div>' +
+            '<div class="mob-inp-box"><label>GL Cases</label><input type="number" inputmode="numeric" min="0" step="1" value="' + p.c.cases + '" onfocus="this.select()" onchange="editCommit(\'' + p.id + '\',\'cases',this.value)"></div>' +
+            '<div class="mob-inp-box"><label>Insurance (₹)</label><input type="number" inputmode="numeric" min="0" step="100" value="' + p.c.insPrem + '" onfocus="this.select()" onchange="editCommit(\'' + p.id + '\',\'insPrem',this.value)"></div>' +
+            '<div class="mob-inp-box"><label>Ins Policies</label><input type="number" inputmode="numeric" min="0" step="1" value="' + p.c.insPol + '" onfocus="this.select()" onchange="editCommit(\'' + p.id + '\',\'insPol',this.value)"></div>' +
+            '<div class="mob-inp-box"><label>Retail Leads</label><input type="number" inputmode="numeric" min="0" step="1" value="' + p.c.leads + '" onfocus="this.select()" onchange="editCommit(\'' + p.id + '\',\'leads',this.value)"></div>' +
+            '<div class="mob-inp-box"><label>Retail Disb (₹L)</label><input type="number" inputmode="decimal" min="0" step="0.01" value="' + p.c.retailDisb + '" onfocus="this.select()" onchange="editCommit(\'' + p.id + '\',\'retailDisb',this.value)"></div>' +
+            '<div class="mob-inp-box" style="grid-column:span 2"><label>Planned Field Visits</label><input type="number" inputmode="numeric" min="0" step="1" value="' + p.c.visits + '" onfocus="this.select()" onchange="editCommit(\'' + p.id + '\',\'visits',this.value)"></div>' +
+          '</div>' +
+        '</div>'
+      ).join('') +
+      '</div>'
+    ) : (
     '<div class="scroll"><table><thead><tr>' +
       '<th>#</th><th>SO Name & Cluster</th><th>GL Disb ₹L</th><th>GL Cases</th><th>Insurance ₹</th><th>Ins Policies</th><th>Retail Leads</th><th>Retail Disb ₹L</th><th>Visits</th><th>MTD GL Ach</th>' +
     '</tr></thead><tbody>' +
@@ -4769,7 +4976,7 @@ function viewDailyCommitment(){
       '<td>₹' + fmt(tot.insPrem,0) + '</td><td>' + tot.insPol + '</td>' +
       '<td>' + tot.leads + '</td><td>₹' + fmt(tot.retailDisb) + ' L</td><td>' + tot.visits + '</td><td>—</td>' +
     '</tr>' +
-    '</tbody></table></div>' +
+    '</tbody></table></div>')) +
   '</div>';
 }
 
@@ -5108,6 +5315,7 @@ async function shareAchievementRankingJpegNative(){
 
 /* ================= BOOT ================= */
 applyTheme();
+applyUiMode();
 _origPersist();
 render();
 if (getCloudUrl()) { setTimeout(() => pullFromCloud(false), 600); }
@@ -5118,11 +5326,11 @@ if (getCloudUrl()) { setTimeout(() => pullFromCloud(false), 600); }
 
 <script>
 if ('caches' in window) {
-  caches.keys().then(keys => keys.forEach(k => { if (k !== 'gl-command-v55') caches.delete(k); }));
+  caches.keys().then(keys => keys.forEach(k => { if (k !== 'gl-command-v56') caches.delete(k); }));
 }
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('sw.js?v=55').then(reg => {
+    navigator.serviceWorker.register('sw.js?v=56').then(reg => {
       reg.update();
     }).catch(() => {});
   });

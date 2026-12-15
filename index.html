@@ -449,7 +449,7 @@ html[data-uimode="mobile"] #mobileBottomNav{
     <div>
       <div class="brand">Manipal • Rajasthan</div>
       <div class="headline">GL Business Command Center</div>
-      <div class="sub" id="headerSubtitle">November 2026 • SO-wise Performance Intelligence • v66 Clean Event Handler Build + SO-wise Ask DRR HD JPEG</div>
+      <div class="sub" id="headerSubtitle">November 2026 • SO-wise Performance Intelligence • v67 Complete Syntax Fix + SO-wise Ask DRR HD JPEG</div>
     </div>
     <div class="header-actions">
       <button class="mode-btn" id="uiModeToggleBtn" onclick="toggleUiMode()" title="Switch between Desktop Mode & Mobile Mode">📱 Mobile Mode</button>
@@ -1526,7 +1526,7 @@ function showKpis(){
   const curDayNum = state.asOf.slice(8);
   const subtitle = $('headerSubtitle');
   if (subtitle) {
-    subtitle.textContent = curMonthName + ' ' + getYear() + ' • SO-wise Performance Intelligence • v66 Clean Event Handler Build + SO-wise Ask DRR HD JPEG';
+    subtitle.textContent = curMonthName + ' ' + getYear() + ' • SO-wise Performance Intelligence • v67 Complete Syntax Fix + SO-wise Ask DRR HD JPEG';
   }
 
     const drrVal = remaining() ? Math.max(0, target - s.mtdL) / remaining() : Math.max(0, target - s.mtdL);
@@ -2900,8 +2900,8 @@ function viewControls(){
         '<td><input data-cell-key="ctrl-' + p.id + '-code" value="' + esc(p.code || '') + '" onchange="editPerson(\'' + p.id + '\',\'code\',this.value)"></td>' +
         '<td><input data-cell-key="ctrl-' + p.id + '-cl" value="' + esc(p.cluster) + '" onchange="editPerson(\'' + p.id + '\',\'cluster\',this.value)"></td>' +
         '<td><input type="number" inputmode="decimal" min="0" step="0.01" data-cell-key="ctrl-' + p.id + '-base" value="' + (p.baseTarget !== undefined ? num(p.baseTarget) : Math.round(num(p.target)*0.5)) + '" onfocus="this.select()" onchange="editPerson(\'' + p.id + '\',\'baseTarget\',this.value)"></td>' +
-        '<td><input type="number" inputmode="decimal" min="0" step="0.01" data-cell-key="ctrl-' + p.id + '-tgt" value="' + num(p.target) + '" onfocus="this.select()" onchange="editPerson(\'' + p.id + '\','target\',this.value)"></td>' +
-        '<td><select onchange="editPerson(\'' + p.id + '\','status\',this.value)"><option value="Active" ' + (p.status !== 'Exit' ? 'selected' : '') + '>Active</option><option value="Exit" ' + (p.status === 'Exit' ? 'selected' : '') + '>Exit</option></select></td>' +
+        '<td><input type="number" inputmode="decimal" min="0" step="0.01" data-cell-key="ctrl-' + p.id + '-tgt" value="' + num(p.target) + '" onfocus="this.select()" onchange="editPerson(\'' + p.id + '\',\'target\',this.value)"></td>' +
+        '<td><select onchange="editPerson(\'' + p.id + '\',\'status\',this.value)"><option value="Active" ' + (p.status !== 'Exit' ? 'selected' : '') + '>Active</option><option value="Exit" ' + (p.status === 'Exit' ? 'selected' : '') + '>Exit</option></select></td>' +
         '<td><button class="btn danger" onclick="removeSO(\'' + p.id + '\')">Delete</button></td>' +
       '</tr>').join('') +
     '</tbody></table></div>' +
@@ -6059,11 +6059,11 @@ if (getCloudUrl()) { setTimeout(() => pullFromCloud(false), 600); }
 
 <script>
 if ('caches' in window) {
-  caches.keys().then(keys => keys.forEach(k => { if (k !== 'gl-command-v66') caches.delete(k); }));
+  caches.keys().then(keys => keys.forEach(k => { if (k !== 'gl-command-v67') caches.delete(k); }));
 }
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('sw.js?v=66').then(reg => {
+    navigator.serviceWorker.register('sw.js?v=67').then(reg => {
       reg.update();
     }).catch(() => {});
   });

@@ -449,7 +449,7 @@ html[data-uimode="mobile"] #mobileBottomNav{
     <div>
       <div class="brand">Manipal • Rajasthan</div>
       <div class="headline">GL Business Command Center</div>
-      <div class="sub" id="headerSubtitle">November 2026 • SO-wise Performance Intelligence • v65 Complete Verified Build + SO-wise Ask DRR HD JPEG</div>
+      <div class="sub" id="headerSubtitle">November 2026 • SO-wise Performance Intelligence • v66 Clean Event Handler Build + SO-wise Ask DRR HD JPEG</div>
     </div>
     <div class="header-actions">
       <button class="mode-btn" id="uiModeToggleBtn" onclick="toggleUiMode()" title="Switch between Desktop Mode & Mobile Mode">📱 Mobile Mode</button>
@@ -1526,7 +1526,7 @@ function showKpis(){
   const curDayNum = state.asOf.slice(8);
   const subtitle = $('headerSubtitle');
   if (subtitle) {
-    subtitle.textContent = curMonthName + ' ' + getYear() + ' • SO-wise Performance Intelligence • v65 Complete Verified Build + SO-wise Ask DRR HD JPEG';
+    subtitle.textContent = curMonthName + ' ' + getYear() + ' • SO-wise Performance Intelligence • v66 Clean Event Handler Build + SO-wise Ask DRR HD JPEG';
   }
 
     const drrVal = remaining() ? Math.max(0, target - s.mtdL) / remaining() : Math.max(0, target - s.mtdL);
@@ -5359,7 +5359,6 @@ async function shareAchievementRankingJpegNative(){
 
 /* ================= V58 ADD-ON FEATURES ================= */
 
-// 1. Global Runtime Error Recovery Guard
 window.addEventListener('error', function(ev){
   try {
     var banner = document.getElementById('globalRecoveryBanner');
@@ -5369,13 +5368,26 @@ window.addEventListener('error', function(ev){
       banner.style.cssText = 'position:fixed;top:10px;left:50%;transform:translateX(-50%);background:#7f1d1d;color:#fff;border:1.5px solid #fca5a5;padding:10px 14px;border-radius:12px;z-index:100000;box-shadow:0 8px 24px rgba(0,0,0,.45);font-size:12px;font-weight:750;display:flex;align-items:center;gap:10px;max-width:94vw';
       document.body.appendChild(banner);
     }
-    banner.innerHTML = '<span>⚠️ Script notice: ' + esc((ev && ev.message) || 'Render issue') + '</span>' +
-      '<button class="btn gold" style="padding:5px 10px;font-size:11px" onclick="if(\'caches\' in window){caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))).finally(()=>location.reload(true))}else{location.reload(true)}">🔄 Clear Cache & Reload</button>' +
-      '<button class="btn light" style="padding:5px 8px;font-size:11px" onclick="this.parentElement.remove()">✕</button>';
+    var msgTxt = esc((ev && ev.message) || 'Render issue');
+    banner.innerHTML = '<span>⚠️ Script notice: ' + msgTxt + '</span>' +
+      '<button id="btnClearCacheReload" class="btn gold" style="padding:5px 10px;font-size:11px">🔄 Clear Cache & Reload</button>' +
+      '<button id="btnDismissErrBanner" class="btn light" style="padding:5px 8px;font-size:11px">✕</button>';
+    var rBtn = document.getElementById('btnClearCacheReload');
+    if (rBtn){
+      rBtn.onclick = function(){
+        if ('caches' in window){
+          caches.keys().then(function(ks){ return Promise.all(ks.map(function(k){ return caches.delete(k); })); })
+            .finally(function(){ location.reload(true); });
+        } else {
+          location.reload(true);
+        }
+      };
+    }
+    var dBtn = document.getElementById('btnDismissErrBanner');
+    if (dBtn){ dBtn.onclick = function(){ banner.remove(); }; }
   } catch(e){}
 });
 
-// 2. 1-Click Sync Reporting MTD & Cases from Punched Loans for Active Month
 function syncMtdFromPunchedLoans(){
   const ym = getYearMonth();
   const loans = (state.loans || []).filter(l => l.loanDate && l.loanDate.startsWith(ym) && l.loanDate <= state.asOf);
@@ -5407,7 +5419,6 @@ function syncMtdFromPunchedLoans(){
   toast('✅ Synced MTD & Cases for ' + updated + ' SO(s) from Punched Loans!');
 }
 
-// 3. Zero-Sourcing & Low DRR HD JPEG Report Generator
 function renderZeroLowDrrCanvas(){
   const activeRs = rows().filter(p => p.status !== 'Exit');
   const insList = insuranceRows();
@@ -5556,7 +5567,6 @@ function generateZeroLowDrrJpeg(autoDownload = true){
   }
 }
 
-// 4. Morning Commitment vs. Actual Wrap-Up Text Helper
 function commitmentVsActualText(){
   const list = getFilteredCommitRows();
   const dateStr = state.asOf.split('-').reverse().join('-');
@@ -5579,7 +5589,6 @@ function commitmentVsActualText(){
 
 /* ================= V59 MORE ADD-ONS ================= */
 
-// 1. Cluster-Wise HD JPEG Report Generator
 function renderClusterRankingCanvas(){
   const cs = clusters();
   const dateStr = state.asOf.split('-').reverse().join('-');
@@ -5714,7 +5723,6 @@ function generateClusterRankingJpeg(autoDownload){
   }
 }
 
-// 2. Quick FTD & Insurance Boost Helper
 function quickBoostSo(soId, addAmtL, addCases, addInsPrem, addInsPol){
   const p = state.people.find(x => String(x.id) === String(soId));
   if (!p) return;
@@ -5748,7 +5756,6 @@ function quickBoostSo(soId, addAmtL, addCases, addInsPrem, addInsPol){
   toast('⚡ Updated ' + p.name + ' for ' + state.asOf);
 }
 
-// 3. Stuck Leads & Due Follow-Ups Instant WhatsApp Digest
 function stuckAndFollowUpDigestText(){
   const list = state.retailLeadsList || [];
   const due = list.filter(l => !['Disbursed','Rejected / Dropped'].includes(l.status) && l.nextFollowUp && l.nextFollowUp <= state.asOf);
@@ -5775,7 +5782,6 @@ function stuckAndFollowUpDigestText(){
   }
   return txt;
 }
-
 
 /* ================= V61 SO-WISE ASK DRR HD JPEG GENERATOR ================= */
 function renderAskDrrCanvas(){
@@ -6053,11 +6059,11 @@ if (getCloudUrl()) { setTimeout(() => pullFromCloud(false), 600); }
 
 <script>
 if ('caches' in window) {
-  caches.keys().then(keys => keys.forEach(k => { if (k !== 'gl-command-v65') caches.delete(k); }));
+  caches.keys().then(keys => keys.forEach(k => { if (k !== 'gl-command-v66') caches.delete(k); }));
 }
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('sw.js?v=65').then(reg => {
+    navigator.serviceWorker.register('sw.js?v=66').then(reg => {
       reg.update();
     }).catch(() => {});
   });

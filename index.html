@@ -449,7 +449,7 @@ html[data-uimode="mobile"] #mobileBottomNav{
     <div>
       <div class="brand">Manipal • Rajasthan</div>
       <div class="headline">GL Business Command Center</div>
-      <div class="sub" id="headerSubtitle">November 2026 • SO-wise Performance Intelligence • v63 Syntax Fix + SO-wise Ask DRR HD JPEG</div>
+      <div class="sub" id="headerSubtitle">November 2026 • SO-wise Performance Intelligence • v65 Complete Verified Build + SO-wise Ask DRR HD JPEG</div>
     </div>
     <div class="header-actions">
       <button class="mode-btn" id="uiModeToggleBtn" onclick="toggleUiMode()" title="Switch between Desktop Mode & Mobile Mode">📱 Mobile Mode</button>
@@ -1526,7 +1526,7 @@ function showKpis(){
   const curDayNum = state.asOf.slice(8);
   const subtitle = $('headerSubtitle');
   if (subtitle) {
-    subtitle.textContent = curMonthName + ' ' + getYear() + ' • SO-wise Performance Intelligence • v63 Syntax Fix + SO-wise Ask DRR HD JPEG';
+    subtitle.textContent = curMonthName + ' ' + getYear() + ' • SO-wise Performance Intelligence • v65 Complete Verified Build + SO-wise Ask DRR HD JPEG';
   }
 
     const drrVal = remaining() ? Math.max(0, target - s.mtdL) / remaining() : Math.max(0, target - s.mtdL);
@@ -5561,30 +5561,21 @@ function commitmentVsActualText(){
   const list = getFilteredCommitRows();
   const dateStr = state.asOf.split('-').reverse().join('-');
   let totCom = 0, totAct = 0;
-  let txt = '📊 *COMMITMENT VS. ACTUAL WRAP-UP* 📊
-';
-  txt += '📅 *Date:* ' + dateStr + '
-━━━━━━━━━━━━━━━━━━━━━
-
-';
+  let txt = '📊 *COMMITMENT VS. ACTUAL WRAP-UP* 📊\n';
+  txt += '📅 *Date:* ' + dateStr + '\n━━━━━━━━━━━━━━━━━━━━━\n\n';
   list.forEach((p, i) => {
     const comL = num(p.c.amount);
     const actL = num(p.ftdL);
     totCom += comL;
     totAct += actL;
     const hitPct = comL > 0 ? (100 * actL / comL) : (actL > 0 ? 100 : 0);
-    txt += (i+1) + '. *' + p.name + '* (' + p.cluster + ')
-';
-    txt += '   🌅 Commit: ₹' + fmt(comL) + 'L | ⚡ Actual FTD: *₹' + fmt(actL) + 'L* (' + fmt(hitPct,0) + '%)
-';
+    txt += (i+1) + '. *' + p.name + '* (' + p.cluster + ')\n';
+    txt += '   🌅 Commit: ₹' + fmt(comL) + 'L | ⚡ Actual FTD: *₹' + fmt(actL) + 'L* (' + fmt(hitPct,0) + '%)\n';
   });
-  txt += '
-━━━━━━━━━━━━━━━━━━━━━
-';
+  txt += '\n━━━━━━━━━━━━━━━━━━━━━\n';
   txt += '📈 *Team Commit:* ₹' + fmt(totCom) + 'L | *Actual FTD:* ₹' + fmt(totAct) + 'L (' + fmt(totCom ? 100*totAct/totCom : 0, 1) + '%)';
   return txt;
 }
-
 
 /* ================= V59 MORE ADD-ONS ================= */
 
@@ -6062,11 +6053,11 @@ if (getCloudUrl()) { setTimeout(() => pullFromCloud(false), 600); }
 
 <script>
 if ('caches' in window) {
-  caches.keys().then(keys => keys.forEach(k => { if (k !== 'gl-command-v63') caches.delete(k); }));
+  caches.keys().then(keys => keys.forEach(k => { if (k !== 'gl-command-v65') caches.delete(k); }));
 }
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('sw.js?v=63').then(reg => {
+    navigator.serviceWorker.register('sw.js?v=65').then(reg => {
       reg.update();
     }).catch(() => {});
   });

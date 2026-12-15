@@ -54,11 +54,31 @@ html[data-so-uimode="desktop"] .grid2{grid-template-columns:repeat(4,1fr)}
 html[data-so-uimode="desktop"] .grid3{grid-template-columns:repeat(3,1fr)}
 html[data-so-uimode="mobile"] input, html[data-so-uimode="mobile"] select{font-size:16px!important;padding:10px}
 
+
+.qlinks-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.qlink-card{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  background:linear-gradient(135deg,#0d1a2f,#183456);color:#fff;
+  padding:11px 12px;border-radius:11px;text-decoration:none;
+  border:1px solid rgba(232,188,99,.45);box-shadow:0 3px 10px rgba(13,26,47,.16);
+  transition:transform .14s ease, box-shadow .14s ease;cursor:pointer;
+}
+.qlink-card:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(13,26,47,.24)}
+.qlink-card .ql-title{font-size:12.5px;font-weight:850;color:#ffdf98;display:block}
+.qlink-card .ql-sub{font-size:10px;color:#cbd5e1;display:block;margin-top:1px}
+.qlink-card .ql-arr{font-size:15px;color:#e8bc63;font-weight:900}
+.qlink-mgr{background:#f8fbff;border:1px dashed #cbd7e5;border-radius:11px;padding:11px;margin-top:10px}
+.qlink-edit-row{display:grid;grid-template-columns:1.2fr 2fr auto;gap:6px;margin-bottom:7px;align-items:center}
+@media(max-width:600px){
+  .qlinks-grid{grid-template-columns:1fr}
+  .qlink-edit-row{grid-template-columns:1fr}
+}
+
 </style>
 </head>
 <body>
 <header>
-  <div class="brand">Manipal • Rajasthan Field Portal • v56</div>
+  <div class="brand">Manipal • Rajasthan Field Portal • v68 (Quick Links Enabled)</div>
   <h1>SO Performance & Retail Leads Portal</h1>
   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px">
     <div class="sub">Live Cloud Sync • Gold Loan, Insurance, My Attendance & Retail Leads Tracker</div>
@@ -78,6 +98,25 @@ html[data-so-uimode="mobile"] input, html[data-so-uimode="mobile"] select{font-s
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <button class="btn light" onclick="syncFromCloud(true)">🔄 Refresh Live Data</button>
+    </div>
+  </div>
+
+
+  <div class="panel" style="border-left:4px solid var(--gold)">
+    <h2>
+      <span>🔗 Quick Portal Links (Loan Punching • Lead Updation • Retail Login)</span>
+      <button class="btn light" onclick="toggleQuickLinksManager()" id="btnToggleQlMgr">⚙️ Edit / Add Links</button>
+    </h2>
+    <div style="font-size:11.5px;color:#64748b;margin-bottom:6px">Tap any button below to open the respective form/portal directly, or click <b>⚙️ Edit / Add Links</b> to paste your custom URLs.</div>
+    <div id="soQuickLinksBar" class="qlinks-grid"></div>
+    <div id="soQuickLinksManager" class="qlink-mgr" style="display:none">
+      <div style="font-size:12px;font-weight:800;color:#0d1a2f;margin-bottom:8px">✏️ Customize Quick Links (Auto-saves in browser & Cloud)</div>
+      <div id="soQuickLinksEditorRows"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+        <button class="btn gold" onclick="addCustomQuickLink()">+ Add New Link</button>
+        <button class="btn" onclick="saveQuickLinksFromEditor()">💾 Save & Sync Links</button>
+        <button class="btn light" onclick="resetDefaultQuickLinks()">↺ Reset Defaults</button>
+      </div>
     </div>
   </div>
 
@@ -103,7 +142,7 @@ html[data-so-uimode="mobile"] input, html[data-so-uimode="mobile"] select{font-s
     </div>
   </div>
 
-  <div class="panel">
+  <div class="panel" id="submitRetailLeadPanel">
     <h2>📋 Submit New Retail Lead</h2>
     <div class="grid2">
       <div class="field"><label>2. Customer Name *</label><input id="rlCust" placeholder="Enter Customer Full Name"></div>
@@ -155,7 +194,7 @@ html[data-so-uimode="mobile"] input, html[data-so-uimode="mobile"] select{font-s
     </div>
   </div>
 
-  <div class="panel">
+  <div class="panel" id="myRetailLeadsPanel">
     <h2>
       <span>🗂️ My Retail Leads & Follow-Up Tracker</span>
       <span style="display:flex;gap:6px">
@@ -454,6 +493,7 @@ async function syncFromCloud(manual = false){
       state.workingDays = data.masterState.workingDays || state.workingDays;
       state.holidays = data.masterState.holidays || state.holidays || {};
       state.manualAttendance = data.masterState.manualAttendance || state.manualAttendance || {};
+      if (Array.isArray(data.masterState.soQuickLinks) && data.masterState.soQuickLinks.length){ state.soQuickLinks = data.masterState.soQuickLinks; localStorage.setItem(SO_QLINKS_KEY, JSON.stringify(state.soQuickLinks)); renderQuickLinks(); }
     }
     if (data && Array.isArray(data.retailLeads)){
       const map = {};
@@ -589,6 +629,141 @@ function toggleSoUiMode(){
 }
 applySoUiMode();
 
+
+const SO_QLINKS_KEY = 'so_portal_quick_links_v1';
+const DEFAULT_QUICK_LINKS = [
+  { id: 'ql_loan_punch', icon: '📝', title: 'Loan Punching', sub: 'Open Loan Punching Portal / Form', url: '', fallbackTarget: 'submitRetailLeadPanel', presetProduct: 'Gold Loan (Fresh)' },
+  { id: 'ql_lead_update', icon: '🔄', title: 'Lead Updation', sub: 'Update Login Date, Follow-up & Status', url: '', fallbackTarget: 'myRetailLeadsPanel', presetProduct: '' },
+  { id: 'ql_retail_login', icon: '🏦', title: 'Retail Lead Login', sub: 'Submit & Login Retail Lead (HL/LAP/BL/PL)', url: '', fallbackTarget: 'submitRetailLeadPanel', presetProduct: 'Home Loan (HL)' }
+];
+
+function getQuickLinks(){
+  try {
+    if (state && Array.isArray(state.soQuickLinks) && state.soQuickLinks.length) return state.soQuickLinks;
+    const raw = JSON.parse(localStorage.getItem(SO_QLINKS_KEY));
+    if (Array.isArray(raw) && raw.length) return raw;
+  } catch(e){}
+  return JSON.parse(JSON.stringify(DEFAULT_QUICK_LINKS));
+}
+
+function saveQuickLinksList(list){
+  localStorage.setItem(SO_QLINKS_KEY, JSON.stringify(list));
+  state = getState();
+  state.soQuickLinks = list;
+  localStorage.setItem(KEY, JSON.stringify(state));
+}
+
+function openQuickLink(idx){
+  const list = getQuickLinks();
+  const item = list[idx];
+  if (!item) return;
+  const cleanUrl = String(item.url || '').trim();
+  if (cleanUrl){
+    const targetUrl = /^https?:\/\//i.test(cleanUrl) ? cleanUrl : ('https://' + cleanUrl);
+    window.open(targetUrl, '_blank', 'noopener');
+    return;
+  }
+  // Smooth in-portal jump if custom external URL is not configured yet
+  if (item.presetProduct){
+    const prodSel = document.getElementById('rlProd');
+    if (prodSel) prodSel.value = item.presetProduct;
+  }
+  const el = document.getElementById(item.fallbackTarget || 'submitRetailLeadPanel');
+  if (el){
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    el.style.boxShadow = '0 0 0 3px #e8bc63';
+    setTimeout(() => { el.style.boxShadow = ''; }, 1600);
+  }
+}
+
+function renderQuickLinks(){
+  const bar = document.getElementById('soQuickLinksBar');
+  if (!bar) return;
+  const list = getQuickLinks();
+  bar.innerHTML = list.map((item, idx) => {
+    const hasExt = Boolean(String(item.url || '').trim());
+    const badgeTxt = hasExt ? 'External Link ↗' : 'In-Portal Form ↓';
+    return `<div class="qlink-card" onclick="openQuickLink(${idx})">
+      <div>
+        <span class="ql-title">${item.icon || '🔗'} ${item.title}</span>
+        <span class="ql-sub">${item.sub || badgeTxt} • <b>${badgeTxt}</b></span>
+      </div>
+      <span class="ql-arr">${hasExt ? '↗' : '↓'}</span>
+    </div>`;
+  }).join('');
+}
+
+function toggleQuickLinksManager(){
+  const mgr = document.getElementById('soQuickLinksManager');
+  if (!mgr) return;
+  const open = mgr.style.display === 'none';
+  mgr.style.display = open ? 'block' : 'none';
+  if (open) renderQuickLinksEditor();
+}
+
+function renderQuickLinksEditor(){
+  const box = document.getElementById('soQuickLinksEditorRows');
+  if (!box) return;
+  const list = getQuickLinks();
+  box.innerHTML = list.map((item, idx) => `
+    <div class="qlink-edit-row">
+      <input type="text" data-ql-title="${idx}" value="${String(item.title||'').replace(/"/g,'&quot;')}" placeholder="Button Title (e.g. Loan Punching)">
+      <input type="url" data-ql-url="${idx}" value="${String(item.url||'').replace(/"/g,'&quot;')}" placeholder="Paste URL (leave blank for in-portal form)">
+      <button class="btn" style="background:#fdecee;color:#a8283a;padding:8px 10px" onclick="deleteQuickLink(${idx})" title="Remove Link">✕</button>
+    </div>
+  `).join('');
+}
+
+function addCustomQuickLink(){
+  saveQuickLinksFromEditor(true);
+  const list = getQuickLinks();
+  list.push({ id: 'ql_' + Date.now(), icon: '🔗', title: 'New Portal Link', sub: 'Custom Action Link', url: '', fallbackTarget: 'submitRetailLeadPanel' });
+  saveQuickLinksList(list);
+  renderQuickLinks();
+  renderQuickLinksEditor();
+}
+
+function deleteQuickLink(idx){
+  const list = getQuickLinks();
+  if (list.length <= 1){ alert('At least 1 quick link must remain.'); return; }
+  list.splice(idx, 1);
+  saveQuickLinksList(list);
+  renderQuickLinks();
+  renderQuickLinksEditor();
+}
+
+async function saveQuickLinksFromEditor(silent = false){
+  const list = getQuickLinks();
+  list.forEach((item, idx) => {
+    const tInp = document.querySelector(`[data-ql-title="${idx}"]`);
+    const uInp = document.querySelector(`[data-ql-url="${idx}"]`);
+    if (tInp && tInp.value.trim()) item.title = tInp.value.trim();
+    if (uInp) item.url = uInp.value.trim();
+  });
+  saveQuickLinksList(list);
+  renderQuickLinks();
+  const url = getCloudUrl();
+  if (url){
+    try {
+      await fetch(url, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'syncQuickLinks', soQuickLinks: list })
+      });
+    } catch(e){}
+  }
+  if (!silent) alert('✅ Quick Links saved & updated!');
+}
+
+function resetDefaultQuickLinks(){
+  if (!confirm('Reset quick links back to Loan Punching, Lead Updation & Retail Lead Login defaults?')) return;
+  saveQuickLinksList(JSON.parse(JSON.stringify(DEFAULT_QUICK_LINKS)));
+  renderQuickLinks();
+  renderQuickLinksEditor();
+}
+
+renderQuickLinks();
 renderSo();
 syncFromCloud(false);
 </script>

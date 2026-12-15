@@ -1,5 +1,5 @@
-# GL Business Command Center — Complete Package (v67)
-- `index.html`: Master Regional Head Portal (v67) with Complete Syntax Fix, SO-wise Target & Ask DRR Report + HD JPEG Export, New SO Target Fix, Cluster HD JPEG, Quick +1 Case Boost, Stuck & Follow-Up Digest, 1-Click Loan-to-MTD Sync, Zero-DRR HD JPEG, Desktop/Mobile Mode Switcher, & 2nd/4th Sat Drive Clause
-- `so_portal.html`: Service Officer (SO) Field Portal with Desktop/Mobile Mode Toggle, Individual Monthly Attendance Calendar, GL DRR, Insurance & Retail Leads Tracker
+# GL Business Command Center — Complete Package (v69)
+- `index.html`: Master Regional Head Portal (v69) with Ultra-Fast No-Re-Render SO Tracker, 1-Tap SO Quick-Update Card Modal, Bulk Paste FTD/Insurance Importer, Column View Filter Pills, Central SO Portal Quick Links Manager, SO-wise Target & Ask DRR Report + HD JPEG Export, Cluster HD JPEG, Desktop/Mobile Mode Switcher, & 2nd/4th Sat Drive Clause
+- `so_portal.html`: Service Officer (SO) Field Portal (v68) with Editable Quick Portal Links Bar (Loan Punching, Lead Updation, Retail Lead Login + Custom URLs), Desktop/Mobile Mode Toggle, Individual Monthly Attendance Calendar, GL DRR, Insurance & Retail Leads Tracker
 - `Google_Apps_Script_Backend.gs`: Google Sheet Cloud Sync Backend
-- `manifest.json` & `sw.js`: PWA & Auto-Cache Purge (v67)
+- `manifest.json` & `sw.js`: PWA & Auto-Cache Purge (v69)

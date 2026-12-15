@@ -438,6 +438,32 @@ html[data-uimode="mobile"] #mobileBottomNav{
 }
 .mob-drawer-grid button.active{background:#12253f;color:#ffdf98;border-color:#12253f}
 
+
+/* ================= V69 SO TRACKER ULTRA-FAST UX ================= */
+.trk-view-pills{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.trk-row-updated td{background:#f0fdf4!important}
+.trk-row-updated td:first-child{background:#dcfce7!important;border-left:3px solid #0f9d63}
+.so-tap-link{cursor:pointer;display:inline-flex;align-items:center;gap:5px;color:var(--ink);text-decoration:none}
+.so-tap-link:hover{color:var(--blue);text-decoration:underline}
+.trk-modal-backdrop{
+  position:fixed;inset:0;background:rgba(10,20,38,.68);z-index:100010;
+  display:flex;align-items:center;justify-content:center;padding:12px;
+}
+.trk-modal-card{
+  background:#fff;border-radius:18px;max-width:560px;width:100%;max-height:90vh;overflow:auto;
+  padding:16px;box-shadow:0 20px 50px rgba(10,22,40,.38);border:1.5px solid #dbe4f0;
+}
+.trk-step-row{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 12px}
+.trk-step-btn{
+  background:#eef3fa;border:1px solid #cbd7e5;color:#12253f;border-radius:999px;
+  padding:6px 11px;font-size:11.5px;font-weight:800;cursor:pointer;
+}
+.trk-step-btn:hover{background:#e0ae4a;color:#1a2740;border-color:#e0ae4a}
+.trk-modal-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.trk-modal-box{background:#f8fbff;border:1px solid #dbe4f0;border-radius:10px;padding:8px 10px}
+.trk-modal-box label{display:block;font-size:10.5px;font-weight:800;color:#475569;margin-bottom:4px}
+.trk-modal-box input{width:100%;font-size:16px!important;font-weight:850;padding:7px 9px;border:1px solid #cbd7e5;border-radius:8px;text-align:right;background:#fff}
+
 </style>
 </head>
 <body>
@@ -449,7 +475,7 @@ html[data-uimode="mobile"] #mobileBottomNav{
     <div>
       <div class="brand">Manipal • Rajasthan</div>
       <div class="headline">GL Business Command Center</div>
-      <div class="sub" id="headerSubtitle">November 2026 • SO-wise Performance Intelligence • v67 Complete Syntax Fix + SO-wise Ask DRR HD JPEG</div>
+      <div class="sub" id="headerSubtitle">November 2026 • SO-wise Performance Intelligence • v69 Ultra-Fast SO Tracker + Quick Edit Modal + Bulk Paste</div>
     </div>
     <div class="header-actions">
       <button class="mode-btn" id="uiModeToggleBtn" onclick="toggleUiMode()" title="Switch between Desktop Mode & Mobile Mode">📱 Mobile Mode</button>
@@ -1286,7 +1312,7 @@ function setConfig(k, v){
   pushHistory('Control update', k + ' = ' + state[k]);
   persist(); render();
 }
-function editPerson(id, k, v){
+function editPerson(id, k, v, skipRender){
   const p = state.people.find(x => x.id === id);
   if (!p) return;
   if (k === 'target' || k === 'baseTarget'){
@@ -1304,9 +1330,77 @@ function editPerson(id, k, v){
     }
   }
   pushHistory('SO update', p.name + ' • ' + k + ' = ' + p[k]);
-  persist(); render();
+  persist(); if (skipRender){ refreshTrackerRowLive(id); } else { render(); }
 }
-function editDaily(id, k, v){
+let trackerColView = 'ALL'; // 'ALL' | 'GL' | 'CROSS'
+let trackerUpdatedTodaySet = new Set();
+
+function markSoTrackerUpdated(id){
+  trackerUpdatedTodaySet.add(String(id));
+  const rowEl = document.querySelector('tr[data-so-row="' + id + '"]');
+  if (rowEl) rowEl.classList.add('trk-row-updated');
+  const cardEl = document.querySelector('.mob-so-card[data-so-card="' + id + '"]');
+  if (cardEl) cardEl.style.borderColor = '#0f9d63';
+  const badgeEl = document.getElementById('trk-saved-badge-' + id);
+  if (badgeEl){
+    badgeEl.style.display = 'inline-block';
+    badgeEl.textContent = '✓ Saved';
+  }
+}
+
+function refreshTrackerRowLive(id){
+  const p = rows().find(x => String(x.id) === String(id));
+  if (!p) return;
+  const ym = getYearMonth();
+  const sysP = systemPunchedSummary(p.id, ym);
+  const diff = p.mtdL - sysP.amount;
+
+  const achEl = document.getElementById('trk-ach-' + id);
+  if (achEl) achEl.textContent = fmt(p.pct, 1) + '%';
+  const gapEl = document.getElementById('trk-gap-' + id);
+  if (gapEl) gapEl.textContent = fmt(p.gap);
+  const drrEl = document.getElementById('trk-drr-' + id);
+  if (drrEl) drrEl.textContent = fmt(p.reqDRR);
+  const varEl = document.getElementById('trk-var-' + id);
+  if (varEl){
+    varEl.innerHTML = Math.abs(diff) < 0.01
+      ? '<span class="pill good">Match (0)</span>'
+      : '<span class="pill bad">Diff: ₹' + fmt(diff) + 'L</span>';
+  }
+  const salEl = document.getElementById('trk-sal-' + id);
+  if (salEl){
+    salEl.innerHTML = p.salJustified
+      ? '<span style="color:var(--green);font-weight:800">✅ Salary Justified</span>'
+      : '<span style="color:var(--red);font-weight:750">⚠️ ' + fmt(p.salPct,0) + '% of Base</span>';
+  }
+
+  const mtdLInp = document.querySelector('[data-cell-key="trk-' + id + '-mtdl"]');
+  if (mtdLInp && document.activeElement !== mtdLInp){
+    mtdLInp.value = Number((num(p.mtdL)).toFixed(2));
+  }
+  const mtdCInp = document.querySelector('[data-cell-key="trk-' + id + '-mtdc"]');
+  if (mtdCInp && document.activeElement !== mtdCInp){
+    mtdCInp.value = num(p.mtdC);
+  }
+
+  const mobAchEl = document.getElementById('mob-ach-' + id);
+  if (mobAchEl){
+    mobAchEl.className = 'pill ' + (p.pct>=100?'good':(p.pct>=50?'info':'warn'));
+    mobAchEl.textContent = fmt(p.pct, 1) + '% Ach';
+  }
+  const mobGapEl = document.getElementById('mob-gap-' + id);
+  if (mobGapEl) mobGapEl.textContent = '₹' + fmt(p.target,0) + 'L / ₹' + fmt(p.gap,1) + 'L';
+  const mobDrrEl = document.getElementById('mob-drr-' + id);
+  if (mobDrrEl) mobDrrEl.textContent = '₹' + fmt(p.reqDRR) + ' L/d';
+
+  showKpis();
+  const sAll = sums(filtered());
+  const filtPill = document.getElementById('trkFilteredPill');
+  if (filtPill) filtPill.textContent = 'Filtered total reporting: ₹' + fmt(sAll.mtdL) + ' L • ' + sAll.mtdC + ' cases';
+  markSoTrackerUpdated(id);
+}
+
+function editDaily(id, k, v, skipRender){
   state.daily[state.asOf] = state.daily[state.asOf] || {};
   state.daily[state.asOf][id] = state.daily[state.asOf][id] || { cases:0, amount:0, btLogins:0, retailLeads:0 };
   const prevVal = num(state.daily[state.asOf][id][k]);
@@ -1324,9 +1418,14 @@ function editDaily(id, k, v){
     }
   }
   pushHistory('FTD entry', (p ? p.name : id) + ' • ' + k + ' = ' + newVal + ' • ' + state.asOf);
-  persist(); render();
+  persist();
+  if (skipRender){
+    refreshTrackerRowLive(id);
+  } else {
+    render();
+  }
 }
-function editMTD(id, k, v){
+function editMTD(id, k, v, skipRender){
   const p = state.people.find(x => x.id === id);
   if (!p) return;
   const val = Number(v) || 0;
@@ -1339,7 +1438,12 @@ function editMTD(id, k, v){
     p.monthMtdC[ym] = val;
   }
   pushHistory('MTD adjustment (' + ym + ')', p.name + ' • ' + k + ' = ' + val);
-  persist(); render();
+  persist();
+  if (skipRender){
+    refreshTrackerRowLive(id);
+  } else {
+    render();
+  }
 }
 
 function editCommit(id, k, v){
@@ -1351,15 +1455,20 @@ function editCommit(id, k, v){
   pushHistory('Morning Commitment', (p ? p.name : id) + ' • ' + k + ' = ' + num(v) + ' • ' + state.asOf);
   persist(); render();
 }
-function editInsuranceDaily(id, k, v){
+function editInsuranceDaily(id, k, v, skipRender){
   state.insurance.daily[state.asOf] = state.insurance.daily[state.asOf] || {};
   state.insurance.daily[state.asOf][id] = state.insurance.daily[state.asOf][id] || { policies:0, premium:0 };
   state.insurance.daily[state.asOf][id][k] = num(v);
   const p = state.people.find(x => x.id === id);
   pushHistory('Insurance FTD', (p ? p.name : id) + ' • ' + k + ' = ' + num(v) + ' • ' + state.asOf);
-  persist(); render();
+  persist();
+  if (skipRender){
+    refreshTrackerRowLive(id);
+  } else {
+    render();
+  }
 }
-function editInsuranceMTD(id, k, v){
+function editInsuranceMTD(id, k, v, skipRender){
   const ym = getYearMonth();
   let total = 0;
   const totalDays = getDaysInMonth(ym);
@@ -1374,7 +1483,12 @@ function editInsuranceMTD(id, k, v){
   state.insurance.monthBase[ym][id][k] = num(v) - total;
   const p = state.people.find(x => x.id === id);
   pushHistory('Insurance MTD adjust (' + ym + ')', (p ? p.name : id) + ' • ' + k + ' = ' + num(v));
-  persist(); render();
+  persist();
+  if (skipRender){
+    refreshTrackerRowLive(id);
+  } else {
+    render();
+  }
 }
 function addSO(){
   const name = prompt('New SO name');
@@ -1526,7 +1640,7 @@ function showKpis(){
   const curDayNum = state.asOf.slice(8);
   const subtitle = $('headerSubtitle');
   if (subtitle) {
-    subtitle.textContent = curMonthName + ' ' + getYear() + ' • SO-wise Performance Intelligence • v67 Complete Syntax Fix + SO-wise Ask DRR HD JPEG';
+    subtitle.textContent = curMonthName + ' ' + getYear() + ' • SO-wise Performance Intelligence • v69 Ultra-Fast SO Tracker + Quick Edit Modal + Bulk Paste';
   }
 
     const drrVal = remaining() ? Math.max(0, target - s.mtdL) / remaining() : Math.max(0, target - s.mtdL);
@@ -2065,6 +2179,129 @@ function teamSystemPunchedSummary(ym){
 }
 
 
+function handleTrackerKeyNav(ev, soId, colTag){
+  if (ev.key !== 'Enter') return;
+  ev.preventDefault();
+  const list = filtered();
+  const curIdx = list.findIndex(x => String(x.id) === String(soId));
+  if (curIdx >= 0 && curIdx + 1 < list.length){
+    const nextId = list[curIdx + 1].id;
+    const nextEl = document.querySelector('[data-cell-key="trk-' + nextId + '-' + colTag + '"]');
+    if (nextEl){
+      nextEl.focus();
+      try { nextEl.select(); } catch(e){}
+      return;
+    }
+  }
+  ev.target.blur();
+}
+
+function openSoQuickEditModal(soId){
+  const list = filtered();
+  const idx = list.findIndex(x => String(x.id) === String(soId));
+  const p = idx >= 0 ? list[idx] : rows().find(x => String(x.id) === String(soId));
+  if (!p) return;
+  const insP = insuranceRows().find(x => String(x.id) === String(p.id)) || { insFtdPolicies:0, insFtdPremium:0, insMtdPolicies:0, insMtdPremium:0 };
+  const todayE = entry(p.id, state.asOf);
+  const rawMtdL = Number((num(p.mtdL)).toFixed(2));
+  const prevSo = idx > 0 ? list[idx - 1] : null;
+  const nextSo = (idx >= 0 && idx + 1 < list.length) ? list[idx + 1] : null;
+
+  let modal = document.getElementById('soQuickEditModal');
+  if (!modal){
+    modal = document.createElement('div');
+    modal.id = 'soQuickEditModal';
+    modal.className = 'trk-modal-backdrop';
+    modal.onclick = function(e){ if (e.target === modal) modal.remove(); };
+    document.body.appendChild(modal);
+  }
+
+  modal.innerHTML = '<div class="trk-modal-card">' +
+    '<div class="flex between" style="margin-bottom:8px">' +
+      '<div>' +
+        '<div style="font-size:16px;font-weight:900;color:#0d1a2f">⚡ ' + esc(p.name) + '</div>' +
+        '<div class="muted">' + esc(p.cluster) + ' • Date: <b>' + state.asOf + '</b> • Ach: <b>' + fmt(p.pct,1) + '%</b> • Req DRR: <b>₹' + fmt(p.reqDRR) + ' L/d</b></div>' +
+      '</div>' +
+      '<button class="btn danger" onclick="document.getElementById('soQuickEditModal').remove();render()">✕</button>' +
+    '</div>' +
+    '<div class="trk-step-row">' +
+      '<button class="trk-step-btn" onclick="quickBoostSo('' + p.id + '',0,1,0,0);openSoQuickEditModal('' + p.id + '')">+1 GL Case</button>' +
+      '<button class="trk-step-btn" onclick="quickBoostSo('' + p.id + '',5,1,0,0);openSoQuickEditModal('' + p.id + '')">+₹5L (1c)</button>' +
+      '<button class="trk-step-btn" onclick="quickBoostSo('' + p.id + '',10,1,0,0);openSoQuickEditModal('' + p.id + '')">+₹10L (1c)</button>' +
+      '<button class="trk-step-btn" onclick="quickBoostSo('' + p.id + '',0,0,5000,1);openSoQuickEditModal('' + p.id + '')">+₹5k Ins (1p)</button>' +
+    '</div>' +
+    '<div class="trk-modal-grid">' +
+      '<div class="trk-modal-box"><label>FTD Cases</label><input type="number" inputmode="numeric" min="0" step="1" value="' + num(p.ftdC) + '" onfocus="this.select()" onchange="editDaily('' + p.id + '','cases',this.value,true)"></div>' +
+      '<div class="trk-modal-box"><label>FTD Amount (₹L)</label><input type="number" inputmode="decimal" min="0" step="0.01" value="' + num(p.ftdL) + '" onfocus="this.select()" onchange="editDaily('' + p.id + '','amount',this.value,true)"></div>' +
+      '<div class="trk-modal-box"><label>MTD Cases</label><input type="number" inputmode="numeric" min="0" step="1" value="' + num(p.mtdC) + '" onfocus="this.select()" onchange="editMTD('' + p.id + '','cases',this.value,true)"></div>' +
+      '<div class="trk-modal-box"><label>Reporting MTD (₹L)</label><input type="number" inputmode="decimal" min="0" step="0.01" value="' + rawMtdL + '" onfocus="this.select()" onchange="editMTD('' + p.id + '','amount',this.value,true)"></div>' +
+      '<div class="trk-modal-box"><label>BT Logins (FTD)</label><input type="number" inputmode="numeric" min="0" step="1" value="' + num(todayE.btLogins) + '" onfocus="this.select()" onchange="editDaily('' + p.id + '','btLogins',this.value,true)"></div>' +
+      '<div class="trk-modal-box"><label>Retail Leads (FTD)</label><input type="number" inputmode="numeric" min="0" step="1" value="' + num(todayE.retailLeads) + '" onfocus="this.select()" onchange="editDaily('' + p.id + '','retailLeads',this.value,true)"></div>' +
+      '<div class="trk-modal-box"><label>Ins FTD Policies</label><input type="number" inputmode="numeric" min="0" step="1" value="' + num(insP.insFtdPolicies) + '" onfocus="this.select()" onchange="editInsuranceDaily('' + p.id + '','policies',this.value,true)"></div>' +
+      '<div class="trk-modal-box"><label>Ins FTD Premium (₹)</label><input type="number" inputmode="numeric" min="0" step="1" value="' + num(insP.insFtdPremium) + '" onfocus="this.select()" onchange="editInsuranceDaily('' + p.id + '','premium',this.value,true)"></div>' +
+      '<div class="trk-modal-box"><label>Ins MTD Policies</label><input type="number" inputmode="numeric" min="0" step="1" value="' + num(insP.insMtdPolicies) + '" onfocus="this.select()" onchange="editInsuranceMTD('' + p.id + '','policies',this.value,true)"></div>' +
+      '<div class="trk-modal-box"><label>Ins MTD Premium (₹)</label><input type="number" inputmode="numeric" min="0" step="1" value="' + num(insP.insMtdPremium) + '" onfocus="this.select()" onchange="editInsuranceMTD('' + p.id + '','premium',this.value,true)"></div>' +
+    '</div>' +
+    '<div class="flex between" style="margin-top:14px">' +
+      (prevSo ? '<button class="btn light" onclick="openSoQuickEditModal('' + prevSo.id + '')">◀ ' + esc(prevSo.name.split(' ')[0]) + '</button>' : '<span></span>') +
+      '<button class="btn gold" onclick="document.getElementById('soQuickEditModal').remove();render();toast('✅ Updated ' + esc(p.name) + '')">✓ Done & Refresh</button>' +
+      (nextSo ? '<button class="btn" onclick="openSoQuickEditModal('' + nextSo.id + '')">' + esc(nextSo.name.split(' ')[0]) + ' ▶</button>' : '<span></span>') +
+    '</div>' +
+  '</div>';
+}
+
+function openBulkTrackerPasteModal(){
+  let modal = document.getElementById('bulkTrackerModal');
+  if (!modal){
+    modal = document.createElement('div');
+    modal.id = 'bulkTrackerModal';
+    modal.className = 'trk-modal-backdrop';
+    modal.onclick = function(e){ if (e.target === modal) modal.remove(); };
+    document.body.appendChild(modal);
+  }
+  modal.innerHTML = '<div class="trk-modal-card">' +
+    '<div class="flex between" style="margin-bottom:8px">' +
+      '<div><div style="font-size:15.5px;font-weight:900;color:#0d1a2f">📋 Bulk Paste FTD / MTD Update (' + state.asOf + ')</div>' +
+      '<div class="muted">Excel ya WhatsApp se copy-paste karke ek saath sabhi SOs update karein</div></div>' +
+      '<button class="btn danger" onclick="document.getElementById('bulkTrackerModal').remove()">✕</button>' +
+    '</div>' +
+    '<div class="note" style="margin-bottom:10px">Har line me format rakhein: <b>SO Name, FTD Cases, FTD Amount (₹L), Ins Premium (₹)</b><br>' +
+    'Example: <code>Abhishek Soni, 2, 14.50, 5000</code></div>' +
+    '<textarea id="bulkTrkText" style="min-height:150px" placeholder="Abhishek Soni, 2, 14.50, 5000\nRavi Kumar, 1, 8.20, 0"></textarea>' +
+    '<div class="actions" style="margin-top:10px">' +
+      '<button class="btn gold" onclick="applyBulkTrackerPaste()">⚡ Apply All Rows Now</button>' +
+      '<button class="btn light" onclick="document.getElementById('bulkTrackerModal').remove()">Cancel</button>' +
+    '</div>' +
+  '</div>';
+}
+
+function applyBulkTrackerPaste(){
+  const raw = document.getElementById('bulkTrkText') ? document.getElementById('bulkTrkText').value : '';
+  const lines = raw.split(/?
+/).map(l => l.trim()).filter(Boolean);
+  let updated = 0;
+  lines.forEach(line => {
+    const parts = line.split(/[	,|]+/).map(x => x.trim());
+    if (parts.length < 2) return;
+    const rawName = parts[0].toLowerCase();
+    const matched = state.people.find(p => p.name.toLowerCase() === rawName) ||
+                    state.people.find(p => p.name.toLowerCase().includes(rawName) || rawName.includes(p.name.split(' ')[0].toLowerCase()));
+    if (!matched) return;
+    const ftdC = parts[1] !== undefined && parts[1] !== '' ? num(parts[1]) : null;
+    const ftdL = parts[2] !== undefined && parts[2] !== '' ? num(parts[2]) : null;
+    const insP = parts[3] !== undefined && parts[3] !== '' ? num(parts[3]) : null;
+    if (ftdC !== null) editDaily(matched.id, 'cases', ftdC, true);
+    if (ftdL !== null) editDaily(matched.id, 'amount', ftdL, true);
+    if (insP !== null) editInsuranceDaily(matched.id, 'premium', insP, true);
+    trackerUpdatedTodaySet.add(String(matched.id));
+    updated++;
+  });
+  const modal = document.getElementById('bulkTrackerModal');
+  if (modal) modal.remove();
+  render();
+  toast(updated ? ('✅ ' + updated + ' SO(s) updated in 1 click!') : '⚠️ Koi matching SO name nahi mila');
+}
+
 function viewTracker(){
   const list = filtered();
   const s = sums(list);
@@ -2072,8 +2309,10 @@ function viewTracker(){
   const ym = getYearMonth();
   const sysSum = teamSystemPunchedSummary(ym);
   const varAmt = s.mtdL - sysSum.amount;
+  const showGl = (trackerColView === 'ALL' || trackerColView === 'GL');
+  const showCross = (trackerColView === 'ALL' || trackerColView === 'CROSS');
 
-  const sortSel = '<div class="field" style="max-width:180px;margin-bottom:12px">' +
+  const sortSel = '<div class="field" style="max-width:180px;margin-bottom:10px">' +
     '<label>Sort by</label><select onchange="setSort(this.value)">' +
     [['rank','Achievement %'],['mtd','MTD Disbursement'],['ftd','FTD Today'],['gap','Gap to Target'],['name','Name A–Z']]
       .map(o => '<option value="' + o[0] + '" ' + (sortBy === o[0] ? 'selected' : '') + '>' + o[1] + '</option>').join('') +
@@ -2082,11 +2321,23 @@ function viewTracker(){
   return toolbar() +
     '<div class="panel">' +
       '<div class="flex between"><h2>⚡ SO Performance Tracker & System Reconciliation • ' + state.asOf + '</h2>' +
-        '<div class="flex"><button class="btn light" onclick="syncMtdFromPunchedLoans()" title="Align SO MTD & Cases from Punched Loans">🔗 Sync MTD from Loans</button><button class="btn gold" onclick="persist();render();toast(\'💾 All Tracker changes saved successfully!\')">💾 Save Tracker Changes</button>' +
-        '<span class="pill info">' + list.length + ' SO</span></div></div>' +
-      '<div class="note" style="margin-bottom:12px"><b>Reconciliation Summary (' + MONTH_NAMES[getMonth()-1] + '):</b> Reporting MTD = <b>₹' + fmt(s.mtdL) + ' L</b> | System Punched MIS = <b>₹' + fmt(sysSum.amount) + ' L</b> (' + sysSum.cases + ' cases) | Variance = <b style="color:' + (Math.abs(varAmt)<0.01 ? 'var(--green)' : 'var(--red)') + '">₹' + fmt(varAmt) + ' L</b></div>' +
-      '<div class="note" style="margin-bottom:12px;background:#eef6ff;border-color:#b9d2f5;color:#1e40af">ℹ️ *Fully Editable:* Every cell in this table auto-saves instantly on change. Use the Save button above to force backup.</div>' +
-      sortSel + '<div class="note" style="margin-bottom:12px;background:#f8fbff;border-color:#cbd7e5;color:#16243a"><b>⚡ Quick 1-Tap Entry Boost (' + state.asOf + '):</b> ' + state.people.slice(0,6).map(p => '<button class="btn light" style="padding:4px 8px;font-size:11px;margin:2px" onclick="quickBoostSo(\'' + p.id + '\',0,1,0,0)" title="+1 FTD Case for ' + esc(p.name) + '">+1c ' + esc(p.name.split(' ')[0]) + '</button>').join('') + '</div>' +
+        '<div class="flex">' +
+          '<button class="btn light" onclick="openBulkTrackerPasteModal()" title="Copy-paste multiple SOs at once">📋 Bulk Paste Update</button>' +
+          '<button class="btn light" onclick="syncMtdFromPunchedLoans()" title="Align SO MTD & Cases from Punched Loans">🔗 Sync MTD from Loans</button>' +
+          '<button class="btn gold" onclick="persist();render();toast('💾 All Tracker changes saved & synced!')">💾 Save & Sync All</button>' +
+          '<span class="pill info">' + list.length + ' SO</span>' +
+        '</div>' +
+      '</div>' +
+      '<div class="note" style="margin-bottom:10px"><b>Reconciliation Summary (' + MONTH_NAMES[getMonth()-1] + '):</b> Reporting MTD = <b>₹' + fmt(s.mtdL) + ' L</b> | System Punched MIS = <b>₹' + fmt(sysSum.amount) + ' L</b> (' + sysSum.cases + ' cases) | Variance = <b style="color:' + (Math.abs(varAmt)<0.01 ? 'var(--green)' : 'var(--red)') + '">₹' + fmt(varAmt) + ' L</b></div>' +
+      '<div class="note" style="margin-bottom:10px;background:#eef6ff;border-color:#b9d2f5;color:#1e40af">⚡ <b>Smooth Entry Active:</b> Type karne par page jump nahi hoga, <b>Enter</b> dabane par cursor seedha agle SO par jayega, aur kisi bhi <b>SO Name</b> par tap karke 1-Tap Quick Edit Card khol sakte hain.</div>' +
+      '<div class="flex between" style="align-items:flex-end;margin-bottom:8px">' +
+        sortSel +
+        '<div class="trk-view-pills">' +
+          '<button class="btn ' + (trackerColView==='ALL'?'gold':'light') + '" onclick="trackerColView='ALL';render()">📊 All Columns</button>' +
+          '<button class="btn ' + (trackerColView==='GL'?'gold':'light') + '" onclick="trackerColView='GL';render()">🥇 Gold Loan Only</button>' +
+          '<button class="btn ' + (trackerColView==='CROSS'?'gold':'light') + '" onclick="trackerColView='CROSS';render()">🛡️ Insurance & Leads</button>' +
+        '</div>' +
+      '</div>' +
       (isMobileMode() ? (
         '<div class="mob-so-list">' +
         list.map(p => {
@@ -2094,36 +2345,43 @@ function viewTracker(){
           const insP = insList.find(x => x.id === p.id) || { insFtdPolicies:0, insFtdPremium:0, insMtdPolicies:0, insMtdPremium:0 };
           const todayE = entry(p.id, state.asOf);
           const rawMtdL = Number((num(p.mtdL)).toFixed(2));
-          return '<div class="mob-so-card">' +
+          const isUpd = trackerUpdatedTodaySet.has(String(p.id));
+          return '<div class="mob-so-card" data-so-card="' + p.id + '" style="' + (isUpd ? 'border-color:#0f9d63' : '') + '">' +
             '<div class="mob-so-head">' +
-              '<div><div class="mob-so-title">' + esc(p.name) + '</div>' +
-              '<div class="mob-so-sub">' + esc(p.cluster) + ' • ' + (p.salJustified ? '<span style="color:var(--green);font-weight:800">✅ Salary OK</span>' : '<span style="color:var(--red);font-weight:750">⚠️ ' + fmt(p.salPct,0) + '% Base</span>') + '</div></div>' +
-              '<span class="pill ' + (p.pct>=100?'good':(p.pct>=50?'info':'warn')) + '">' + fmt(p.pct,1) + '% Ach</span>' +
+              '<div onclick="openSoQuickEditModal('' + p.id + '')" style="cursor:pointer">' +
+                '<div class="mob-so-title">' + esc(p.name) + ' <span style="font-size:11px;color:var(--blue)">✏️</span> <span id="trk-saved-badge-' + p.id + '" class="pill good" style="display:' + (isUpd ? 'inline-block' : 'none') + '">✓ Saved</span></div>' +
+                '<div class="mob-so-sub">' + esc(p.cluster) + ' • <span id="trk-sal-' + p.id + '">' + (p.salJustified ? '<span style="color:var(--green);font-weight:800">✅ Salary OK</span>' : '<span style="color:var(--red);font-weight:750">⚠️ ' + fmt(p.salPct,0) + '% Base</span>') + '</span></div>' +
+              '</div>' +
+              '<span id="mob-ach-' + p.id + '" class="pill ' + (p.pct>=100?'good':(p.pct>=50?'info':'warn')) + '">' + fmt(p.pct,1) + '% Ach</span>' +
             '</div>' +
             '<div class="mob-so-metrics">' +
-              '<div><span>Target / Gap</span><b>₹' + fmt(p.target,0) + 'L / ₹' + fmt(p.gap,1) + 'L</b></div>' +
-              '<div><span>Req DRR</span><b style="color:#b45309">₹' + fmt(p.reqDRR) + ' L/d</b></div>' +
-              '<div onclick="openSoLoanCasesModal(\'' + p.id + '\')" style="cursor:pointer"><span>System MIS 🔍</span><b style="color:var(--blue)">₹' + fmt(sysP.amount) + 'L (' + sysP.cases + ')</b></div>' +
+              '<div><span>Target / Gap</span><b id="mob-gap-' + p.id + '">₹' + fmt(p.target,0) + 'L / ₹' + fmt(p.gap,1) + 'L</b></div>' +
+              '<div><span>Req DRR</span><b id="mob-drr-' + p.id + '" style="color:#b45309">₹' + fmt(p.reqDRR) + ' L/d</b></div>' +
+              '<div onclick="openSoLoanCasesModal('' + p.id + '')" style="cursor:pointer"><span>System MIS 🔍</span><b style="color:var(--blue)">₹' + fmt(sysP.amount) + 'L (' + sysP.cases + ')</b></div>' +
             '</div>' +
             '<div class="mob-inp-grid">' +
-              '<div class="mob-inp-box"><label>FTD Cases</label><input type="number" inputmode="numeric" min="0" step="1" data-cell-key="trk-' + p.id + '-ftdc" value="' + num(p.ftdC) + '" onfocus="this.select()" onchange="editDaily(\'' + p.id + '\',\'cases\',this.value)"></div>' +
-              '<div class="mob-inp-box"><label>FTD Amount (₹L)</label><input type="number" inputmode="decimal" min="0" step="0.01" data-cell-key="trk-' + p.id + '-ftdl" value="' + num(p.ftdL) + '" onfocus="this.select()" onchange="editDaily(\'' + p.id + '\',\'amount\',this.value)"></div>' +
-              '<div class="mob-inp-box"><label>MTD Cases</label><input type="number" inputmode="numeric" min="0" step="1" data-cell-key="trk-' + p.id + '-mtdc" value="' + num(p.mtdC) + '" onfocus="this.select()" onchange="editMTD(\'' + p.id + '\',\'cases\',this.value)"></div>' +
-              '<div class="mob-inp-box"><label>Reporting MTD (₹L)</label><input type="number" inputmode="decimal" min="0" step="0.01" data-cell-key="trk-' + p.id + '-mtdl" value="' + rawMtdL + '" onfocus="this.select()" onchange="editMTD(\'' + p.id + '\',\'amount\',this.value)"></div>' +
-              '<div class="mob-inp-box"><label>BT Logins</label><input type="number" inputmode="numeric" min="0" step="1" data-cell-key="trk-' + p.id + '-bt" value="' + num(todayE.btLogins) + '" onfocus="this.select()" onchange="editDaily(\'' + p.id + '\',\'btLogins\',this.value)"></div>' +
-              '<div class="mob-inp-box"><label>Retail Leads</label><input type="number" inputmode="numeric" min="0" step="1" data-cell-key="trk-' + p.id + '-rl" value="' + num(todayE.retailLeads) + '" onfocus="this.select()" onchange="editDaily(\'' + p.id + '\',\'retailLeads\',this.value)"></div>' +
-              '<div class="mob-inp-box"><label>Ins FTD Pol / ₹</label><div style="display:flex;gap:4px"><input type="number" inputmode="numeric" min="0" step="1" placeholder="Pol" data-cell-key="trk-' + p.id + '-ifp" value="' + num(insP.insFtdPolicies) + '" onfocus="this.select()" onchange="editInsuranceDaily(\'' + p.id + '\',\'policies\',this.value)" style="width:42%"><input type="number" inputmode="numeric" min="0" step="1" placeholder="₹" data-cell-key="trk-' + p.id + '-ifa" value="' + num(insP.insFtdPremium) + '" onfocus="this.select()" onchange="editInsuranceDaily(\'' + p.id + '\',\'premium\',this.value)" style="width:58%"></div></div>' +
-              '<div class="mob-inp-box"><label>Ins MTD Pol / ₹</label><div style="display:flex;gap:4px"><input type="number" inputmode="numeric" min="0" step="1" placeholder="Pol" data-cell-key="trk-' + p.id + '-imp" value="' + num(insP.insMtdPolicies) + '" onfocus="this.select()" onchange="editInsuranceMTD(\'' + p.id + '\',\'policies\',this.value)" style="width:42%"><input type="number" inputmode="numeric" min="0" step="1" placeholder="₹" data-cell-key="trk-' + p.id + '-ima" value="' + num(insP.insMtdPremium) + '" onfocus="this.select()" onchange="editInsuranceMTD(\'' + p.id + '\',\'premium\',this.value)" style="width:58%"></div></div>' +
+              (showGl ? (
+                '<div class="mob-inp-box"><label>FTD Cases</label><input type="number" inputmode="numeric" min="0" step="1" data-cell-key="trk-' + p.id + '-ftdc" value="' + num(p.ftdC) + '" onfocus="this.select()" onkeydown="handleTrackerKeyNav(event,'' + p.id + '','ftdc')" onchange="editDaily('' + p.id + '','cases',this.value,true)"></div>' +
+                '<div class="mob-inp-box"><label>FTD Amount (₹L)</label><input type="number" inputmode="decimal" min="0" step="0.01" data-cell-key="trk-' + p.id + '-ftdl" value="' + num(p.ftdL) + '" onfocus="this.select()" onkeydown="handleTrackerKeyNav(event,'' + p.id + '','ftdl')" onchange="editDaily('' + p.id + '','amount',this.value,true)"></div>' +
+                '<div class="mob-inp-box"><label>MTD Cases</label><input type="number" inputmode="numeric" min="0" step="1" data-cell-key="trk-' + p.id + '-mtdc" value="' + num(p.mtdC) + '" onfocus="this.select()" onkeydown="handleTrackerKeyNav(event,'' + p.id + '','mtdc')" onchange="editMTD('' + p.id + '','cases',this.value,true)"></div>' +
+                '<div class="mob-inp-box"><label>Reporting MTD (₹L)</label><input type="number" inputmode="decimal" min="0" step="0.01" data-cell-key="trk-' + p.id + '-mtdl" value="' + rawMtdL + '" onfocus="this.select()" onkeydown="handleTrackerKeyNav(event,'' + p.id + '','mtdl')" onchange="editMTD('' + p.id + '','amount',this.value,true)"></div>'
+              ) : '') +
+              (showCross ? (
+                '<div class="mob-inp-box"><label>BT Logins</label><input type="number" inputmode="numeric" min="0" step="1" data-cell-key="trk-' + p.id + '-bt" value="' + num(todayE.btLogins) + '" onfocus="this.select()" onkeydown="handleTrackerKeyNav(event,'' + p.id + '','bt')" onchange="editDaily('' + p.id + '','btLogins',this.value,true)"></div>' +
+                '<div class="mob-inp-box"><label>Retail Leads</label><input type="number" inputmode="numeric" min="0" step="1" data-cell-key="trk-' + p.id + '-rl" value="' + num(todayE.retailLeads) + '" onfocus="this.select()" onkeydown="handleTrackerKeyNav(event,'' + p.id + '','rl')" onchange="editDaily('' + p.id + '','retailLeads',this.value,true)"></div>' +
+                '<div class="mob-inp-box"><label>Ins FTD Pol / ₹</label><div style="display:flex;gap:4px"><input type="number" inputmode="numeric" min="0" step="1" placeholder="Pol" data-cell-key="trk-' + p.id + '-ifp" value="' + num(insP.insFtdPolicies) + '" onfocus="this.select()" onchange="editInsuranceDaily('' + p.id + '','policies',this.value,true)" style="width:42%"><input type="number" inputmode="numeric" min="0" step="1" placeholder="₹" data-cell-key="trk-' + p.id + '-ifa" value="' + num(insP.insFtdPremium) + '" onfocus="this.select()" onchange="editInsuranceDaily('' + p.id + '','premium',this.value,true)" style="width:58%"></div></div>' +
+                '<div class="mob-inp-box"><label>Ins MTD Pol / ₹</label><div style="display:flex;gap:4px"><input type="number" inputmode="numeric" min="0" step="1" placeholder="Pol" data-cell-key="trk-' + p.id + '-imp" value="' + num(insP.insMtdPolicies) + '" onfocus="this.select()" onchange="editInsuranceMTD('' + p.id + '','policies',this.value,true)" style="width:42%"><input type="number" inputmode="numeric" min="0" step="1" placeholder="₹" data-cell-key="trk-' + p.id + '-ima" value="' + num(insP.insMtdPremium) + '" onfocus="this.select()" onchange="editInsuranceMTD('' + p.id + '','premium',this.value,true)" style="width:58%"></div></div>'
+              ) : '') +
             '</div>' +
           '</div>';
         }).join('') +
         '</div>'
       ) : (
-      '<div class="scroll"><table><thead><tr>' +
-        '<th>SO / Cluster</th><th>Base Target ₹L (Salary)</th><th>Target ₹L</th><th>FTD Cases</th><th>FTD ₹L</th>' +
-        '<th>BT Logins</th><th>Retail Leads</th>' +
-        '<th>Ins FTD Pol</th><th>Ins FTD ₹</th><th>Ins MTD Pol (Edit)</th><th>Ins MTD ₹ (Edit)</th>' +
-        '<th>MTD Cases (Edit)</th><th>Reporting MTD ₹L (Edit)</th><th>System Punched ₹L</th><th>Variance ₹L</th><th>Ach %</th><th>Gap ₹L</th><th>Req DRR</th><th>Trend</th>' +
+      '<div class="scroll"><table style="min-width:' + (trackerColView==='ALL' ? '1380px' : '820px') + '"><thead><tr>' +
+        '<th>SO / Cluster (Tap to Quick Edit)</th>' +
+        (showGl ? '<th>Base Target ₹L</th><th>Target ₹L</th><th>FTD Cases</th><th>FTD ₹L</th>' : '') +
+        (showCross ? '<th>BT Logins</th><th>Retail Leads</th><th>Ins FTD Pol</th><th>Ins FTD ₹</th><th>Ins MTD Pol</th><th>Ins MTD ₹</th>' : '') +
+        (showGl ? '<th>MTD Cases</th><th>Reporting MTD ₹L</th><th>System Punched ₹L</th><th>Variance ₹L</th><th>Ach %</th><th>Gap ₹L</th><th>Req DRR</th><th>Trend</th>' : '') +
       '</tr></thead><tbody>' +
       list.map(p => {
         const sysP = systemPunchedSummary(p.id, ym);
@@ -2132,34 +2390,42 @@ function viewTracker(){
         const diffBadge = Math.abs(diff) < 0.01 ? '<span class="pill good">Match (0)</span>' : '<span class="pill bad">Diff: ₹' + fmt(diff) + 'L</span>';
         const todayE = entry(p.id, state.asOf);
         const rawMtdL = Number((num(p.mtdL)).toFixed(2));
-        return '<tr>' +
-          '<td><b>' + esc(p.name) + '</b><div class="muted">' + esc(p.cluster) + ' • ' + (p.salJustified ? '<span style="color:var(--green);font-weight:800">✅ Salary Justified</span>' : '<span style="color:var(--red);font-weight:750">⚠️ ' + fmt(p.salPct,0) + '% of Base</span>') + '</div></td>' +
-          '<td><input type="number" inputmode="decimal" min="0" step="0.01" data-cell-key="trk-' + p.id + '-base" value="' + num(p.baseTarget) + '" onfocus="this.select()" onchange="editPerson(\'' + p.id + '\',\'baseTarget\',this.value)" title="Edit Base Target (Salary Justification)"></td>' +
-          '<td><input type="number" inputmode="decimal" min="0" step="0.01" data-cell-key="trk-' + p.id + '-tgt" value="' + num(p.target) + '" onfocus="this.select()" onchange="editPerson(\'' + p.id + '\',\'target\',this.value)" title="Edit Stretch Target"></td>' +
-          '<td><input type="number" inputmode="numeric" min="0" step="1" data-cell-key="trk-' + p.id + '-ftdc" value="' + num(p.ftdC) + '" onfocus="this.select()" onchange="editDaily(\'' + p.id + '\',\'cases\',this.value)" title="Edit FTD Cases"></td>' +
-          '<td><input type="number" inputmode="decimal" min="0" step="0.01" data-cell-key="trk-' + p.id + '-ftdl" value="' + num(p.ftdL) + '" onfocus="this.select()" onchange="editDaily(\'' + p.id + '\',\'amount\',this.value)" title="Edit FTD Amount"></td>' +
-          '<td><input type="number" inputmode="numeric" min="0" step="1" data-cell-key="trk-' + p.id + '-bt" value="' + num(todayE.btLogins) + '" onfocus="this.select()" onchange="editDaily(\'' + p.id + '\',\'btLogins\',this.value)" title="Edit FTD BT Logins"></td>' +
-          '<td><input type="number" inputmode="numeric" min="0" step="1" data-cell-key="trk-' + p.id + '-rl" value="' + num(todayE.retailLeads) + '" onfocus="this.select()" onchange="editDaily(\'' + p.id + '\',\'retailLeads\',this.value)" title="Edit FTD Retail Leads"></td>' +
-          '<td><input type="number" inputmode="numeric" min="0" step="1" data-cell-key="trk-' + p.id + '-ifp" value="' + num(insP.insFtdPolicies) + '" onfocus="this.select()" onchange="editInsuranceDaily(\'' + p.id + '\',\'policies\',this.value)" title="Edit Insurance FTD Policies"></td>' +
-          '<td><input type="number" inputmode="numeric" min="0" step="1" data-cell-key="trk-' + p.id + '-ifa" value="' + num(insP.insFtdPremium) + '" onfocus="this.select()" onchange="editInsuranceDaily(\'' + p.id + '\',\'premium\',this.value)" title="Edit Insurance FTD Premium"></td>' +
-          '<td><input type="number" inputmode="numeric" min="0" step="1" data-cell-key="trk-' + p.id + '-imp" value="' + num(insP.insMtdPolicies) + '" onfocus="this.select()" onchange="editInsuranceMTD(\'' + p.id + '\',\'policies\',this.value)" title="Edit Insurance MTD Policies"></td>' +
-          '<td><input type="number" inputmode="numeric" min="0" step="1" data-cell-key="trk-' + p.id + '-ima" value="' + num(insP.insMtdPremium) + '" onfocus="this.select()" onchange="editInsuranceMTD(\'' + p.id + '\',\'premium\',this.value)" title="Edit Insurance MTD Premium"></td>' +
-          '<td><input type="number" inputmode="numeric" min="0" step="1" data-cell-key="trk-' + p.id + '-mtdc" value="' + num(p.mtdC) + '" onfocus="this.select()" onchange="editMTD(\'' + p.id + '\',\'cases\',this.value)" title="Edit MTD Cases"></td>' +
-          '<td><input type="number" inputmode="decimal" min="0" step="0.01" data-cell-key="trk-' + p.id + '-mtdl" value="' + rawMtdL + '" onfocus="this.select()" onchange="editMTD(\'' + p.id + '\',\'amount\',this.value)" title="Edit Reporting MTD Amount"></td>' +
-          '<td style="cursor:pointer;background:#f8fbff" onclick="openSoLoanCasesModal(\'' + p.id + '\')" title="Click to view case-wise loan details"><b>₹' + fmt(sysP.amount) + ' L</b><div class="muted" style="color:var(--blue);font-weight:750">' + sysP.cases + ' cases (View 🔍)</div></td>' +
-          '<td>' + diffBadge + '</td>' +
-          '<td><b>' + fmt(p.pct,1) + '%</b></td>' +
-          '<td>' + fmt(p.gap) + '</td>' +
-          '<td>' + fmt(p.reqDRR) + '</td>' +
-          '<td>' + sparkline(p.id) + '</td>' +
+        const isUpd = trackerUpdatedTodaySet.has(String(p.id));
+        return '<tr data-so-row="' + p.id + '" class="' + (isUpd ? 'trk-row-updated' : '') + '">' +
+          '<td><a class="so-tap-link" onclick="openSoQuickEditModal('' + p.id + '')" title="Open 1-Tap Quick Update Card"><b>' + esc(p.name) + '</b> <span style="font-size:11px;color:var(--blue)">✏️</span></a> <span id="trk-saved-badge-' + p.id + '" class="pill good" style="display:' + (isUpd ? 'inline-block' : 'none') + '">✓ Saved</span><div class="muted">' + esc(p.cluster) + ' • <span id="trk-sal-' + p.id + '">' + (p.salJustified ? '<span style="color:var(--green);font-weight:800">✅ Salary Justified</span>' : '<span style="color:var(--red);font-weight:750">⚠️ ' + fmt(p.salPct,0) + '% of Base</span>') + '</span></div></td>' +
+          (showGl ? (
+            '<td><input type="number" inputmode="decimal" min="0" step="0.01" data-cell-key="trk-' + p.id + '-base" value="' + num(p.baseTarget) + '" onfocus="this.select()" onkeydown="handleTrackerKeyNav(event,'' + p.id + '','base')" onchange="editPerson('' + p.id + '','baseTarget',this.value,true)" title="Edit Base Target"></td>' +
+            '<td><input type="number" inputmode="decimal" min="0" step="0.01" data-cell-key="trk-' + p.id + '-tgt" value="' + num(p.target) + '" onfocus="this.select()" onkeydown="handleTrackerKeyNav(event,'' + p.id + '','tgt')" onchange="editPerson('' + p.id + '','target',this.value,true)" title="Edit Stretch Target"></td>' +
+            '<td><input type="number" inputmode="numeric" min="0" step="1" data-cell-key="trk-' + p.id + '-ftdc" value="' + num(p.ftdC) + '" onfocus="this.select()" onkeydown="handleTrackerKeyNav(event,'' + p.id + '','ftdc')" onchange="editDaily('' + p.id + '','cases',this.value,true)" title="Edit FTD Cases"></td>' +
+            '<td><input type="number" inputmode="decimal" min="0" step="0.01" data-cell-key="trk-' + p.id + '-ftdl" value="' + num(p.ftdL) + '" onfocus="this.select()" onkeydown="handleTrackerKeyNav(event,'' + p.id + '','ftdl')" onchange="editDaily('' + p.id + '','amount',this.value,true)" title="Edit FTD Amount"></td>'
+          ) : '') +
+          (showCross ? (
+            '<td><input type="number" inputmode="numeric" min="0" step="1" data-cell-key="trk-' + p.id + '-bt" value="' + num(todayE.btLogins) + '" onfocus="this.select()" onkeydown="handleTrackerKeyNav(event,'' + p.id + '','bt')" onchange="editDaily('' + p.id + '','btLogins',this.value,true)" title="Edit FTD BT Logins"></td>' +
+            '<td><input type="number" inputmode="numeric" min="0" step="1" data-cell-key="trk-' + p.id + '-rl" value="' + num(todayE.retailLeads) + '" onfocus="this.select()" onkeydown="handleTrackerKeyNav(event,'' + p.id + '','rl')" onchange="editDaily('' + p.id + '','retailLeads',this.value,true)" title="Edit FTD Retail Leads"></td>' +
+            '<td><input type="number" inputmode="numeric" min="0" step="1" data-cell-key="trk-' + p.id + '-ifp" value="' + num(insP.insFtdPolicies) + '" onfocus="this.select()" onkeydown="handleTrackerKeyNav(event,'' + p.id + '','ifp')" onchange="editInsuranceDaily('' + p.id + '','policies',this.value,true)" title="Edit Insurance FTD Policies"></td>' +
+            '<td><input type="number" inputmode="numeric" min="0" step="1" data-cell-key="trk-' + p.id + '-ifa" value="' + num(insP.insFtdPremium) + '" onfocus="this.select()" onkeydown="handleTrackerKeyNav(event,'' + p.id + '','ifa')" onchange="editInsuranceDaily('' + p.id + '','premium',this.value,true)" title="Edit Insurance FTD Premium"></td>' +
+            '<td><input type="number" inputmode="numeric" min="0" step="1" data-cell-key="trk-' + p.id + '-imp" value="' + num(insP.insMtdPolicies) + '" onfocus="this.select()" onkeydown="handleTrackerKeyNav(event,'' + p.id + '','imp')" onchange="editInsuranceMTD('' + p.id + '','policies',this.value,true)" title="Edit Insurance MTD Policies"></td>' +
+            '<td><input type="number" inputmode="numeric" min="0" step="1" data-cell-key="trk-' + p.id + '-ima" value="' + num(insP.insMtdPremium) + '" onfocus="this.select()" onkeydown="handleTrackerKeyNav(event,'' + p.id + '','ima')" onchange="editInsuranceMTD('' + p.id + '','premium',this.value,true)" title="Edit Insurance MTD Premium"></td>'
+          ) : '') +
+          (showGl ? (
+            '<td><input type="number" inputmode="numeric" min="0" step="1" data-cell-key="trk-' + p.id + '-mtdc" value="' + num(p.mtdC) + '" onfocus="this.select()" onkeydown="handleTrackerKeyNav(event,'' + p.id + '','mtdc')" onchange="editMTD('' + p.id + '','cases',this.value,true)" title="Edit MTD Cases"></td>' +
+            '<td><input type="number" inputmode="decimal" min="0" step="0.01" data-cell-key="trk-' + p.id + '-mtdl" value="' + rawMtdL + '" onfocus="this.select()" onkeydown="handleTrackerKeyNav(event,'' + p.id + '','mtdl')" onchange="editMTD('' + p.id + '','amount',this.value,true)" title="Edit Reporting MTD Amount"></td>' +
+            '<td style="cursor:pointer;background:#f8fbff" onclick="openSoLoanCasesModal('' + p.id + '')" title="Click to view case-wise loan details"><b>₹' + fmt(sysP.amount) + ' L</b><div class="muted" style="color:var(--blue);font-weight:750">' + sysP.cases + ' cases (View 🔍)</div></td>' +
+            '<td id="trk-var-' + p.id + '">' + diffBadge + '</td>' +
+            '<td><b id="trk-ach-' + p.id + '">' + fmt(p.pct,1) + '%</b></td>' +
+            '<td id="trk-gap-' + p.id + '">' + fmt(p.gap) + '</td>' +
+            '<td id="trk-drr-' + p.id + '">' + fmt(p.reqDRR) + '</td>' +
+            '<td>' + sparkline(p.id) + '</td>'
+          ) : '') +
         '</tr>';
       }).join('') +
       '</tbody></table></div>')) +
       '<div class="actions">' +
-        '<span class="pill">Filtered total reporting: ₹' + fmt(s.mtdL) + ' L • ' + s.mtdC + ' cases</span>' +
-        '<button class="btn gold" onclick="persist();render();toast(\'💾 All Tracker changes saved successfully!\')">💾 Save Tracker Changes</button>' +
-        '<button class="btn gold" onclick="setTab(\'loans\')">+ Punch Loan in System →</button>' +
-        '<button class="btn light" onclick="setTab(\'deepdive\')">SO Deep Dive →</button>' +
+        '<span id="trkFilteredPill" class="pill">Filtered total reporting: ₹' + fmt(s.mtdL) + ' L • ' + s.mtdC + ' cases</span>' +
+        '<button class="btn gold" onclick="persist();render();toast('💾 All Tracker changes saved & synced!')">💾 Save & Sync All</button>' +
+        '<button class="btn light" onclick="openBulkTrackerPasteModal()">📋 Bulk Paste Update</button>' +
+        '<button class="btn gold" onclick="setTab('loans')">+ Punch Loan in System →</button>' +
+        '<button class="btn light" onclick="setTab('deepdive')">SO Deep Dive →</button>' +
       '</div>' +
     '</div>';
 }
@@ -4305,6 +4571,18 @@ function viewRetailLeads(){
         '<button class="btn" onclick="syncNowFull()">🔄 Sync Now</button></div>' +
     '</div>' +
   '</div>' +
+  '<div class="panel" style="border-left:4px solid var(--gold)">' +
+    '<div class="flex between"><h2>🔗 SO Portal Quick Links (Loan Punching • Lead Updation • Retail Login)</h2>' +
+      '<button class="btn gold" onclick="addMasterSoQuickLink()">+ Add Link</button></div>' +
+    '<div class="note" style="margin-bottom:10px">Yahan jo bhi URLs (Google Forms, Bank Login Links, CRM Links) set karenge, woh sabhi SOs ke <b>SO Portal</b> me automatic sync ho jayenge. URL khali chhodne par SO Portal ke andar hi form/tracker par jump karega.</div>' +
+    getMasterSoQuickLinks().map((ql, qi) =>
+      '<div class="formgrid" style="margin-bottom:8px;align-items:end">' +
+        '<div class="field"><label>Button Title #' + (qi+1) + '</label><input type="text" value="' + esc(ql.title) + '" onchange="updateMasterSoQuickLink(' + qi + ',\'title\',this.value)"></div>' +
+        '<div class="field" style="grid-column:span 3"><label>Target URL (Optional — Paste Link)</label><input type="url" value="' + esc(ql.url || '') + '" placeholder="https://... (Leave blank for in-portal jump)" onchange="updateMasterSoQuickLink(' + qi + ',\'url\',this.value)"></div>' +
+        '<div class="field"><button class="btn danger" onclick="removeMasterSoQuickLink(' + qi + ')">✕ Remove</button></div>' +
+      '</div>'
+    ).join('') +
+  '</div>' +
   '<div class="panel"><h2>📋 Retail Leads • Complete Funnel & Follow-up Tracking</h2>' +
     '<div class="grid3" style="margin-bottom:14px">' +
       '<div class="kpi blue"><div class="kpi-body"><label>FTD / MTD Leads</label><strong>' + todayLeads.length + ' / ' + monthLeads.length + '</strong><small>' + loggedInCount + ' Logins • ' + disbursedCount + ' Disbursed</small></div></div>' +
@@ -4472,7 +4750,8 @@ async function pushMasterToCloud(silent = true){
         holidays: state.holidays,
         manualAttendance: state.manualAttendance || {},
         commitments: state.commitments || {},
-        retailLeadsList: state.retailLeadsList || []
+        retailLeadsList: state.retailLeadsList || [],
+        soQuickLinks: getMasterSoQuickLinks()
       }
     };
     await fetch(url, {
@@ -6046,6 +6325,42 @@ async function shareAskDrrJpegNative(){
   }, 'image/jpeg', 0.96);
 }
 
+
+/* ================= V68 SO PORTAL QUICK LINKS MANAGER ================= */
+const DEFAULT_SO_QUICK_LINKS = [
+  { id: 'ql_loan_punch', icon: '📝', title: 'Loan Punching', sub: 'Open Loan Punching Portal / Form', url: '', fallbackTarget: 'submitRetailLeadPanel', presetProduct: 'Gold Loan (Fresh)' },
+  { id: 'ql_lead_update', icon: '🔄', title: 'Lead Updation', sub: 'Update Login Date, Follow-up & Status', url: '', fallbackTarget: 'myRetailLeadsPanel', presetProduct: '' },
+  { id: 'ql_retail_login', icon: '🏦', title: 'Retail Lead Login', sub: 'Submit & Login Retail Lead (HL/LAP/BL/PL)', url: '', fallbackTarget: 'submitRetailLeadPanel', presetProduct: 'Home Loan (HL)' }
+];
+function getMasterSoQuickLinks(){
+  if (!Array.isArray(state.soQuickLinks) || !state.soQuickLinks.length){
+    state.soQuickLinks = clone(DEFAULT_SO_QUICK_LINKS);
+  }
+  return state.soQuickLinks;
+}
+function updateMasterSoQuickLink(idx, field, val){
+  const list = getMasterSoQuickLinks();
+  if (!list[idx]) return;
+  list[idx][field] = String(val || '').trim();
+  persist();
+  toast('✅ SO Portal Quick Link updated & synced!');
+}
+function addMasterSoQuickLink(){
+  const list = getMasterSoQuickLinks();
+  list.push({ id: 'ql_' + Date.now(), icon: '🔗', title: 'New Action Link', sub: 'External / Internal Link', url: '', fallbackTarget: 'submitRetailLeadPanel' });
+  persist();
+  render();
+  toast('+ Added new Quick Link for SO Portal');
+}
+function removeMasterSoQuickLink(idx){
+  const list = getMasterSoQuickLinks();
+  if (list.length <= 1){ toast('At least 1 quick link required'); return; }
+  list.splice(idx, 1);
+  persist();
+  render();
+  toast('Quick link removed');
+}
+
 /* ================= BOOT ================= */
 applyTheme();
 applyUiMode();
@@ -6059,11 +6374,11 @@ if (getCloudUrl()) { setTimeout(() => pullFromCloud(false), 600); }
 
 <script>
 if ('caches' in window) {
-  caches.keys().then(keys => keys.forEach(k => { if (k !== 'gl-command-v67') caches.delete(k); }));
+  caches.keys().then(keys => keys.forEach(k => { if (k !== 'gl-command-v69') caches.delete(k); }));
 }
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('sw.js?v=67').then(reg => {
+    navigator.serviceWorker.register('sw.js?v=69').then(reg => {
       reg.update();
     }).catch(() => {});
   });

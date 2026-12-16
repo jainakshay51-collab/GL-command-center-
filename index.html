@@ -475,7 +475,7 @@ html[data-uimode="mobile"] #mobileBottomNav{
     <div>
       <div class="brand">Manipal • Rajasthan</div>
       <div class="headline">GL Business Command Center</div>
-      <div class="sub" id="headerSubtitle">November 2026 • SO-wise Performance Intelligence • v72 Insurance Target vs Achievement HD JPEG Poster + Fast SO Tracker</div>
+      <div class="sub" id="headerSubtitle">November 2026 • SO-wise Performance Intelligence • v74 Date-Wise Loan Disbursement Log + MTD Excel & Insurance Poster</div>
     </div>
     <div class="header-actions">
       <button class="mode-btn" id="uiModeToggleBtn" onclick="toggleUiMode()" title="Switch between Desktop Mode & Mobile Mode">📱 Mobile Mode</button>
@@ -1640,7 +1640,7 @@ function showKpis(){
   const curDayNum = state.asOf.slice(8);
   const subtitle = $('headerSubtitle');
   if (subtitle) {
-    subtitle.textContent = curMonthName + ' ' + getYear() + ' • SO-wise Performance Intelligence • v72 Insurance Target vs Achievement HD JPEG Poster + Fast SO Tracker';
+    subtitle.textContent = curMonthName + ' ' + getYear() + ' • SO-wise Performance Intelligence • v74 Date-Wise Loan Disbursement Log + MTD Excel & Insurance Poster';
   }
 
     const drrVal = remaining() ? Math.max(0, target - s.mtdL) / remaining() : Math.max(0, target - s.mtdL);
@@ -1829,7 +1829,7 @@ function viewLoans(){
     '</div>' +
   '</div>' +
   '<div class="panel"><div class="flex between"><h2>📋 Punched Loans Ledger</h2>' +
-    '<span class="pill good">Total Punched: ₹' + fmt(totalAmt) + ' L (' + state.loans.length + ' cases)</span></div>' +
+    '<div class="flex"><span class="pill good">Total Punched: ₹' + fmt(totalAmt) + ' L (' + state.loans.length + ' cases)</span><button class="btn gold" onclick="downloadMtdDisbursementExcel()">📊 Download MTD Excel</button><button class="btn" onclick="window.open(\'https://wa.me/?text=\'+encodeURIComponent(getMtdDisbursementWhatsAppText()),\'_blank\')">📲 WhatsApp MTD</button></div></div>' +
     '<div class="scroll"><table><thead><tr>' +
       '<th>Bank Name</th><th>Loan A/c No</th><th>Loan Amount (₹L)</th><th>Loan Date</th><th>Case Done By (SO)</th><th>Status</th><th>Source</th><th></th>' +
     '</tr></thead><tbody>' +
@@ -2422,6 +2422,8 @@ function viewTracker(){
       '<div class="actions">' +
         '<span id="trkFilteredPill" class="pill">Filtered total reporting: ₹' + fmt(s.mtdL) + ' L • ' + s.mtdC + ' cases</span>' +
         '<button class="btn gold" onclick="persist();render();toast(\'💾 All Tracker changes saved & synced!\')">💾 Save & Sync All</button>' +
+        '<button class="btn gold" onclick="downloadMtdDisbursementExcel()">📊 Export MTD Excel</button>' +
+        '<button class="btn" onclick="window.open(\'https://wa.me/?text=\'+encodeURIComponent(getMtdDisbursementWhatsAppText()),\'_blank\')">📲 Share MTD WhatsApp</button>' +
         '<button class="btn light" onclick="openBulkTrackerPasteModal()">📋 Bulk Paste Update</button>' +
         '<button class="btn gold" onclick="setTab(\'loans\')">+ Punch Loan in System →</button>' +
         '<button class="btn light" onclick="setTab(\'deepdive\')">SO Deep Dive →</button>' +
@@ -2732,7 +2734,7 @@ function viewCalendar(){
     '</div>' +
   '</div>' +
   '<div class="panel"><h2>📈 Daily Trend</h2>' + trendChart() + '</div>' +
-  '<div class="panel"><h2>📆 Date-wise Totals</h2>' +
+  '<div class="panel"><div class="flex between"><h2>📆 Date-wise Totals</h2><button class="btn gold" onclick="setTab(\'dateloans\')">📅 View SO-Wise Date Details →</button></div>' +
     '<div class="scroll"><table><thead><tr>' +
       '<th>Date</th><th>Status</th><th>Cases</th><th>Amount ₹L</th><th>Commitment ₹L</th><th>Variance ₹L</th><th></th>' +
     '</tr></thead><tbody>' +
@@ -3006,6 +3008,8 @@ function reportText(id){
   if (id === 'zero_drr') return zeroAndLowDrrWhatsAppText();
   if (id === 'ask_drr') return wizardWhatsAppText();
   if (id === 'ins_only') return insuranceStandaloneWhatsAppText();
+  if (id === 'mtd_disb') return getMtdDisbursementWhatsAppText();
+  if (id === 'date_loans') return getDateWiseLoanWhatsAppText();
   const rs = id === 'all' ? rows() : rows().filter(p => p.id === id);
   const ins = id === 'all' ? insuranceRows() : insuranceRows().filter(p => p.id === id);
   const s = sums();
@@ -3058,6 +3062,8 @@ function viewReports(){
       '<select onchange="reportId=this.value;render()">' +
         '<option value="all" ' + (reportId === 'all' ? 'selected' : '') + '>Full Rajasthan Team Report</option>' +
         '<option value="ask_drr" ' + (reportId === 'ask_drr' ? 'selected' : '') + '>🎯 SO-wise Target & Ask DRR Report</option>' +
+        '<option value="mtd_disb" ' + (reportId === 'mtd_disb' ? 'selected' : '') + '>💰 MTD Loan Disbursement Report (SO + Bank + Cases)</option>' +
+        '<option value="date_loans" ' + (reportId === 'date_loans' ? 'selected' : '') + '>📅 Date-Wise Loan Disbursement Log (SO & Date)</option>' +
         '<option value="ins_only" ' + (reportId === 'ins_only' ? 'selected' : '') + '>🛡️ Insurance Target vs Achievement Report</option>' +
         '<option value="zero_drr" ' + (reportId === 'zero_drr' ? 'selected' : '') + '>🚨 Zero Sourcing (GL+Ins+Leads) & Low DRR Report</option>' +
         state.people.map(p =>
@@ -3074,6 +3080,8 @@ function viewReports(){
       '<button class="btn gold" onclick="generateAchievementRankingJpeg(true)">📸 Download SO Ranking HD JPEG</button>' +
       '<button class="btn light" onclick="fallbackCopy(commitmentVsActualText())">📊 Copy Commit vs. Actual</button>' +
       '<button class="btn light" onclick="fallbackCopy(stuckAndFollowUpDigestText())">📞 Copy Stuck & Follow-Ups</button>' +
+      '<button class="btn gold" onclick="downloadMtdDisbursementExcel()">📊 Download MTD Disbursement Excel</button>' +
+      '<button class="btn" onclick="window.open(\'https://wa.me/?text=\'+encodeURIComponent(getMtdDisbursementWhatsAppText()),\'_blank\')">📲 Share MTD Disbursal on WhatsApp</button>' +
       '<button class="btn light" onclick="downloadReport()">⬇ Download TXT</button>' +
     '</div>' +
     '<div id="askDrrJpegWrap" style="display:none;margin-bottom:14px;background:#0f172a;padding:12px;border-radius:12px;text-align:center">' +
@@ -3438,6 +3446,7 @@ const TABS = [
   ['broadcast',   '📢 WhatsApp Broadcast'],
   ['audit',       '🧾 Audit Trail'],
   ['loans',       '📝 Loan Punching'],
+  ['dateloans',   '📅 Date-Wise Loan Log'],
   ['bankmis',     '📊 Bank MIS'],
   ['recon',       '📂 MIS Auto-Recon'],
   ['tracker',     '⚡ SO Tracker'],
@@ -3472,6 +3481,7 @@ const VIEWS = {
   broadcast: viewBroadcast,
   audit: viewAuditTrail,
   loans: viewLoans,
+  dateloans: viewDateWiseLoans,
   bankmis: viewBankMis,
   recon: viewRecon,
   tracker: viewTracker,
@@ -6703,6 +6713,436 @@ async function shareInsurancePosterJpegNative(){
   }, 'image/jpeg', 0.96);
 }
 
+
+/* ================= V73 MTD LOAN DISBURSEMENT EXCEL & WHATSAPP EXPORT ================= */
+function getMtdDisbursementWhatsAppText(){
+  const ym = getYearMonth();
+  const dateStr = state.asOf.split('-').reverse().join('-');
+  const curMonthName = MONTH_NAMES[getMonth()-1];
+  const rs = rows().filter(p => p.status !== 'Exit').sort((a,b) => b.mtdL - a.mtdL);
+  const s = sums(rs);
+  const target = num(state.teamTarget);
+  const loans = (state.loans || []).filter(l => l.loanDate && l.loanDate.startsWith(ym) && l.loanDate <= state.asOf);
+  const bankList = getBankWiseSummary().filter(b => b.mtdAmount > 0 || b.mtdCases > 0);
+
+  let txt = '💰 *MTD LOAN DISBURSEMENT REPORT* 💰\n';
+  txt += '📅 *Month:* ' + curMonthName + ' ' + getYear() + ' (As on ' + dateStr + ')\n';
+  txt += '━━━━━━━━━━━━━━━━━━━━━\n';
+  txt += '🎯 *Team Target:* ₹' + fmt(target,0) + ' L (' + cr(target) + ')\n';
+  txt += '🚀 *Total MTD Disbursal:* ₹' + fmt(s.mtdL) + ' L (' + s.mtdC + ' Cases)\n';
+  txt += '⚡ *FTD Today:* ₹' + fmt(s.ftdL) + ' L (' + s.ftdC + ' Cases)\n';
+  txt += '📊 *Achievement:* ' + fmt(target ? 100*s.mtdL/target : 0, 1) + '% | *Gap:* ₹' + fmt(Math.max(0, target - s.mtdL)) + ' L\n';
+  txt += '━━━━━━━━━━━━━━━━━━━━━\n\n';
+
+  txt += '👤 *SO-WISE MTD DISBURSEMENT:*\n';
+  rs.forEach((p, i) => {
+    txt += (i+1) + '. *' + p.name + '* (' + p.cluster + ') — *₹' + fmt(p.mtdL) + ' L* (' + p.mtdC + 'c) | Tgt: ₹' + fmt(p.target,0) + 'L (' + fmt(p.pct,1) + '%)\n';
+  });
+
+  if (bankList.length){
+    txt += '\n🏦 *BANK-WISE MTD BREAKUP:*\n';
+    bankList.forEach((b, i) => {
+      txt += (i+1) + '. ' + b.bank + ': *₹' + fmt(b.mtdAmount) + ' L* (' + b.mtdCases + ' Cases)\n';
+    });
+  }
+
+  if (loans.length){
+    txt += '\n📝 *PUNCHED LOAN CASES (' + loans.length + '):*\n';
+    loans.forEach((l, i) => {
+      txt += (i+1) + '. ' + l.loanDate + ' | ' + l.soName + ' | ' + normalizePartnerBank(l.bankName) + ' | A/c: ' + l.loanAcNo + ' | *₹' + fmt(l.loanAmount) + ' L*\n';
+    });
+  }
+
+  txt += '\n━━━━━━━━━━━━━━━━━━━━━\n';
+  txt += '_Generated from GL Business Command Center_';
+  return txt;
+}
+
+function xmlEsc(v){
+  return String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function buildExcelXmlSheet(sheetName, headers, rowsData){
+  let xml = '<Worksheet ss:Name="' + xmlEsc(sheetName.slice(0,31)) + '"><Table>';
+  xml += '<Row>';
+  headers.forEach(h => {
+    xml += '<Cell ss:StyleID="sHdr"><Data ss:Type="String">' + xmlEsc(h) + '</Data></Cell>';
+  });
+  xml += '</Row>';
+  rowsData.forEach((r, rIdx) => {
+    const isTotal = rIdx === rowsData.length - 1 && String(r[0] || '').startsWith('TOTAL');
+    const st = isTotal ? ' ss:StyleID="sTot"' : '';
+    xml += '<Row>';
+    r.forEach(cell => {
+      if (typeof cell === 'number' && isFinite(cell)){
+        xml += '<Cell' + st + '><Data ss:Type="Number">' + cell + '</Data></Cell>';
+      } else {
+        xml += '<Cell' + st + '><Data ss:Type="String">' + xmlEsc(cell) + '</Data></Cell>';
+      }
+    });
+    xml += '</Row>';
+  });
+  xml += '</Table></Worksheet>';
+  return xml;
+}
+
+function downloadMtdDisbursementExcel(){
+  const ym = getYearMonth();
+  const rs = rows().filter(p => p.status !== 'Exit').sort((a,b) => b.mtdL - a.mtdL);
+  const s = sums(rs);
+  const loans = (state.loans || []).filter(l => l.loanDate && l.loanDate.startsWith(ym) && l.loanDate <= state.asOf);
+  const banks = getBankWiseSummary();
+
+  // Sheet 1: SO-wise MTD Summary
+  const soHeaders = ['Rank', 'SO Name', 'Emp Code', 'Cluster', 'Base Target (₹L)', 'Stretch Target (₹L)', 'FTD Cases', 'FTD Amount (₹L)', 'MTD Cases', 'MTD Disbursement (₹L)', 'System Punched (₹L)', 'Achievement %', 'Balance Gap (₹L)', 'Required DRR (₹L/day)'];
+  const soRows = rs.map((p, i) => {
+    const sysP = systemPunchedSummary(p.id, ym);
+    return [
+      i + 1, p.name, p.code || '', p.cluster,
+      Number(num(p.baseTarget).toFixed(2)), Number(num(p.target).toFixed(2)),
+      num(p.ftdC), Number(num(p.ftdL).toFixed(2)),
+      num(p.mtdC), Number(num(p.mtdL).toFixed(2)),
+      Number(num(sysP.amount).toFixed(2)),
+      Number(num(p.pct).toFixed(1)),
+      Number(num(p.gap).toFixed(2)),
+      Number(num(p.reqDRR).toFixed(2))
+    ];
+  });
+  const totTarget = rs.reduce((a,b) => a + num(b.target), 0);
+  const totBase = rs.reduce((a,b) => a + num(b.baseTarget), 0);
+  const totSys = rs.reduce((a,b) => a + num(systemPunchedSummary(b.id, ym).amount), 0);
+  soRows.push([
+    'TOTAL', 'All Active SOs (' + rs.length + ')', '', 'Rajasthan',
+    Number(totBase.toFixed(2)), Number(totTarget.toFixed(2)),
+    s.ftdC, Number(s.ftdL.toFixed(2)),
+    s.mtdC, Number(s.mtdL.toFixed(2)),
+    Number(totSys.toFixed(2)),
+    Number((totTarget ? 100*s.mtdL/totTarget : 0).toFixed(1)),
+    Number(Math.max(0, totTarget - s.mtdL).toFixed(2)),
+    Number((remaining() ? Math.max(0, totTarget - s.mtdL)/remaining() : 0).toFixed(2))
+  ]);
+
+  // Sheet 2: Partner Bank-wise MTD Summary
+  const bankHeaders = ['Partner Bank / NBFC', 'FTD Cases', 'FTD Disbursement (₹L)', 'MTD Cases', 'MTD Disbursement (₹L)', 'Share %'];
+  const totBankMtd = banks.reduce((a,b) => a + num(b.mtdAmount), 0);
+  const bankRows = banks.map(b => [
+    b.bank, b.ftdCases, Number(num(b.ftdAmount).toFixed(2)),
+    b.mtdCases, Number(num(b.mtdAmount).toFixed(2)),
+    Number((totBankMtd > 0 ? 100*b.mtdAmount/totBankMtd : 0).toFixed(1))
+  ]);
+  bankRows.push([
+    'TOTAL ALL BANKS',
+    banks.reduce((a,b) => a + b.ftdCases, 0),
+    Number(banks.reduce((a,b) => a + num(b.ftdAmount), 0).toFixed(2)),
+    banks.reduce((a,b) => a + b.mtdCases, 0),
+    Number(totBankMtd.toFixed(2)),
+    100
+  ]);
+
+  // Sheet 3: Case-wise Punched Loan Ledger
+  const loanHeaders = ['Loan Date', 'SO Name', 'Partner Bank', 'Loan A/c No.', 'Disbursed Amount (₹L)', 'Status', 'Source'];
+  const loanRows = loans.map(l => [
+    l.loanDate, l.soName, normalizePartnerBank(l.bankName), l.loanAcNo,
+    Number(num(l.loanAmount).toFixed(2)), l.status || 'Verified', l.source || 'Manual'
+  ]);
+  if (loanRows.length){
+    loanRows.push([
+      'TOTAL PUNCHED', loans.length + ' Cases', '', '',
+      Number(loans.reduce((a,b) => a + num(b.loanAmount), 0).toFixed(2)), '', ''
+    ]);
+  }
+
+  const workbookXml = '<?xml version="1.0"?>\n' +
+    '<?mso-application progid="Excel.Sheet"?>\n' +
+    '<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" ' +
+    'xmlns:o="urn:schemas-microsoft-com:office:office" ' +
+    'xmlns:x="urn:schemas-microsoft-com:office:excel" ' +
+    'xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">\n' +
+    '<Styles>' +
+      '<Style ss:ID="sHdr"><Font ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#0D1A2F" ss:Pattern="Solid"/></Style>' +
+      '<Style ss:ID="sTot"><Font ss:Bold="1" ss:Color="#0D1A2F"/><Interior ss:Color="#E8EEF7" ss:Pattern="Solid"/></Style>' +
+    '</Styles>\n' +
+    buildExcelXmlSheet('SO_MTD_Disbursement', soHeaders, soRows) +
+    buildExcelXmlSheet('Bank_Wise_MTD', bankHeaders, bankRows) +
+    buildExcelXmlSheet('Case_Wise_Loans', loanHeaders, loanRows) +
+    '</Workbook>';
+
+  download('Rajasthan_MTD_Loan_Disbursement_' + ym + '_as_on_' + state.asOf + '.xls', workbookXml, 'application/vnd.ms-excel;charset=utf-8');
+  toast('📊 MTD Loan Disbursement Excel (.xls) downloaded!');
+}
+
+
+/* ================= V74 DATE-WISE LOAN DISBURSEMENT LOG & MATRIX ================= */
+let dlFilterSo = 'ALL';
+let dlFilterCluster = 'ALL';
+let dlFilterDate = 'ALL';
+let dlHideZeroDays = true;
+
+function getDateWiseSoDisbursalRecords(){
+  const ym = getYearMonth();
+  const totalDays = getDaysInMonth(ym);
+  const rowsOut = [];
+  for (let d = 1; d <= totalDays; d++){
+    const dt = dayKey(d, ym);
+    if (dt > state.asOf) break;
+    if (dlFilterDate !== 'ALL' && dt !== dlFilterDate) continue;
+
+    state.people.forEach(p => {
+      if (dlFilterSo !== 'ALL' && String(p.id) !== String(dlFilterSo)) return;
+      if (dlFilterCluster !== 'ALL' && p.cluster !== dlFilterCluster) return;
+
+      const dayEntry = entry(p.id, dt);
+      const punchedOnDay = (state.loans || []).filter(l => String(l.soId) === String(p.id) && l.loanDate === dt);
+      const punchedAmt = punchedOnDay.reduce((a,b) => a + num(b.loanAmount), 0);
+      const punchedCases = punchedOnDay.length;
+
+      const dispAmt = dayEntry.amount > 0 ? dayEntry.amount : punchedAmt;
+      const dispCases = dayEntry.cases > 0 ? dayEntry.cases : punchedCases;
+      const banksList = [...new Set(punchedOnDay.map(x => normalizePartnerBank(x.bankName)))].join(', ');
+      const acNosList = punchedOnDay.map(x => x.loanAcNo + ' (₹' + fmt(x.loanAmount) + 'L)').join(' | ');
+
+      if (dispAmt > 0 || dispCases > 0 || punchedCases > 0){
+        rowsOut.push({
+          date: dt,
+          dayNum: d,
+          soId: p.id,
+          soName: p.name,
+          cluster: p.cluster,
+          cases: dispCases,
+          amount: dispAmt,
+          punchedCases,
+          punchedAmt,
+          banks: banksList || 'GL Entry',
+          caseDetails: acNosList || '—'
+        });
+      }
+    });
+  }
+  return rowsOut;
+}
+
+function getDateWiseLoanWhatsAppText(){
+  const ym = getYearMonth();
+  const curMonthName = MONTH_NAMES[getMonth()-1];
+  const recs = getDateWiseSoDisbursalRecords();
+  const byDate = {};
+  recs.forEach(r => {
+    byDate[r.date] = byDate[r.date] || { date: r.date, items: [], totAmt: 0, totCases: 0 };
+    byDate[r.date].items.push(r);
+    byDate[r.date].totAmt += num(r.amount);
+    byDate[r.date].totCases += num(r.cases);
+  });
+  const dateGroups = Object.values(byDate).sort((a,b) => a.date.localeCompare(b.date));
+  const grandAmt = recs.reduce((a,b) => a + num(b.amount), 0);
+  const grandCases = recs.reduce((a,b) => a + num(b.cases), 0);
+
+  let txt = '📅 *DATE-WISE SO LOAN DISBURSEMENT REPORT* 📅\n';
+  txt += '🗓️ *Month:* ' + curMonthName + ' ' + getYear() + ' (Up to ' + state.asOf.split('-').reverse().join('-') + ')\n';
+  if (dlFilterSo !== 'ALL'){
+    const sp = state.people.find(x => String(x.id) === String(dlFilterSo));
+    if (sp) txt += '👤 *SO Filter:* ' + sp.name + ' (' + sp.cluster + ')\n';
+  }
+  if (dlFilterCluster !== 'ALL') txt += '🏢 *Cluster Filter:* ' + dlFilterCluster + '\n';
+  txt += '━━━━━━━━━━━━━━━━━━━━━\n\n';
+
+  if (!dateGroups.length){
+    txt += 'Is filter me koi disbursement entry nahi mili.\n';
+  } else {
+    dateGroups.forEach(g => {
+      const dStr = g.date.split('-').reverse().join('-');
+      txt += '📌 *' + dStr + '* — Day Total: *₹' + fmt(g.totAmt) + ' L* (' + g.totCases + ' Cases)\n';
+      g.items.sort((a,b) => b.amount - a.amount).forEach(it => {
+        txt += '   • *' + it.soName + '* (' + it.cluster + '): *₹' + fmt(it.amount) + ' L* (' + it.cases + 'c)' + (it.banks !== 'GL Entry' ? ' [' + it.banks + ']' : '') + '\n';
+      });
+      txt += '\n';
+    });
+  }
+
+  txt += '━━━━━━━━━━━━━━━━━━━━━\n';
+  txt += '🚀 *GRAND TOTAL:* ₹' + fmt(grandAmt) + ' L (' + grandCases + ' Cases)\n';
+  txt += '_Generated from GL Business Command Center_';
+  return txt;
+}
+
+function downloadDateWiseLoanExcel(){
+  const ym = getYearMonth();
+  const recs = getDateWiseSoDisbursalRecords();
+  const totalDays = getDaysInMonth(ym);
+
+  // Sheet 1: Chronological Date-Wise SO Disbursement Log
+  const logHeaders = ['Date', 'SO Name', 'Cluster', 'Cases', 'Disbursed Amount (₹L)', 'Partner Bank(s)', 'Case A/c Details'];
+  const logRows = recs.map(r => [
+    r.date, r.soName, r.cluster, num(r.cases), Number(num(r.amount).toFixed(2)), r.banks, r.caseDetails
+  ]);
+  logRows.push([
+    'TOTAL', recs.length + ' Entries', '',
+    recs.reduce((a,b) => a + num(b.cases), 0),
+    Number(recs.reduce((a,b) => a + num(b.amount), 0).toFixed(2)),
+    '', ''
+  ]);
+
+  // Sheet 2: SO × Date Pivot Matrix (₹L)
+  const activeDays = [];
+  for (let d = 1; d <= totalDays; d++){
+    const dt = dayKey(d, ym);
+    if (dt > state.asOf) break;
+    activeDays.push(dt);
+  }
+  const matHeaders = ['SO Name', 'Cluster', ...activeDays.map(dt => dt.slice(8) + '-' + MONTH_NAMES[getMonth()-1].slice(0,3)), 'MTD Total (₹L)'];
+  const soList = state.people.filter(p =>
+    (dlFilterSo === 'ALL' || String(p.id) === String(dlFilterSo)) &&
+    (dlFilterCluster === 'ALL' || p.cluster === dlFilterCluster)
+  );
+  const matRows = soList.map(p => {
+    let rowSum = 0;
+    const dayCells = activeDays.map(dt => {
+      const e = entry(p.id, dt);
+      const pAmt = (state.loans || []).filter(l => String(l.soId) === String(p.id) && l.loanDate === dt).reduce((a,b) => a + num(b.loanAmount), 0);
+      const val = Number((e.amount > 0 ? e.amount : pAmt).toFixed(2));
+      rowSum += val;
+      return val;
+    });
+    return [p.name, p.cluster, ...dayCells, Number(rowSum.toFixed(2))];
+  });
+  const colTotals = activeDays.map((_, ci) => Number(matRows.reduce((a, r) => a + num(r[ci + 2]), 0).toFixed(2)));
+  const grandMatTotal = Number(colTotals.reduce((a,b) => a + b, 0).toFixed(2));
+  matRows.push(['TOTAL', 'All Filtered SOs', ...colTotals, grandMatTotal]);
+
+  const workbookXml = '<?xml version="1.0"?>\n' +
+    '<?mso-application progid="Excel.Sheet"?>\n' +
+    '<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" ' +
+    'xmlns:o="urn:schemas-microsoft-com:office:office" ' +
+    'xmlns:x="urn:schemas-microsoft-com:office:excel" ' +
+    'xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">\n' +
+    '<Styles>' +
+      '<Style ss:ID="sHdr"><Font ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#0D1A2F" ss:Pattern="Solid"/></Style>' +
+      '<Style ss:ID="sTot"><Font ss:Bold="1" ss:Color="#0D1A2F"/><Interior ss:Color="#E8EEF7" ss:Pattern="Solid"/></Style>' +
+    '</Styles>\n' +
+    buildExcelXmlSheet('Date_Wise_SO_Log', logHeaders, logRows) +
+    buildExcelXmlSheet('SO_x_Date_Matrix', matHeaders, matRows) +
+    '</Workbook>';
+
+  download('Rajasthan_DateWise_Loan_Disbursement_' + ym + '.xls', workbookXml, 'application/vnd.ms-excel;charset=utf-8');
+  toast('📊 Date-Wise Loan Disbursement Excel downloaded!');
+}
+
+function viewDateWiseLoans(){
+  const ym = getYearMonth();
+  const totalDays = getDaysInMonth(ym);
+  const recs = getDateWiseSoDisbursalRecords();
+  const totAmt = recs.reduce((a,b) => a + num(b.amount), 0);
+  const totCases = recs.reduce((a,b) => a + num(b.cases), 0);
+  const activeDatesSet = new Set(recs.map(r => r.date));
+  const clusterList = [...new Set(state.people.map(x => x.cluster))].sort();
+
+  const elapsedDates = [];
+  for (let d = 1; d <= totalDays; d++){
+    const dt = dayKey(d, ym);
+    if (dt > state.asOf) break;
+    elapsedDates.push(dt);
+  }
+
+  // Group records by date (latest first)
+  const groupedMap = {};
+  recs.forEach(r => {
+    groupedMap[r.date] = groupedMap[r.date] || { date: r.date, items: [], amt: 0, cases: 0 };
+    groupedMap[r.date].items.push(r);
+    groupedMap[r.date].amt += num(r.amount);
+    groupedMap[r.date].cases += num(r.cases);
+  });
+  const groupedList = Object.values(groupedMap).sort((a,b) => b.date.localeCompare(a.date));
+
+  const matrixDates = dlHideZeroDays
+    ? elapsedDates.filter(dt => recs.some(r => r.date === dt))
+    : elapsedDates;
+
+  const matrixPeople = state.people.filter(p =>
+    (dlFilterSo === 'ALL' || String(p.id) === String(dlFilterSo)) &&
+    (dlFilterCluster === 'ALL' || p.cluster === dlFilterCluster)
+  );
+
+  return '<div class="panel" style="border-left:4px solid var(--gold)">' +
+    '<div class="flex between"><h2>📅 Date-Wise Loan Disbursement Details (Kab Kab Kis SO Ne Kiya)</h2>' +
+      '<span class="pill gold">' + MONTH_NAMES[getMonth()-1] + ' ' + getYear() + '</span></div>' +
+    '<div class="note" style="margin-bottom:12px">Har tareekh (Date) ko kis Service Officer (SO) ne kitne cases aur kitna loan amount (₹L) disburse kiya — poori chronological timeline aur <b>SO × Date Matrix</b> ek hi jagah dekhein, filter karein, aur Excel/WhatsApp par share karein.</div>' +
+    '<div class="formgrid" style="margin-bottom:12px">' +
+      '<div class="field"><label>Filter by SO Name</label><select onchange="dlFilterSo=this.value;render()">' +
+        '<option value="ALL">All Service Officers (' + state.people.length + ')</option>' +
+        state.people.map(p => '<option value="' + p.id + '" ' + (String(dlFilterSo)===String(p.id)?'selected':'') + '>' + esc(p.name) + ' (' + esc(p.cluster) + ')</option>').join('') +
+      '</select></div>' +
+      '<div class="field"><label>Filter by Cluster</label><select onchange="dlFilterCluster=this.value;render()">' +
+        '<option value="ALL">All Clusters</option>' +
+        clusterList.map(c => '<option value="' + esc(c) + '" ' + (dlFilterCluster===c?'selected':'') + '>' + esc(c) + '</option>').join('') +
+      '</select></div>' +
+      '<div class="field"><label>Filter by Date</label><select onchange="dlFilterDate=this.value;render()">' +
+        '<option value="ALL">All Dates in ' + MONTH_NAMES[getMonth()-1] + '</option>' +
+        elapsedDates.slice().reverse().map(dt => '<option value="' + dt + '" ' + (dlFilterDate===dt?'selected':'') + '>' + dt.split('-').reverse().join('-') + '</option>').join('') +
+      '</select></div>' +
+      '<div class="field" style="justify-content:flex-end"><label>&nbsp;</label>' +
+        '<button class="btn light" onclick="dlFilterSo=\'ALL\';dlFilterCluster=\'ALL\';dlFilterDate=\'ALL\';render()">↺ Reset Filters</button></div>' +
+    '</div>' +
+    '<div class="grid3" style="margin-bottom:12px">' +
+      '<div class="kpi gold"><div class="kpi-body"><label>Filtered Total Disbursement</label><strong>₹' + fmt(totAmt) + ' L</strong><small>' + cr(totAmt) + '</small></div></div>' +
+      '<div class="kpi green"><div class="kpi-body"><label>Total Disbursed Cases</label><strong>' + totCases + ' Cases</strong><small>Across ' + recs.length + ' SO-Date Entries</small></div></div>' +
+      '<div class="kpi blue"><div class="kpi-body"><label>Active Disbursal Days</label><strong>' + activeDatesSet.size + ' Days</strong><small>Out of ' + elapsedDates.length + ' Days Elapsed</small></div></div>' +
+    '</div>' +
+    '<div class="actions">' +
+      '<button class="btn gold" onclick="downloadDateWiseLoanExcel()">📊 Download Date-Wise Excel (.xls)</button>' +
+      '<button class="btn" onclick="window.open(\'https://wa.me/?text=\'+encodeURIComponent(getDateWiseLoanWhatsAppText()),\'_blank\')">📲 Share Date-Wise Report on WhatsApp</button>' +
+      '<button class="btn light" onclick="fallbackCopy(getDateWiseLoanWhatsAppText())">📋 Copy WhatsApp Text</button>' +
+    '</div>' +
+  '</div>' +
+  '<div class="panel"><h2>🗓️ Chronological Date-Wise SO Disbursement Log (' + groupedList.length + ' Active Dates)</h2>' +
+    (groupedList.length ? groupedList.map(g => {
+      const dStr = g.date.split('-').reverse().join('-');
+      return '<div style="border:1px solid var(--line);border-radius:12px;padding:11px;margin-bottom:10px;background:#fbfdff">' +
+        '<div class="flex between" style="margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid #e6edf6">' +
+          '<div><b style="font-size:14px;color:#0d1a2f">📅 ' + dStr + '</b> <span class="muted">(' + g.items.length + ' SO active)</span></div>' +
+          '<div class="flex"><span class="pill good">Day Total: ₹' + fmt(g.amt) + ' L (' + g.cases + ' Cases)</span>' +
+          '<button class="btn ghost" onclick="setDate(\'' + g.date + '\');setTab(\'tracker\')">Edit Date →</button></div>' +
+        '</div>' +
+        '<div class="scroll"><table style="min-width:620px"><thead><tr><th>#</th><th>SO Name</th><th>Cluster</th><th>Cases</th><th>Disbursed Amount (₹L)</th><th>Partner Bank</th><th>Punched Case Details</th></tr></thead><tbody>' +
+        g.items.sort((a,b) => b.amount - a.amount).map((it, idx) =>
+          '<tr>' +
+            '<td>' + (idx+1) + '</td>' +
+            '<td><b>' + esc(it.soName) + '</b></td>' +
+            '<td>' + esc(it.cluster) + '</td>' +
+            '<td><b>' + it.cases + '</b></td>' +
+            '<td><b style="color:var(--green);font-size:13px">₹' + fmt(it.amount) + ' L</b></td>' +
+            '<td><span class="pill info">' + esc(it.banks) + '</span></td>' +
+            '<td class="muted">' + esc(it.caseDetails) + '</td>' +
+          '</tr>'
+        ).join('') +
+        '</tbody></table></div>' +
+      '</div>';
+    }).join('') : '<div class="muted center" style="padding:18px">Selected filter ke liye abhi tak koi daily disbursement entry nahi hai.</div>') +
+  '</div>' +
+  '<div class="panel">' +
+    '<div class="flex between"><h2>📊 SO × Date Disbursement Matrix (₹ Lakhs)</h2>' +
+      '<button class="btn light" onclick="dlHideZeroDays=!dlHideZeroDays;render()">' + (dlHideZeroDays ? '👁️ Show All Dates (' + elapsedDates.length + ')' : '⚡ Show Active Dates Only') + '</button>' +
+    '</div>' +
+    (matrixDates.length ? (
+      '<div class="scroll"><table style="min-width:' + Math.max(680, 220 + matrixDates.length * 76) + 'px"><thead><tr>' +
+        '<th>SO Name & Cluster</th>' +
+        matrixDates.map(dt => '<th style="text-align:right">' + dt.slice(8) + ' ' + MONTH_NAMES[getMonth()-1].slice(0,3) + '</th>').join('') +
+        '<th style="text-align:right">MTD Total ₹L</th>' +
+      '</tr></thead><tbody>' +
+      matrixPeople.map(p => {
+        let rTot = 0;
+        const cells = matrixDates.map(dt => {
+          const e = entry(p.id, dt);
+          const pAmt = (state.loans || []).filter(l => String(l.soId) === String(p.id) && l.loanDate === dt).reduce((a,b) => a + num(b.loanAmount), 0);
+          const v = e.amount > 0 ? e.amount : pAmt;
+          rTot += v;
+          return '<td class="num" style="' + (v > 0 ? 'background:#f0fdf7;color:#0b7449;font-weight:800' : 'color:#94a3b8') + '">' + (v > 0 ? fmt(v) : '–') + '</td>';
+        }).join('');
+        return '<tr><td><b>' + esc(p.name) + '</b><div class="muted">' + esc(p.cluster) + '</div></td>' + cells + '<td class="num"><b>₹' + fmt(rTot) + ' L</b></td></tr>';
+      }).join('') +
+      '</tbody></table></div>'
+    ) : '<div class="muted">No active dates to display in matrix.</div>') +
+  '</div>';
+}
+
 /* ================= BOOT ================= */
 applyTheme();
 applyUiMode();
@@ -6716,11 +7156,11 @@ if (getCloudUrl()) { setTimeout(() => pullFromCloud(false), 600); }
 
 <script>
 if ('caches' in window) {
-  caches.keys().then(keys => keys.forEach(k => { if (k !== 'gl-command-v72') caches.delete(k); }));
+  caches.keys().then(keys => keys.forEach(k => { if (k !== 'gl-command-v74') caches.delete(k); }));
 }
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('sw.js?v=72').then(reg => {
+    navigator.serviceWorker.register('sw.js?v=74').then(reg => {
       reg.update();
     }).catch(() => {});
   });

@@ -475,7 +475,7 @@ html[data-uimode="mobile"] #mobileBottomNav{
     <div>
       <div class="brand">Manipal • Rajasthan</div>
       <div class="headline">GL Business Command Center</div>
-      <div class="sub" id="headerSubtitle">November 2026 • SO-wise Performance Intelligence • v71 Clean Escaped Fast SO Tracker + Quick Edit Modal</div>
+      <div class="sub" id="headerSubtitle">November 2026 • SO-wise Performance Intelligence • v72 Insurance Target vs Achievement HD JPEG Poster + Fast SO Tracker</div>
     </div>
     <div class="header-actions">
       <button class="mode-btn" id="uiModeToggleBtn" onclick="toggleUiMode()" title="Switch between Desktop Mode & Mobile Mode">📱 Mobile Mode</button>
@@ -1640,7 +1640,7 @@ function showKpis(){
   const curDayNum = state.asOf.slice(8);
   const subtitle = $('headerSubtitle');
   if (subtitle) {
-    subtitle.textContent = curMonthName + ' ' + getYear() + ' • SO-wise Performance Intelligence • v71 Clean Escaped Fast SO Tracker + Quick Edit Modal';
+    subtitle.textContent = curMonthName + ' ' + getYear() + ' • SO-wise Performance Intelligence • v72 Insurance Target vs Achievement HD JPEG Poster + Fast SO Tracker';
   }
 
     const drrVal = remaining() ? Math.max(0, target - s.mtdL) / remaining() : Math.max(0, target - s.mtdL);
@@ -2979,9 +2979,33 @@ function zeroAndLowDrrWhatsAppText(){
   return txt;
 }
 
+function insuranceStandaloneWhatsAppText(){
+  const rs = insuranceRows().filter(p => p.status !== 'Exit').sort((a,b) => b.insMtdPremium - a.insMtdPremium);
+  const z = insSums(rs);
+  const dateStr = state.asOf.split('-').reverse().join('-');
+  const curMonthName = MONTH_NAMES[getMonth()-1];
+  let txt = '🛡️ *INSURANCE TARGET VS ACHIEVEMENT REPORT* 🛡️\n';
+  txt += '📅 *Report Date:* ' + dateStr + ' (' + curMonthName + ' ' + getYear() + ')\n';
+  txt += '━━━━━━━━━━━━━━━━━━━━━\n';
+  txt += '🎯 *Team Target:* ₹' + fmt(z.target,0) + ' (₹15,000 / SO)\n';
+  txt += '⚡ *FTD Premium:* ₹' + fmt(z.ftdPremium,0) + ' (' + z.ftdPolicies + ' Policies)\n';
+  txt += '🚀 *MTD Premium:* ₹' + fmt(z.mtdPremium,0) + ' (' + z.mtdPolicies + ' Policies)\n';
+  txt += '📊 *Team Achievement:* ' + fmt(pct(z.mtdPremium, z.target),1) + '%\n';
+  txt += '📉 *Balance Gap:* ₹' + fmt(z.gap,0) + '\n';
+  txt += '━━━━━━━━━━━━━━━━━━━━━\n\n';
+  rs.forEach((p, i) => {
+    txt += (i+1) + '. *' + p.name + '* (' + p.cluster + ')\n';
+    txt += '   🎯 Target: ₹15,000 | ⚡ FTD: ₹' + fmt(p.insFtdPremium,0) + ' (' + p.insFtdPolicies + ') | 🚀 MTD: *₹' + fmt(p.insMtdPremium,0) + '* (' + p.insMtdPolicies + ')\n';
+    txt += '   📊 Ach: *' + fmt(p.insPct,1) + '%* | 📉 Gap: ₹' + fmt(p.insGap,0) + '\n\n';
+  });
+  txt += '━━━━━━━━━━━━━━━━━━━━━';
+  return txt;
+}
+
 function reportText(id){
   if (id === 'zero_drr') return zeroAndLowDrrWhatsAppText();
   if (id === 'ask_drr') return wizardWhatsAppText();
+  if (id === 'ins_only') return insuranceStandaloneWhatsAppText();
   const rs = id === 'all' ? rows() : rows().filter(p => p.id === id);
   const ins = id === 'all' ? insuranceRows() : insuranceRows().filter(p => p.id === id);
   const s = sums();
@@ -3034,6 +3058,7 @@ function viewReports(){
       '<select onchange="reportId=this.value;render()">' +
         '<option value="all" ' + (reportId === 'all' ? 'selected' : '') + '>Full Rajasthan Team Report</option>' +
         '<option value="ask_drr" ' + (reportId === 'ask_drr' ? 'selected' : '') + '>🎯 SO-wise Target & Ask DRR Report</option>' +
+        '<option value="ins_only" ' + (reportId === 'ins_only' ? 'selected' : '') + '>🛡️ Insurance Target vs Achievement Report</option>' +
         '<option value="zero_drr" ' + (reportId === 'zero_drr' ? 'selected' : '') + '>🚨 Zero Sourcing (GL+Ins+Leads) & Low DRR Report</option>' +
         state.people.map(p =>
           '<option value="' + p.id + '" ' + (reportId === p.id ? 'selected' : '') + '>' + esc(p.name) + '</option>').join('') +
@@ -3043,6 +3068,9 @@ function viewReports(){
       '<button class="btn" onclick="shareReport()">📲 Share on WhatsApp</button>' +
       '<button class="btn gold" onclick="generateAskDrrJpeg(true)">📸 Download SO-wise Ask DRR HD JPEG</button>' +
       '<button class="btn light" onclick="generateAskDrrJpeg(false)">👁️ Preview Ask DRR JPEG</button>' +
+      '<button class="btn gold" onclick="generateInsurancePosterJpeg(true)">🛡️ Download Insurance Target vs Ach HD JPEG</button>' +
+      '<button class="btn light" onclick="generateInsurancePosterJpeg(false)">👁️ Preview Insurance Poster</button>' +
+      '<button class="btn" onclick="shareInsurancePosterJpegNative()">📲 Share Insurance Poster</button>' +
       '<button class="btn gold" onclick="generateAchievementRankingJpeg(true)">📸 Download SO Ranking HD JPEG</button>' +
       '<button class="btn light" onclick="fallbackCopy(commitmentVsActualText())">📊 Copy Commit vs. Actual</button>' +
       '<button class="btn light" onclick="fallbackCopy(stuckAndFollowUpDigestText())">📞 Copy Stuck & Follow-Ups</button>' +
@@ -3051,6 +3079,10 @@ function viewReports(){
     '<div id="askDrrJpegWrap" style="display:none;margin-bottom:14px;background:#0f172a;padding:12px;border-radius:12px;text-align:center">' +
       '<div style="color:#ffdf98;font-size:11.5px;font-weight:800;margin-bottom:8px">📸 SO-WISE TARGET & ASK DRR HD JPEG PREVIEW (Long-press on mobile to Save/Share)</div>' +
       '<img id="askDrrJpegImg" alt="SO-wise Ask DRR HD JPEG" style="max-width:100%;height:auto;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.4)">' +
+    '</div>' +
+    '<div id="insPosterJpegWrap" style="display:none;margin-bottom:14px;background:#0f172a;padding:12px;border-radius:12px;text-align:center">' +
+      '<div style="color:#86efac;font-size:11.5px;font-weight:800;margin-bottom:8px">🛡️ INSURANCE TARGET VS ACHIEVEMENT HD JPEG POSTER (Long-press on mobile to Save/Share)</div>' +
+      '<img id="insPosterJpegImg" alt="Insurance Target vs Achievement HD JPEG Poster" style="max-width:100%;height:auto;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.4)">' +
     '</div>' +
     '<textarea id="reportText" readonly>' + esc(reportText(reportId)) + '</textarea>' +
     '<p class="muted" style="margin-top:8px">WhatsApp share opens WhatsApp with prefilled text — you select the recipient and send.</p>' +
@@ -3094,8 +3126,15 @@ function viewInsurance(){
       '<b>Balance:</b> ₹' + fmt(z.gap,0) +
     '</div>' +
     '<div class="actions">' +
+      '<button class="btn gold" onclick="generateInsurancePosterJpeg(true)">📸 Download Target vs Ach HD JPEG</button>' +
+      '<button class="btn light" onclick="generateInsurancePosterJpeg(false)">👁️ Preview Poster</button>' +
+      '<button class="btn" onclick="shareInsurancePosterJpegNative()">📲 Share Poster on WhatsApp</button>' +
       '<button class="btn gold" onclick="copyInsuranceWhatsApp()">📋 Copy Insurance WhatsApp</button>' +
       '<button class="btn light" onclick="downloadInsuranceCsv()">⬇ Export Insurance CSV</button>' +
+    '</div>' +
+    '<div id="insTabPosterWrap" style="display:none;margin-top:12px;background:#0f172a;padding:12px;border-radius:12px;text-align:center">' +
+      '<div style="color:#86efac;font-size:11.5px;font-weight:800;margin-bottom:8px">🛡️ INSURANCE TARGET VS ACHIEVEMENT HD JPEG POSTER</div>' +
+      '<img id="insTabPosterImg" alt="Insurance Target vs Achievement HD JPEG Poster" style="max-width:100%;height:auto;border-radius:8px">' +
     '</div>' +
   '</div>' +
   '<div class="panel"><h2>SO-wise Insurance Detail</h2>' +
@@ -6360,6 +6399,310 @@ function removeMasterSoQuickLink(idx){
   toast('Quick link removed');
 }
 
+
+/* ================= V72 INSURANCE TARGET VS ACHIEVEMENT HD JPEG POSTER ================= */
+function renderInsurancePosterCanvas(){
+  const rs = insuranceRows().filter(p => p.status !== 'Exit').sort((a,b) => b.insMtdPremium - a.insMtdPremium || b.insMtdPolicies - a.insMtdPolicies);
+  const z = insSums(rs);
+  const teamAchPct = z.target > 0 ? (100 * z.mtdPremium / z.target) : 0;
+  const achievedCount = rs.filter(p => p.insMtdPremium >= INS_TGT).length;
+  const zeroCount = rs.filter(p => p.insMtdPremium === 0).length;
+  const dateStr = state.asOf.split('-').reverse().join('-');
+  const monthLabel = MONTH_NAMES[getMonth()-1].toUpperCase() + ' ' + getYear();
+
+  const scale = 2;
+  const W = 1320;
+  const headerH = 158;
+  const cardsH = 114;
+  const tblHeadH = 54;
+  const rowH = 50;
+  const totalRowH = 56;
+  const footerH = 58;
+  const pad = 28;
+  const H = headerH + cardsH + tblHeadH + (Math.max(1, rs.length) * rowH) + totalRowH + footerH + 38;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = W * scale;
+  canvas.height = H * scale;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(scale, scale);
+
+  // Soft Emerald-Slate Background
+  ctx.fillStyle = '#eef5f2';
+  ctx.fillRect(0, 0, W, H);
+
+  // Rich Deep Emerald & Navy Gradient Banner
+  const grad = ctx.createLinearGradient(0, 0, W, headerH);
+  grad.addColorStop(0, '#071b18');
+  grad.addColorStop(0.55, '#0f3630');
+  grad.addColorStop(1, '#164e45');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, headerH);
+
+  // Gold Accent Strip
+  ctx.fillStyle = '#e8bc63';
+  ctx.fillRect(0, headerH - 5, W, 5);
+
+  ctx.fillStyle = '#fde68a';
+  ctx.font = '800 15px system-ui, -apple-system, sans-serif';
+  ctx.fillText('MANIPAL FINTECH • RAJASTHAN CROSS-SELL INTELLIGENCE • ' + monthLabel, pad, 38);
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '900 31px system-ui, -apple-system, sans-serif';
+  ctx.fillText('INSURANCE TARGET VS. ACHIEVEMENT REPORT', pad, 80);
+
+  ctx.fillStyle = '#cbd5e1';
+  ctx.font = '600 16px system-ui, -apple-system, sans-serif';
+  ctx.fillText('SO-wise Cross-Sell Performance  •  Benchmark: ₹15,000 / SO  •  100%+ Achievers: ' + achievedCount + '/' + rs.length + ' SOs', pad, 116);
+
+  // Right Date & Team Ach Badge
+  drawRoundedRect(ctx, W - 260, 32, 232, 92, 14);
+  ctx.fillStyle = 'rgba(232,188,99,0.16)';
+  ctx.fill();
+  ctx.strokeStyle = '#e8bc63';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#ffdf98';
+  ctx.font = '800 12.5px system-ui, sans-serif';
+  ctx.fillText('REPORT AS ON', W - 144, 56);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '900 22px system-ui, sans-serif';
+  ctx.fillText(dateStr, W - 144, 84);
+  ctx.fillStyle = '#86efac';
+  ctx.font = '800 13px system-ui, sans-serif';
+  ctx.fillText('Team Ach: ' + fmt(teamAchPct, 1) + '%', W - 144, 108);
+  ctx.textAlign = 'left';
+
+  // 5 Summary KPI Cards
+  const kpiY = headerH + 18;
+  const kpiGap = 14;
+  const kpiW = (W - pad * 2 - kpiGap * 4) / 5;
+  const kpis = [
+    { label: 'INSURANCE TARGET', val: '₹' + fmt(z.target, 0), sub: rs.length + ' SOs × ₹15,000', accent: '#d9902b', bg: '#fffaf0' },
+    { label: 'MTD PREMIUM', val: '₹' + fmt(z.mtdPremium, 0), sub: z.mtdPolicies + ' Policies Sold', accent: '#0f9d63', bg: '#f0fdf7' },
+    { label: 'FTD TODAY', val: '₹' + fmt(z.ftdPremium, 0), sub: z.ftdPolicies + ' Policies Today', accent: '#2563eb', bg: '#eff6ff' },
+    { label: 'ACHIEVEMENT %', val: fmt(teamAchPct, 1) + '%', sub: achievedCount + ' SOs Hit Target', accent: '#7c3aed', bg: '#f5f3ff' },
+    { label: 'BALANCE GAP', val: '₹' + fmt(z.gap, 0), sub: zeroCount + ' SOs at ₹0 MTD', accent: '#dc2626', bg: '#fff5f5' }
+  ];
+
+  kpis.forEach((k, idx) => {
+    const kx = pad + idx * (kpiW + kpiGap);
+    drawRoundedRect(ctx, kx, kpiY, kpiW, 88, 12);
+    ctx.fillStyle = k.bg;
+    ctx.fill();
+    ctx.strokeStyle = '#d1fae5';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.fillStyle = k.accent;
+    ctx.fillRect(kx, kpiY + 12, 5, 64);
+
+    ctx.fillStyle = '#475569';
+    ctx.font = '800 12px system-ui, sans-serif';
+    ctx.fillText(k.label, kx + 15, kpiY + 27);
+
+    ctx.fillStyle = '#0f172a';
+    ctx.font = '900 22px system-ui, sans-serif';
+    ctx.fillText(k.val, kx + 15, kpiY + 55);
+
+    ctx.fillStyle = '#64748b';
+    ctx.font = '700 12.5px system-ui, sans-serif';
+    ctx.fillText(k.sub, kx + 15, kpiY + 77);
+  });
+
+  // Table Container
+  const tblY = kpiY + 106;
+  const tblW = W - pad * 2;
+  const cols = [
+    { title: 'RANK', w: 72, align: 'center' },
+    { title: 'SO NAME & CLUSTER', w: 310, align: 'left' },
+    { title: 'TARGET ₹', w: 120, align: 'right' },
+    { title: 'FTD ₹ (POL)', w: 145, align: 'right' },
+    { title: 'MTD ₹ (POL)', w: 165, align: 'right' },
+    { title: 'ACH %', w: 150, align: 'center' },
+    { title: 'BALANCE GAP ₹', w: 150, align: 'right' },
+    { title: 'STATUS', w: 152, align: 'center' }
+  ];
+
+  ctx.fillStyle = '#0d2b26';
+  drawRoundedRect(ctx, pad, tblY, tblW, tblHeadH, 10);
+  ctx.fill();
+
+  let cx = pad;
+  ctx.fillStyle = '#fde68a';
+  ctx.font = '800 13px system-ui, sans-serif';
+  cols.forEach(c => {
+    if (c.align === 'center'){ ctx.textAlign = 'center'; ctx.fillText(c.title, cx + c.w/2, tblY + 32); }
+    else if (c.align === 'right'){ ctx.textAlign = 'right'; ctx.fillText(c.title, cx + c.w - 14, tblY + 32); }
+    else { ctx.textAlign = 'left'; ctx.fillText(c.title, cx + 14, tblY + 32); }
+    cx += c.w;
+  });
+
+  let ry = tblY + tblHeadH;
+  rs.forEach((p, idx) => {
+    const isHit = p.insMtdPremium >= INS_TGT;
+    const isZero = p.insMtdPremium === 0;
+    ctx.fillStyle = isHit ? '#ecfdf5' : (isZero ? '#fff8f8' : (idx % 2 === 0 ? '#ffffff' : '#f8fafc'));
+    ctx.fillRect(pad, ry, tblW, rowH);
+
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(pad, ry + rowH); ctx.lineTo(pad + tblW, ry + rowH); ctx.stroke();
+
+    const rankLabel = idx === 0 && p.insMtdPremium > 0 ? '🥇 #1' :
+                      idx === 1 && p.insMtdPremium > 0 ? '🥈 #2' :
+                      idx === 2 && p.insMtdPremium > 0 ? '🥉 #3' : ('#' + (idx + 1));
+
+    let rx = pad;
+
+    // Col 0: Rank
+    ctx.textAlign = 'center';
+    ctx.fillStyle = isHit ? '#047857' : (isZero ? '#b91c1c' : '#334155');
+    ctx.font = '900 15px system-ui, sans-serif';
+    ctx.fillText(rankLabel, rx + cols[0].w / 2, ry + 31);
+    rx += cols[0].w;
+
+    // Col 1: SO Name & Cluster
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#0f172a';
+    ctx.font = '800 15px system-ui, sans-serif';
+    ctx.fillText(p.name + ' (' + p.cluster + ')', rx + 14, ry + 31);
+    rx += cols[1].w;
+
+    // Col 2: Target
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#334155';
+    ctx.font = '700 14.5px system-ui, sans-serif';
+    ctx.fillText('₹' + fmt(INS_TGT, 0), rx + cols[2].w - 14, ry + 31);
+    rx += cols[2].w;
+
+    // Col 3: FTD
+    ctx.fillStyle = p.insFtdPremium > 0 ? '#1d4ed8' : '#64748b';
+    ctx.font = p.insFtdPremium > 0 ? '800 14.5px system-ui, sans-serif' : '600 14px system-ui, sans-serif';
+    ctx.fillText('₹' + fmt(p.insFtdPremium, 0) + ' (' + p.insFtdPolicies + ')', rx + cols[3].w - 14, ry + 31);
+    rx += cols[3].w;
+
+    // Col 4: MTD
+    ctx.fillStyle = p.insMtdPremium > 0 ? '#0f172a' : '#94a3b8';
+    ctx.font = '800 15px system-ui, sans-serif';
+    ctx.fillText('₹' + fmt(p.insMtdPremium, 0) + ' (' + p.insMtdPolicies + ')', rx + cols[4].w - 14, ry + 31);
+    rx += cols[4].w;
+
+    // Col 5: Ach % Pill
+    const pillW = 112, pillH = 28;
+    const pillX = rx + (cols[5].w - pillW) / 2;
+    const pillY = ry + (rowH - pillH) / 2;
+    drawRoundedRect(ctx, pillX, pillY, pillW, pillH, 8);
+    ctx.fillStyle = isHit ? '#dcfce7' : (p.insPct >= 50 ? '#dbeafe' : (p.insPct > 0 ? '#fef3c7' : '#fee2e2'));
+    ctx.fill();
+    ctx.textAlign = 'center';
+    ctx.fillStyle = isHit ? '#15803d' : (p.insPct >= 50 ? '#1d4ed8' : (p.insPct > 0 ? '#b45309' : '#b91c1c'));
+    ctx.font = '900 14.5px system-ui, sans-serif';
+    ctx.fillText(fmt(p.insPct, 1) + '%', rx + cols[5].w / 2, ry + 30);
+    rx += cols[5].w;
+
+    // Col 6: Gap
+    ctx.textAlign = 'right';
+    ctx.fillStyle = p.insGap > 0 ? '#b91c1c' : '#047857';
+    ctx.font = '800 14.5px system-ui, sans-serif';
+    ctx.fillText('₹' + fmt(p.insGap, 0), rx + cols[6].w - 14, ry + 31);
+    rx += cols[6].w;
+
+    // Col 7: Status Tag
+    ctx.textAlign = 'center';
+    const stTxt = isHit ? '🏆 ACHIEVED' : (p.insPct >= 50 ? '🔵 ON TRACK' : (p.insPct > 0 ? '🟡 PUSH' : '🚨 ZERO'));
+    ctx.fillStyle = isHit ? '#047857' : (p.insPct >= 50 ? '#1d4ed8' : (p.insPct > 0 ? '#b45309' : '#b91c1c'));
+    ctx.font = '800 13px system-ui, sans-serif';
+    ctx.fillText(stTxt, rx + cols[7].w / 2, ry + 31);
+
+    ry += rowH;
+  });
+
+  // Grand Total Row
+  ctx.fillStyle = '#d1fae5';
+  ctx.fillRect(pad, ry, tblW, totalRowH);
+  ctx.strokeStyle = '#6ee7b7';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(pad, ry, tblW, totalRowH);
+
+  const totVals = [
+    '—',
+    'TOTAL INSURANCE TEAM (' + rs.length + ' SOs)',
+    '₹' + fmt(z.target, 0),
+    '₹' + fmt(z.ftdPremium, 0) + ' (' + z.ftdPolicies + ')',
+    '₹' + fmt(z.mtdPremium, 0) + ' (' + z.mtdPolicies + ')',
+    fmt(teamAchPct, 1) + '%',
+    '₹' + fmt(z.gap, 0),
+    achievedCount + '/' + rs.length + ' HIT'
+  ];
+
+  let tx = pad;
+  cols.forEach((c, ci) => {
+    ctx.fillStyle = '#064e3b';
+    ctx.font = '900 15px system-ui, sans-serif';
+    if (c.align === 'center'){ ctx.textAlign = 'center'; ctx.fillText(totVals[ci], tx + c.w/2, ry + 34); }
+    else if (c.align === 'right'){ ctx.textAlign = 'right'; ctx.fillText(totVals[ci], tx + c.w - 14, ry + 34); }
+    else { ctx.textAlign = 'left'; ctx.fillText(totVals[ci], tx + 14, ry + 34); }
+    tx += c.w;
+  });
+  ry += totalRowH;
+
+  // Footer
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#065f46';
+  ctx.font = '700 14px system-ui, sans-serif';
+  ctx.fillText('Generated from GL Business Command Center • Regional Head Sales, Rajasthan', pad, ry + 36);
+  ctx.textAlign = 'right';
+  ctx.fillText('Insurance Target vs. Achievement HD Poster • ' + dateStr, W - pad, ry + 36);
+  ctx.textAlign = 'left';
+
+  return canvas;
+}
+
+function generateInsurancePosterJpeg(autoDownload){
+  if (autoDownload === undefined) autoDownload = true;
+  const canvas = renderInsurancePosterCanvas();
+  const dataUrl = canvas.toDataURL('image/jpeg', 0.96);
+  [['insPosterJpegWrap','insPosterJpegImg'], ['insTabPosterWrap','insTabPosterImg']].forEach(pair => {
+    const w = document.getElementById(pair[0]);
+    const im = document.getElementById(pair[1]);
+    if (w && im){ im.src = dataUrl; w.style.display = 'block'; }
+  });
+  if (autoDownload){
+    const a = document.createElement('a');
+    a.href = dataUrl;
+    a.download = 'Insurance_Target_vs_Achievement_HD_' + state.asOf + '.jpg';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    toast('🛡️ Insurance Target vs Achievement HD JPEG downloaded!');
+  } else {
+    toast('🖼️ Insurance HD JPEG Poster preview ready!');
+  }
+}
+
+async function shareInsurancePosterJpegNative(){
+  const canvas = renderInsurancePosterCanvas();
+  canvas.toBlob(async blob => {
+    if (!blob){ generateInsurancePosterJpeg(true); return; }
+    const file = new File([blob], 'Insurance_Target_vs_Achievement_HD_' + state.asOf + '.jpg', { type: 'image/jpeg' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })){
+      try {
+        await navigator.share({
+          title: 'Insurance Target vs Achievement Report (' + state.asOf + ')',
+          text: '🛡️ Insurance Target vs. Achievement Report • ' + state.asOf,
+          files: [file]
+        });
+        toast('📲 Insurance Poster HD JPEG shared!');
+        return;
+      } catch(e){}
+    }
+    generateInsurancePosterJpeg(true);
+    toast('Insurance HD JPEG saved — attach it directly in WhatsApp!');
+  }, 'image/jpeg', 0.96);
+}
+
 /* ================= BOOT ================= */
 applyTheme();
 applyUiMode();
@@ -6373,11 +6716,11 @@ if (getCloudUrl()) { setTimeout(() => pullFromCloud(false), 600); }
 
 <script>
 if ('caches' in window) {
-  caches.keys().then(keys => keys.forEach(k => { if (k !== 'gl-command-v71') caches.delete(k); }));
+  caches.keys().then(keys => keys.forEach(k => { if (k !== 'gl-command-v72') caches.delete(k); }));
 }
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('sw.js?v=71').then(reg => {
+    navigator.serviceWorker.register('sw.js?v=72').then(reg => {
       reg.update();
     }).catch(() => {});
   });

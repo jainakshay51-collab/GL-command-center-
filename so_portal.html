@@ -78,7 +78,7 @@ html[data-so-uimode="mobile"] input, html[data-so-uimode="mobile"] select{font-s
 </head>
 <body>
 <header>
-  <div class="brand">Manipal • Rajasthan Field Portal • v68 (Quick Links Enabled)</div>
+  <div class="brand">Manipal • Rajasthan Field Portal • v76 (Important Links + Morning Commitment)</div>
   <h1>SO Performance & Retail Leads Portal</h1>
   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px">
     <div class="sub">Live Cloud Sync • Gold Loan, Insurance, My Attendance & Retail Leads Tracker</div>
@@ -104,7 +104,7 @@ html[data-so-uimode="mobile"] input, html[data-so-uimode="mobile"] select{font-s
 
   <div class="panel" style="border-left:4px solid var(--gold)">
     <h2>
-      <span>🔗 Quick Portal Links (Loan Punching • Lead Updation • Retail Login)</span>
+      <span>🔗 Important Links (Direct Access • Name & Purpose)</span>
       <button class="btn light" onclick="toggleQuickLinksManager()" id="btnToggleQlMgr">⚙️ Edit / Add Links</button>
     </h2>
     <div style="font-size:11.5px;color:#64748b;margin-bottom:6px">Tap any button below to open the respective form/portal directly, or click <b>⚙️ Edit / Add Links</b> to paste your custom URLs.</div>
@@ -879,10 +879,11 @@ function renderQuickLinksEditor(){
   if (!box) return;
   const list = getQuickLinks();
   box.innerHTML = list.map((item, idx) => `
-    <div class="qlink-edit-row">
-      <input type="text" data-ql-title="${idx}" value="${String(item.title||'').replace(/"/g,'&quot;')}" placeholder="Button Title (e.g. Loan Punching)">
-      <input type="url" data-ql-url="${idx}" value="${String(item.url||'').replace(/"/g,'&quot;')}" placeholder="Paste URL (leave blank for in-portal form)">
-      <button class="btn" style="background:#fdecee;color:#a8283a;padding:8px 10px" onclick="deleteQuickLink(${idx})" title="Remove Link">✕</button>
+    <div class="qlink-edit-row" style="grid-template-columns:1.2fr 1.6fr 2fr auto;gap:6px;margin-bottom:8px">
+      <input type="text" data-ql-title="${idx}" value="${String(item.title||'').replace(/"/g,'&quot;')}" placeholder="Link Name (e.g. Loan Punching)">
+      <input type="text" data-ql-sub="${idx}" value="${String(item.sub||'').replace(/"/g,'&quot;')}" placeholder="Kiske liye hai? (Purpose)">
+      <input type="url" data-ql-url="${idx}" value="${String(item.url||'').replace(/"/g,'&quot;')}" placeholder="Paste URL (https://...)">
+      <button class="btn" style="background:#fdecee;color:#a8283a;padding:8px 10px" onclick="deleteQuickLink(${idx})" title="Delete Link">✕</button>
     </div>
   `).join('');
 }
@@ -909,8 +910,10 @@ async function saveQuickLinksFromEditor(silent = false){
   const list = getQuickLinks();
   list.forEach((item, idx) => {
     const tInp = document.querySelector(`[data-ql-title="${idx}"]`);
+    const sInp = document.querySelector(`[data-ql-sub="${idx}"]`);
     const uInp = document.querySelector(`[data-ql-url="${idx}"]`);
     if (tInp && tInp.value.trim()) item.title = tInp.value.trim();
+    if (sInp) item.sub = sInp.value.trim();
     if (uInp) item.url = uInp.value.trim();
   });
   saveQuickLinksList(list);

@@ -475,7 +475,7 @@ html[data-uimode="mobile"] #mobileBottomNav{
     <div>
       <div class="brand">Manipal • Rajasthan</div>
       <div class="headline">GL Business Command Center</div>
-      <div class="sub" id="headerSubtitle">November 2026 • SO-wise Performance Intelligence • v74 Date-Wise Loan Disbursement Log + MTD Excel & Insurance Poster</div>
+      <div class="sub" id="headerSubtitle">November 2026 • SO-wise Performance Intelligence • v76 Important Links Manager (Name + Purpose + Add/Delete + Cloud Sync)</div>
     </div>
     <div class="header-actions">
       <button class="mode-btn" id="uiModeToggleBtn" onclick="toggleUiMode()" title="Switch between Desktop Mode & Mobile Mode">📱 Mobile Mode</button>
@@ -1640,7 +1640,7 @@ function showKpis(){
   const curDayNum = state.asOf.slice(8);
   const subtitle = $('headerSubtitle');
   if (subtitle) {
-    subtitle.textContent = curMonthName + ' ' + getYear() + ' • SO-wise Performance Intelligence • v74 Date-Wise Loan Disbursement Log + MTD Excel & Insurance Poster';
+    subtitle.textContent = curMonthName + ' ' + getYear() + ' • SO-wise Performance Intelligence • v76 Important Links Manager (Name + Purpose + Add/Delete + Cloud Sync)';
   }
 
     const drrVal = remaining() ? Math.max(0, target - s.mtdL) / remaining() : Math.max(0, target - s.mtdL);
@@ -3436,6 +3436,7 @@ const TABS = [
   ['league',      '🏏 GL Premier League'],
   ['incentives',  '💰 Salary & Incentives'],
   ['retailleads', '📋 Retail Leads'],
+  ['implinks',    '🔗 Important Links'],
   ['pipeline',    '🔄 Lead Pipeline'],
   ['wizard',      '🎯 Target Wizard'],
   ['executive',   '📑 Executive Report'],
@@ -3471,6 +3472,7 @@ const VIEWS = {
   league: viewPremierLeague,
   incentives: viewSalaryAndIncentives,
   retailleads: viewRetailLeads,
+  implinks: viewImportantLinks,
   pipeline: viewPipeline,
   wizard: viewTargetWizard,
   executive: viewExecutiveSummary,
@@ -4620,14 +4622,19 @@ function viewRetailLeads(){
     '</div>' +
   '</div>' +
   '<div class="panel" style="border-left:4px solid var(--gold)">' +
-    '<div class="flex between"><h2>🔗 SO Portal Quick Links (Loan Punching • Lead Updation • Retail Login)</h2>' +
-      '<button class="btn gold" onclick="addMasterSoQuickLink()">+ Add Link</button></div>' +
-    '<div class="note" style="margin-bottom:10px">Yahan jo bhi URLs (Google Forms, Bank Login Links, CRM Links) set karenge, woh sabhi SOs ke <b>SO Portal</b> me automatic sync ho jayenge. URL khali chhodne par SO Portal ke andar hi form/tracker par jump karega.</div>' +
+    '<div class="flex between"><h2>🔗 Important Links Manager (SO Portal Sync)</h2>' +
+      '<div class="flex"><button class="btn gold" onclick="addMasterSoQuickLink()">+ Add Link</button>' +
+      '<button class="btn" onclick="pushMasterToCloud(false)">🔄 Sync Links to SO Portal</button></div></div>' +
+    '<div class="note" style="margin-bottom:10px">Yahan se aap <b>Link Name</b>, <b>Description (konsa link kiske liye hai)</b>, aur <b>URL</b> add, edit ya delete kar sakte hain. Sabhi links automatically <b>SO Portal</b> me sync ho jayenge jahan se SO directly open karke access kar sakte hain.</div>' +
     getMasterSoQuickLinks().map((ql, qi) =>
-      '<div class="formgrid" style="margin-bottom:8px;align-items:end">' +
-        '<div class="field"><label>Button Title #' + (qi+1) + '</label><input type="text" value="' + esc(ql.title) + '" onchange="updateMasterSoQuickLink(' + qi + ',\'title\',this.value)"></div>' +
-        '<div class="field" style="grid-column:span 3"><label>Target URL (Optional — Paste Link)</label><input type="url" value="' + esc(ql.url || '') + '" placeholder="https://... (Leave blank for in-portal jump)" onchange="updateMasterSoQuickLink(' + qi + ',\'url\',this.value)"></div>' +
-        '<div class="field"><button class="btn danger" onclick="removeMasterSoQuickLink(' + qi + ')">✕ Remove</button></div>' +
+      '<div class="formgrid" style="margin-bottom:9px;align-items:end;padding:8px;background:#f8fbff;border:1px solid #dbe4f0;border-radius:10px">' +
+        '<div class="field"><label>Link Name #' + (qi+1) + '</label><input type="text" value="' + esc(ql.title) + '" placeholder="e.g. Loan Punching" onchange="updateMasterSoQuickLink(' + qi + ',\'title\',this.value)"></div>' +
+        '<div class="field" style="grid-column:span 2"><label>Konsa Link Kiske Liye Hai (Description)</label><input type="text" value="' + esc(ql.sub || '') + '" placeholder="e.g. Gold Loan Fresh / BT Login Form" onchange="updateMasterSoQuickLink(' + qi + ',\'sub\',this.value)"></div>' +
+        '<div class="field" style="grid-column:span 2"><label>Target URL (https://...)</label><input type="url" value="' + esc(ql.url || '') + '" placeholder="https://... (Leave blank for in-portal jump)" onchange="updateMasterSoQuickLink(' + qi + ',\'url\',this.value)"></div>' +
+        '<div class="field" style="display:flex;gap:5px;flex-direction:row">' +
+          (ql.url ? '<button class="btn light" onclick="window.open(\'' + esc(ql.url).replace(/'/g,'') + '\',\'_blank\',\'noopener\')" title="Open Link">↗</button>' : '') +
+          '<button class="btn danger" onclick="removeMasterSoQuickLink(' + qi + ')" title="Delete Link">✕</button>' +
+        '</div>' +
       '</div>'
     ).join('') +
   '</div>' +
@@ -6395,7 +6402,7 @@ function updateMasterSoQuickLink(idx, field, val){
 }
 function addMasterSoQuickLink(){
   const list = getMasterSoQuickLinks();
-  list.push({ id: 'ql_' + Date.now(), icon: '🔗', title: 'New Action Link', sub: 'External / Internal Link', url: '', fallbackTarget: 'submitRetailLeadPanel' });
+  list.push({ id: 'ql_' + Date.now(), icon: '🔗', title: 'Important Link', sub: 'Purpose: Loan / Lead / Form', url: '', fallbackTarget: 'submitRetailLeadPanel' });
   persist();
   render();
   toast('+ Added new Quick Link for SO Portal');
@@ -7143,6 +7150,48 @@ function viewDateWiseLoans(){
   '</div>';
 }
 
+
+/* ================= V76 IMPORTANT LINKS TAB (MASTER PORTAL) ================= */
+function viewImportantLinks(){
+  const list = getMasterSoQuickLinks();
+  return '<div class="panel" style="border-left:4px solid var(--gold)">' +
+    '<div class="flex between"><h2>🔗 Important Links • Direct Access & SO Portal Sync</h2>' +
+      '<div class="flex">' +
+        '<button class="btn gold" onclick="addMasterSoQuickLink()">+ Add Important Link</button>' +
+        '<button class="btn" onclick="pushMasterToCloud(false)">🔄 Sync Now to Cloud</button>' +
+      '</div>' +
+    '</div>' +
+    '<div class="note" style="margin-bottom:12px">Sabhi important links (Bank Login Portals, Google Forms, MIS Sheets, CRM Links) ek jagah manage karein. Har link ke saath uska <b>Name</b> aur <b>konsa link kiske liye hai (Description)</b> likh sakte hain. Add/Delete/Edit karte hi SO Portal me Cloud sync ho jayega.</div>' +
+    '<div class="grid3" style="gap:10px;margin-bottom:14px">' +
+      list.map((ql, qi) => {
+        const hasUrl = Boolean(String(ql.url || '').trim());
+        const safeUrl = hasUrl ? (/^https?:\/\//i.test(ql.url) ? ql.url : ('https://' + ql.url)) : '';
+        return '<div class="panel" style="margin:0;background:linear-gradient(135deg,#0d1a2f,#183456);color:#fff;border:1px solid rgba(232,188,99,.45);display:flex;flex-direction:column;justify-content:space-between">' +
+          '<div>' +
+            '<div style="font-size:14.5px;font-weight:850;color:#ffdf98">' + esc(ql.icon || '🔗') + ' ' + esc(ql.title) + '</div>' +
+            '<div style="font-size:11.5px;color:#cbd5e1;margin:4px 0 10px">' + esc(ql.sub || 'Important Action Link') + '</div>' +
+          '</div>' +
+          '<div class="flex between">' +
+            (hasUrl
+              ? '<a href="' + esc(safeUrl) + '" target="_blank" rel="noopener" class="btn gold" style="text-decoration:none;padding:6px 12px;font-size:11.5px">Open Link ↗</a>'
+              : '<span class="pill warn">URL Pending</span>') +
+            '<button class="btn danger" style="padding:5px 9px;font-size:11px" onclick="removeMasterSoQuickLink(' + qi + ')">Delete</button>' +
+          '</div>' +
+        '</div>';
+      }).join('') +
+    '</div>' +
+    '<h3>✏️ Add / Edit Link Details & Purpose</h3>' +
+    list.map((ql, qi) =>
+      '<div class="formgrid" style="margin-bottom:9px;align-items:end;padding:9px;background:#f8fbff;border:1px solid #dbe4f0;border-radius:10px">' +
+        '<div class="field"><label>Link Name #' + (qi+1) + '</label><input type="text" value="' + esc(ql.title) + '" placeholder="e.g. HDFC Login Portal" onchange="updateMasterSoQuickLink(' + qi + ',\'title\',this.value)"></div>' +
+        '<div class="field" style="grid-column:span 2"><label>Konsa Link Kiske Liye Hai (Description / Purpose)</label><input type="text" value="' + esc(ql.sub || '') + '" placeholder="e.g. HDFC Bank Gold Loan punching ke liye" onchange="updateMasterSoQuickLink(' + qi + ',\'sub\',this.value)"></div>' +
+        '<div class="field" style="grid-column:span 2"><label>Target URL (https://...)</label><input type="url" value="' + esc(ql.url || '') + '" placeholder="https://..." onchange="updateMasterSoQuickLink(' + qi + ',\'url\',this.value)"></div>' +
+        '<div class="field"><button class="btn danger" onclick="removeMasterSoQuickLink(' + qi + ')">✕ Delete</button></div>' +
+      '</div>'
+    ).join('') +
+  '</div>';
+}
+
 /* ================= BOOT ================= */
 applyTheme();
 applyUiMode();
@@ -7156,11 +7205,11 @@ if (getCloudUrl()) { setTimeout(() => pullFromCloud(false), 600); }
 
 <script>
 if ('caches' in window) {
-  caches.keys().then(keys => keys.forEach(k => { if (k !== 'gl-command-v74') caches.delete(k); }));
+  caches.keys().then(keys => keys.forEach(k => { if (k !== 'gl-command-v76') caches.delete(k); }));
 }
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('sw.js?v=74').then(reg => {
+    navigator.serviceWorker.register('sw.js?v=76').then(reg => {
       reg.update();
     }).catch(() => {});
   });

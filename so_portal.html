@@ -142,6 +142,31 @@ html[data-so-uimode="mobile"] input, html[data-so-uimode="mobile"] select{font-s
     </div>
   </div>
 
+  <div class="panel" id="morningCommitmentPanel" style="border-left:4px solid var(--gold)">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+      <h2 style="margin:0">🌅 Morning Commitment (Today's Target Plan)</h2>
+      <span id="mcSavedBadge" class="badge" style="background:#fef3c7;color:#92400e;font-size:11px;font-weight:800;padding:4px 9px;border-radius:999px">Not Saved Today</span>
+    </div>
+    <div style="font-size:11.5px;color:#64748b;margin-bottom:10px">
+      Subah apna aaj ka target plan lock karein — GL Disbursement (₹L & Cases), Insurance (₹ & Policies), Retail Leads, Retail Disbursal (₹L) aur Field Visits.
+    </div>
+    <div class="grid2" style="gap:8px">
+      <div class="field"><label>Date</label><input type="date" id="mcDate" onchange="loadMorningCommitmentForSelected()"></div>
+      <div class="field"><label>GL Disbursal Commit (₹L)</label><input type="number" inputmode="decimal" min="0" step="0.01" id="mcGlAmt" placeholder="e.g. 12.50"></div>
+      <div class="field"><label>GL Cases Commit</label><input type="number" inputmode="numeric" min="0" step="1" id="mcGlCases" placeholder="e.g. 2"></div>
+      <div class="field"><label>Insurance Premium (₹)</label><input type="number" inputmode="numeric" min="0" step="100" id="mcInsPrem" placeholder="e.g. 5000"></div>
+      <div class="field"><label>Insurance Policies</label><input type="number" inputmode="numeric" min="0" step="1" id="mcInsPol" placeholder="e.g. 1"></div>
+      <div class="field"><label>Retail Leads Target</label><input type="number" inputmode="numeric" min="0" step="1" id="mcLeads" placeholder="e.g. 3"></div>
+      <div class="field"><label>Retail Disbursal (₹L)</label><input type="number" inputmode="decimal" min="0" step="0.01" id="mcRetailDisb" placeholder="e.g. 5.00"></div>
+      <div class="field"><label>Planned Field Visits</label><input type="number" inputmode="numeric" min="0" step="1" id="mcVisits" placeholder="e.g. 6"></div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:11px">
+      <button class="btn gold" onclick="saveMorningCommitment()">💾 Save & Sync Commitment</button>
+      <button class="btn" onclick="shareMorningCommitmentWhatsApp()" style="background:#0f9d63;color:#fff">📲 Share on WhatsApp</button>
+      <button class="btn light" onclick="copyYesterdaySoCommitment()">📋 Copy Yesterday</button>
+    </div>
+  </div>
+
   <div class="panel" id="submitRetailLeadPanel">
     <h2>📋 Submit New Retail Lead</h2>
     <div class="grid2">
@@ -404,6 +429,7 @@ async function updateOwnLead(leadId, field, val){
 }
 
 function renderSo(){
+  setTimeout(() => { if (typeof loadMorningCommitmentForSelected === 'function') loadMorningCommitmentForSelected(); }, 50);
   state = getState();
   const id = document.getElementById('soSelect').value;
   const dt = document.getElementById('soDate').value;
@@ -493,7 +519,154 @@ async function syncFromCloud(manual = false){
       state.workingDays = data.masterState.workingDays || state.workingDays;
       state.holidays = data.masterState.holidays || state.holidays || {};
       state.manualAttendance = data.masterState.manualAttendance || state.manualAttendance || {};
-      if (Array.isArray(data.masterState.soQuickLinks) && data.masterState.soQuickLinks.length){ state.soQuickLinks = data.masterState.soQuickLinks; localStorage.setItem(SO_QLINKS_KEY, JSON.stringify(state.soQuickLinks)); renderQuickLinks(); }
+      if (Array.isArray(data.masterState.soQuickLinks) && data.masterState.soQuickLinks.length){ state.soQuickLinks = data.masterState.soQuickLinks; localStorage.setItem(SO_QLINKS_KEY, JSON.stringify(state.soQuickLinks)); 
+/* ================= SO PORTAL MORNING COMMITMENT FEATURE (v75) ================= */
+function getSoCommitStore(){
+  try {
+    return JSON.parse(localStorage.getItem('so_portal_commitments_v75') || '{}');
+  } catch(e){ return {}; }
+}
+function saveSoCommitStore(obj){
+  try { localStorage.setItem('so_portal_commitments_v75', JSON.stringify(obj)); } catch(e){}
+}
+function getMcSelectedDate(){
+  const inp = document.getElementById('mcDate');
+  if (inp && inp.value) return inp.value;
+  if (typeof master !== 'undefined' && master && master.asOf) return master.asOf;
+  const n = new Date();
+  return n.getFullYear() + '-' + String(n.getMonth()+1).padStart(2,'0') + '-' + String(n.getDate()).padStart(2,'0');
+}
+function getMcSelectedSo(){
+  const sel = document.getElementById('soSelect');
+  if (sel && sel.value) return sel.value;
+  return '';
+}
+function loadMorningCommitmentForSelected(){
+  const dtInp = document.getElementById('mcDate');
+  if (dtInp && !dtInp.value){
+    dtInp.value = getMcSelectedDate();
+  }
+  const dt = getMcSelectedDate();
+  const soId = getMcSelectedSo();
+  const badge = document.getElementById('mcSavedBadge');
+  let rec = null;
+
+  // Check local SO store first
+  const localStore = getSoCommitStore();
+  if (soId && localStore[dt] && localStore[dt][soId]){
+    rec = localStore[dt][soId];
+  } else if (typeof master !== 'undefined' && master && master.commitments && master.commitments[dt] && soId && master.commitments[dt][soId]){
+    rec = master.commitments[dt][soId];
+  }
+
+  const setVal = (id, val) => { const el = document.getElementById(id); if (el) el.value = (val !== undefined && val !== null && Number(val) > 0) ? val : ''; };
+  if (rec){
+    setVal('mcGlAmt', rec.amount);
+    setVal('mcGlCases', rec.cases);
+    setVal('mcInsPrem', rec.insPrem);
+    setVal('mcInsPol', rec.insPol);
+    setVal('mcLeads', rec.leads);
+    setVal('mcRetailDisb', rec.retailDisb);
+    setVal('mcVisits', rec.visits);
+    if (badge){ badge.textContent = '✓ Saved (' + dt + ')'; badge.style.background = '#dcfce7'; badge.style.color = '#166534'; }
+  } else {
+    ['mcGlAmt','mcGlCases','mcInsPrem','mcInsPol','mcLeads','mcRetailDisb','mcVisits'].forEach(id => setVal(id, ''));
+    if (badge){ badge.textContent = 'Not Saved Today'; badge.style.background = '#fef3c7'; badge.style.color = '#92400e'; }
+  }
+}
+async function saveMorningCommitment(){
+  const soId = getMcSelectedSo();
+  if (!soId){ alert('Please select your SO Name at the top first.'); return; }
+  const dt = getMcSelectedDate();
+  const nVal = id => { const el = document.getElementById(id); return el ? (Number(el.value) || 0) : 0; };
+  const payloadRec = {
+    amount: nVal('mcGlAmt'),
+    cases: Math.round(nVal('mcGlCases')),
+    insPrem: Math.round(nVal('mcInsPrem')),
+    insPol: Math.round(nVal('mcInsPol')),
+    leads: Math.round(nVal('mcLeads')),
+    retailDisb: nVal('mcRetailDisb'),
+    visits: Math.round(nVal('mcVisits'))
+  };
+
+  // Save locally
+  const localStore = getSoCommitStore();
+  localStore[dt] = localStore[dt] || {};
+  localStore[dt][soId] = payloadRec;
+  saveSoCommitStore(localStore);
+
+  // Merge into master in memory if present
+  if (typeof master !== 'undefined' && master){
+    master.commitments = master.commitments || {};
+    master.commitments[dt] = master.commitments[dt] || {};
+    master.commitments[dt][soId] = payloadRec;
+  }
+
+  const badge = document.getElementById('mcSavedBadge');
+  if (badge){ badge.textContent = '✓ Saved (' + dt + ')'; badge.style.background = '#dcfce7'; badge.style.color = '#166534'; }
+
+  // Sync to Cloud if configured
+  const url = (typeof getCloudUrl === 'function') ? getCloudUrl() : '';
+  if (url){
+    try {
+      await fetch(url, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'saveCommitment',
+          date: dt,
+          soId: String(soId),
+          commitment: payloadRec
+        })
+      });
+    } catch(e){}
+  }
+  alert('✅ Morning Commitment saved for ' + dt + '!');
+}
+function copyYesterdaySoCommitment(){
+  const soId = getMcSelectedSo();
+  if (!soId){ alert('Please select your SO Name first.'); return; }
+  const dt = getMcSelectedDate();
+  const parts = dt.split('-').map(Number);
+  const prev = new Date(parts[0], parts[1]-1, parts[2]-1);
+  const yStr = prev.getFullYear() + '-' + String(prev.getMonth()+1).padStart(2,'0') + '-' + String(prev.getDate()).padStart(2,'0');
+  const localStore = getSoCommitStore();
+  let rec = (localStore[yStr] && localStore[yStr][soId]) ||
+            (typeof master !== 'undefined' && master && master.commitments && master.commitments[yStr] && master.commitments[yStr][soId]);
+  if (!rec){ alert('No previous day commitment found on ' + yStr); return; }
+  const setVal = (id, val) => { const el = document.getElementById(id); if (el) el.value = Number(val) > 0 ? val : ''; };
+  setVal('mcGlAmt', rec.amount);
+  setVal('mcGlCases', rec.cases);
+  setVal('mcInsPrem', rec.insPrem);
+  setVal('mcInsPol', rec.insPol);
+  setVal('mcLeads', rec.leads);
+  setVal('mcRetailDisb', rec.retailDisb);
+  setVal('mcVisits', rec.visits);
+  alert('📋 Copied commitment from ' + yStr + '. Click Save to lock today.');
+}
+function shareMorningCommitmentWhatsApp(){
+  const soId = getMcSelectedSo();
+  const sel = document.getElementById('soSelect');
+  const soName = (sel && sel.options && sel.selectedIndex >= 0) ? sel.options[sel.selectedIndex].text : 'SO';
+  const dt = getMcSelectedDate();
+  const dStr = dt.split('-').reverse().join('-');
+  const nVal = id => { const el = document.getElementById(id); return el ? (Number(el.value) || 0) : 0; };
+  const msg = '🌅 *MORNING COMMITMENT — ' + soName + '*\n' +
+    '📅 *Date:* ' + dStr + '\n' +
+    '━━━━━━━━━━━━━━━━━━\n' +
+    '🥇 *GL Disbursal:* ₹' + nVal('mcGlAmt').toFixed(2) + ' L (' + Math.round(nVal('mcGlCases')) + ' Cases)\n' +
+    '🛡️ *Insurance:* ₹' + Math.round(nVal('mcInsPrem')).toLocaleString('en-IN') + ' (' + Math.round(nVal('mcInsPol')) + ' Policies)\n' +
+    '📋 *Retail Leads:* ' + Math.round(nVal('mcLeads')) + ' Leads\n' +
+    '🏦 *Retail Disbursal:* ₹' + nVal('mcRetailDisb').toFixed(2) + ' L\n' +
+    '📍 *Field Visits:* ' + Math.round(nVal('mcVisits')) + ' Visits\n' +
+    '━━━━━━━━━━━━━━━━━━\n' +
+    '_Submitted via SO Field Portal_';
+  window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank', 'noopener');
+}
+
+renderQuickLinks();
+loadMorningCommitmentForSelected(); }
     }
     if (data && Array.isArray(data.retailLeads)){
       const map = {};

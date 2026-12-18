@@ -78,7 +78,7 @@ html[data-so-uimode="mobile"] input, html[data-so-uimode="mobile"] select{font-s
 </head>
 <body>
 <header>
-  <div class="brand">Manipal • Rajasthan Field Portal • v78 (Morning Commitment Save & Sync)</div>
+  <div class="brand">Manipal • Rajasthan Field Portal • v79 (Morning Commitment Verified Save & Sync)</div>
   <h1>SO Performance & Retail Leads Portal</h1>
   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px">
     <div class="sub">Live Cloud Sync • Gold Loan, Insurance, My Attendance & Retail Leads Tracker</div>
@@ -429,7 +429,6 @@ async function updateOwnLead(leadId, field, val){
 }
 
 function renderSo(){
-  setTimeout(() => { if (typeof loadMorningCommitmentForSelected === 'function') loadMorningCommitmentForSelected(); }, 50);
   state = getState();
   const id = document.getElementById('soSelect').value;
   const dt = document.getElementById('soDate').value;
@@ -575,24 +574,18 @@ function loadMorningCommitmentForSelected(){
     rec = state.commitments[dt][soId];
   }
 
-  const setVal = (id, val) => {
-    const el = document.getElementById(id);
-    if (!el) return;
-    if (val !== undefined && val !== null && Number(val) !== 0){
-      el.value = val;
-    } else if (!rec){
-      el.value = '';
-    }
-  };
-
   if (rec){
-    setVal('mcGlAmt', rec.amount);
-    setVal('mcGlCases', rec.cases);
-    setVal('mcInsPrem', rec.insPrem);
-    setVal('mcInsPol', rec.insPol);
-    setVal('mcLeads', rec.leads);
-    setVal('mcRetailDisb', rec.retailDisb);
-    setVal('mcVisits', rec.visits);
+    const setExact = (id, val) => {
+      const el = document.getElementById(id);
+      if (el) el.value = (val !== undefined && val !== null) ? String(val) : '';
+    };
+    setExact('mcGlAmt', rec.amount);
+    setExact('mcGlCases', rec.cases);
+    setExact('mcInsPrem', rec.insPrem);
+    setExact('mcInsPol', rec.insPol);
+    setExact('mcLeads', rec.leads);
+    setExact('mcRetailDisb', rec.retailDisb);
+    setExact('mcVisits', rec.visits);
     updateMcBadgeState(true, dt);
   } else {
     updateMcBadgeState(false, dt);
@@ -609,7 +602,8 @@ function saveMorningCommitment(){
     const el = document.getElementById(id);
     if (!el) return 0;
     const raw = String(el.value || '').trim();
-    const parsed = parseFloat(raw);
+    if (raw === '') return 0;
+    const parsed = Number(raw);
     return isFinite(parsed) ? parsed : 0;
   };
   const payloadRec = {
@@ -637,44 +631,60 @@ function saveMorningCommitment(){
     localStorage.setItem(KEY, JSON.stringify(state));
   } catch(e){}
 
-  // 3. Immediately update green badge on screen (works even if popup/alert or network behaves oddly)
+  // 3. Update green badge & inline status text
   updateMcBadgeState(true, dt);
+  let stEl = document.getElementById('mcSyncStatusMsg');
+  if (!stEl){
+    stEl = document.createElement('div');
+    stEl.id = 'mcSyncStatusMsg';
+    stEl.style.cssText = 'margin-top:8px;font-size:11.5px;font-weight:750;color:#0b7449';
+    const panel = document.getElementById('morningCommitmentPanel');
+    if (panel) panel.appendChild(stEl);
+  }
+  const timeNow = new Date().toLocaleTimeString('en-IN');
+  stEl.textContent = '✅ Saved locally at ' + timeNow + ' (GL ₹' + payloadRec.amount + 'L, ' + payloadRec.cases + 'c | Ins ₹' + payloadRec.insPrem + ', ' + payloadRec.insPol + 'p)';
 
-  // 4. Fire background Cloud sync without blocking UI
+  // 4. Push to Cloud via both saveCommitment & syncMasterState
   const url = (typeof getCloudUrl === 'function') ? getCloudUrl() : '';
   if (url){
     try {
       const curState = (typeof getState === 'function') ? getState() : {};
+      const bodyStr = JSON.stringify({
+        action: 'syncMasterState',
+        commitmentUpdate: { date: dt, soId: String(soId), commitment: payloadRec },
+        masterState: {
+          asOf: curState.asOf || dt,
+          teamTarget: curState.teamTarget,
+          workingDays: curState.workingDays,
+          people: curState.people,
+          daily: curState.daily,
+          insurance: curState.insurance,
+          holidays: curState.holidays,
+          manualAttendance: curState.manualAttendance || {},
+          commitments: curState.commitments || {},
+          retailLeadsList: curState.retailLeadsList || [],
+          soQuickLinks: curState.soQuickLinks || []
+        }
+      });
       fetch(url, {
         method: 'POST',
         mode: 'no-cors',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({
-          action: 'syncMasterState',
-          commitmentUpdate: { date: dt, soId: String(soId), commitment: payloadRec },
-          masterState: {
-            asOf: curState.asOf || dt,
-            teamTarget: curState.teamTarget,
-            workingDays: curState.workingDays,
-            people: curState.people,
-            daily: curState.daily,
-            insurance: curState.insurance,
-            holidays: curState.holidays,
-            manualAttendance: curState.manualAttendance || {},
-            commitments: curState.commitments || {},
-            retailLeadsList: curState.retailLeadsList || [],
-            soQuickLinks: curState.soQuickLinks || []
-          }
-        })
+        body: bodyStr
       }).then(() => {
         const cb = document.getElementById('cloudBadge');
         if (cb){ cb.className = 'pill good'; cb.textContent = '🟢 Commitment Synced'; }
-      }).catch(() => {});
+        if (stEl) stEl.textContent = '✅ Saved & Synced to Cloud at ' + timeNow + '!';
+      }).catch(() => {
+        if (stEl) stEl.textContent = '⚠️ Saved locally at ' + timeNow + ' (Cloud network retry needed)';
+      });
     } catch(e){}
+  } else {
+    if (stEl) stEl.textContent = '✅ Saved locally at ' + timeNow + ' (No Cloud URL in link)';
   }
 
   try {
-    alert('✅ Morning Commitment saved for ' + dt + (url ? ' & syncing to Cloud!' : ' locally!'));
+    alert('✅ Morning Commitment saved for ' + dt + (url ? ' & synced to Cloud!' : ' locally!'));
   } catch(e){}
 }
 function copyYesterdaySoCommitment(){

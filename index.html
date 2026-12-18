@@ -475,7 +475,7 @@ html[data-uimode="mobile"] #mobileBottomNav{
     <div>
       <div class="brand">Manipal • Rajasthan</div>
       <div class="headline">GL Business Command Center</div>
-      <div class="sub" id="headerSubtitle">November 2026 • SO-wise Performance Intelligence • v83 Smooth Gold Loan & Team SO Tracker + Reports</div>
+      <div class="sub" id="headerSubtitle">November 2026 • SO-wise Performance Intelligence • v84 Live Moving FTD/MTD Tray + Smooth SO Tracker</div>
     </div>
     <div class="header-actions">
       <button class="mode-btn" id="uiModeToggleBtn" onclick="toggleUiMode()" title="Switch between Desktop Mode & Mobile Mode">📱 Mobile Mode</button>
@@ -1323,7 +1323,7 @@ function setConfig(k, v){
   persist(); render();
 }
 function editPerson(id, k, v, skipRender){
-  const p = state.people.find(x => x.id === id);
+  const p = state.people.find(x => String(x.id) === String(id));
   if (!p) return;
   if (k === 'target' || k === 'baseTarget'){
     p[k] = Math.max(0, num(v));
@@ -1392,6 +1392,14 @@ function refreshTrackerRowLive(id){
   if (mtdCInp && document.activeElement !== mtdCInp){
     mtdCInp.value = num(p.mtdC);
   }
+  const rmldInp = document.querySelector('[data-cell-key="trk-' + id + '-rmld"]');
+  if (rmldInp && document.activeElement !== rmldInp){
+    rmldInp.value = Number((num(p.retMtdL)).toFixed(2));
+  }
+  const rmcdInp = document.querySelector('[data-cell-key="trk-' + id + '-rmcd"]');
+  if (rmcdInp && document.activeElement !== rmcdInp){
+    rmcdInp.value = num(p.retMtdC);
+  }
 
   const mobAchEl = document.getElementById('mob-ach-' + id);
   if (mobAchEl){
@@ -1417,7 +1425,7 @@ function editDaily(id, k, v, skipRender){
   const newVal = num(v);
   const delta = newVal - prevVal;
   state.daily[state.asOf][id][k] = newVal;
-  const p = state.people.find(x => x.id === id);
+  const p = state.people.find(x => String(x.id) === String(id));
   const ym = getYearMonth();
   if (p){
     if (k === 'amount' && p.monthMtdL && p.monthMtdL[ym] !== undefined){
@@ -1442,7 +1450,7 @@ function editDaily(id, k, v, skipRender){
   }
 }
 function editMTD(id, k, v, skipRender){
-  const p = state.people.find(x => x.id === id);
+  const p = state.people.find(x => String(x.id) === String(id));
   if (!p) return;
   const val = Number(v) || 0;
   const ym = getYearMonth();
@@ -1463,7 +1471,7 @@ function editMTD(id, k, v, skipRender){
 }
 
 function editRetailMTD(id, k, v, skipRender){
-  const p = state.people.find(x => x.id === id);
+  const p = state.people.find(x => String(x.id) === String(id));
   if (!p) return;
   const val = Number(v) || 0;
   const ym = getYearMonth();
@@ -1488,7 +1496,7 @@ function editCommit(id, k, v){
   const cur = commitEntry(id, state.asOf);
   cur[k] = num(v);
   state.commitments[state.asOf][id] = cur;
-  const p = state.people.find(x => x.id === id);
+  const p = state.people.find(x => String(x.id) === String(id));
   pushHistory('Morning Commitment', (p ? p.name : id) + ' • ' + k + ' = ' + num(v) + ' • ' + state.asOf);
   persist(); render();
 }
@@ -1496,7 +1504,7 @@ function editInsuranceDaily(id, k, v, skipRender){
   state.insurance.daily[state.asOf] = state.insurance.daily[state.asOf] || {};
   state.insurance.daily[state.asOf][id] = state.insurance.daily[state.asOf][id] || { policies:0, premium:0 };
   state.insurance.daily[state.asOf][id][k] = num(v);
-  const p = state.people.find(x => x.id === id);
+  const p = state.people.find(x => String(x.id) === String(id));
   pushHistory('Insurance FTD', (p ? p.name : id) + ' • ' + k + ' = ' + num(v) + ' • ' + state.asOf);
   persist();
   if (skipRender){
@@ -1518,7 +1526,7 @@ function editInsuranceMTD(id, k, v, skipRender){
   state.insurance.monthBase[ym] = state.insurance.monthBase[ym] || {};
   state.insurance.monthBase[ym][id] = state.insurance.monthBase[ym][id] || { policies:0, premium:0 };
   state.insurance.monthBase[ym][id][k] = num(v) - total;
-  const p = state.people.find(x => x.id === id);
+  const p = state.people.find(x => String(x.id) === String(id));
   pushHistory('Insurance MTD adjust (' + ym + ')', (p ? p.name : id) + ' • ' + k + ' = ' + num(v));
   persist();
   if (skipRender){
@@ -1554,7 +1562,7 @@ function addSO(){
   persist(); render(); toast('SO added — set Stretch & Base Target below');
 }
 function removeSO(id){
-  const p = state.people.find(x => x.id === id);
+  const p = state.people.find(x => String(x.id) === String(id));
   if (!p) return;
   if (!confirm('Delete ' + p.name + ' and all their data from reports?\nExport a backup first.')) return;
   state.people = state.people.filter(x => x.id !== id);
@@ -1677,7 +1685,7 @@ function showKpis(){
   const curDayNum = state.asOf.slice(8);
   const subtitle = $('headerSubtitle');
   if (subtitle) {
-    subtitle.textContent = curMonthName + ' ' + getYear() + ' • SO-wise Performance Intelligence • v83 Smooth Gold Loan & Team SO Tracker + Reports';
+    subtitle.textContent = curMonthName + ' ' + getYear() + ' • SO-wise Performance Intelligence • v84 Live Moving FTD/MTD Tray + Smooth SO Tracker';
   }
 
     const drrVal = remaining() ? Math.max(0, target - s.mtdL) / remaining() : Math.max(0, target - s.mtdL);
@@ -2269,20 +2277,20 @@ function openSoQuickEditModal(soId){
       '<button class="trk-step-btn" onclick="quickBoostSo(\'' + p.id + '\',0,0,5000,1);openSoQuickEditModal(\'' + p.id + '\')">+₹5k Ins (1p)</button>' +
     '</div>' +
     '<div class="trk-modal-grid">' +
-      '<div class="trk-modal-box"><label>FTD Cases</label><input type="number" inputmode="numeric" min="0" step="1" value="' + num(p.ftdC) + '" onfocus="this.select()" onchange="editDaily(\'' + p.id + '\',\'cases\',this.value,true)"></div>' +
-      '<div class="trk-modal-box"><label>FTD Amount (₹L)</label><input type="number" inputmode="decimal" min="0" step="0.01" value="' + num(p.ftdL) + '" onfocus="this.select()" onchange="editDaily(\'' + p.id + '\',\'amount\',this.value,true)"></div>' +
-      '<div class="trk-modal-box"><label>MTD Cases</label><input type="number" inputmode="numeric" min="0" step="1" value="' + num(p.mtdC) + '" onfocus="this.select()" onchange="editMTD(\'' + p.id + '\',\'cases\',this.value,true)"></div>' +
-      '<div class="trk-modal-box"><label>Reporting MTD (₹L)</label><input type="number" inputmode="decimal" min="0" step="0.01" value="' + rawMtdL + '" onfocus="this.select()" onchange="editMTD(\'' + p.id + '\',\'amount\',this.value,true)"></div>' +
-      '<div class="trk-modal-box"><label>BT Logins (FTD)</label><input type="number" inputmode="numeric" min="0" step="1" value="' + num(todayE.btLogins) + '" onfocus="this.select()" onchange="editDaily(\'' + p.id + '\',\'btLogins\',this.value,true)"></div>' +
-      '<div class="trk-modal-box"><label>Retail Leads (FTD)</label><input type="number" inputmode="numeric" min="0" step="1" value="' + num(todayE.retailLeads) + '" onfocus="this.select()" onchange="editDaily(\'' + p.id + '\',\'retailLeads\',this.value,true)"></div>' +
-      '<div class="trk-modal-box"><label>Retail Disb FTD (₹L)</label><input type="number" inputmode="decimal" min="0" step="0.01" value="' + num(p.retFtdL) + '" onfocus="this.select()" onchange="editDaily(\'' + p.id + '\',\'retailDisbAmt\',this.value,true)"></div>' +
-      '<div class="trk-modal-box"><label>Retail Disb FTD Cases</label><input type="number" inputmode="numeric" min="0" step="1" value="' + num(p.retFtdC) + '" onfocus="this.select()" onchange="editDaily(\'' + p.id + '\',\'retailDisbCases\',this.value,true)"></div>' +
-      '<div class="trk-modal-box"><label>Retail Disb MTD (₹L)</label><input type="number" inputmode="decimal" min="0" step="0.01" value="' + num(p.retMtdL) + '" onfocus="this.select()" onchange="editRetailMTD(\'' + p.id + '\',\'amount\',this.value,true)"></div>' +
-      '<div class="trk-modal-box"><label>Retail Disb MTD Cases</label><input type="number" inputmode="numeric" min="0" step="1" value="' + num(p.retMtdC) + '" onfocus="this.select()" onchange="editRetailMTD(\'' + p.id + '\',\'cases\',this.value,true)"></div>' +
-      '<div class="trk-modal-box"><label>Ins FTD Policies</label><input type="number" inputmode="numeric" min="0" step="1" value="' + num(insP.insFtdPolicies) + '" onfocus="this.select()" onchange="editInsuranceDaily(\'' + p.id + '\',\'policies\',this.value,true)"></div>' +
-      '<div class="trk-modal-box"><label>Ins FTD Premium (₹)</label><input type="number" inputmode="numeric" min="0" step="1" value="' + num(insP.insFtdPremium) + '" onfocus="this.select()" onchange="editInsuranceDaily(\'' + p.id + '\',\'premium\',this.value,true)"></div>' +
-      '<div class="trk-modal-box"><label>Ins MTD Policies</label><input type="number" inputmode="numeric" min="0" step="1" value="' + num(insP.insMtdPolicies) + '" onfocus="this.select()" onchange="editInsuranceMTD(\'' + p.id + '\',\'policies\',this.value,true)"></div>' +
-      '<div class="trk-modal-box"><label>Ins MTD Premium (₹)</label><input type="number" inputmode="numeric" min="0" step="1" value="' + num(insP.insMtdPremium) + '" onfocus="this.select()" onchange="editInsuranceMTD(\'' + p.id + '\',\'premium\',this.value,true)"></div>' +
+      '<div class="trk-modal-box"><label>FTD Cases</label><input type="number" inputmode="numeric" min="0" step="1" value="' + num(p.ftdC) + '" onfocus="this.select()" oninput="editDaily(\'' + p.id + '\',\'cases\',this.value,true)"></div>' +
+      '<div class="trk-modal-box"><label>FTD Amount (₹L)</label><input type="number" inputmode="decimal" min="0" step="0.01" value="' + num(p.ftdL) + '" onfocus="this.select()" oninput="editDaily(\'' + p.id + '\',\'amount\',this.value,true)"></div>' +
+      '<div class="trk-modal-box"><label>MTD Cases</label><input type="number" inputmode="numeric" min="0" step="1" value="' + num(p.mtdC) + '" onfocus="this.select()" oninput="editMTD(\'' + p.id + '\',\'cases\',this.value,true)"></div>' +
+      '<div class="trk-modal-box"><label>Reporting MTD (₹L)</label><input type="number" inputmode="decimal" min="0" step="0.01" value="' + rawMtdL + '" onfocus="this.select()" oninput="editMTD(\'' + p.id + '\',\'amount\',this.value,true)"></div>' +
+      '<div class="trk-modal-box"><label>BT Logins (FTD)</label><input type="number" inputmode="numeric" min="0" step="1" value="' + num(todayE.btLogins) + '" onfocus="this.select()" oninput="editDaily(\'' + p.id + '\',\'btLogins\',this.value,true)"></div>' +
+      '<div class="trk-modal-box"><label>Retail Leads (FTD)</label><input type="number" inputmode="numeric" min="0" step="1" value="' + num(todayE.retailLeads) + '" onfocus="this.select()" oninput="editDaily(\'' + p.id + '\',\'retailLeads\',this.value,true)"></div>' +
+      '<div class="trk-modal-box"><label>Retail Disb FTD (₹L)</label><input type="number" inputmode="decimal" min="0" step="0.01" value="' + num(p.retFtdL) + '" onfocus="this.select()" oninput="editDaily(\'' + p.id + '\',\'retailDisbAmt\',this.value,true)"></div>' +
+      '<div class="trk-modal-box"><label>Retail Disb FTD Cases</label><input type="number" inputmode="numeric" min="0" step="1" value="' + num(p.retFtdC) + '" onfocus="this.select()" oninput="editDaily(\'' + p.id + '\',\'retailDisbCases\',this.value,true)"></div>' +
+      '<div class="trk-modal-box"><label>Retail Disb MTD (₹L)</label><input type="number" inputmode="decimal" min="0" step="0.01" value="' + num(p.retMtdL) + '" onfocus="this.select()" oninput="editRetailMTD(\'' + p.id + '\',\'amount\',this.value,true)"></div>' +
+      '<div class="trk-modal-box"><label>Retail Disb MTD Cases</label><input type="number" inputmode="numeric" min="0" step="1" value="' + num(p.retMtdC) + '" onfocus="this.select()" oninput="editRetailMTD(\'' + p.id + '\',\'cases\',this.value,true)"></div>' +
+      '<div class="trk-modal-box"><label>Ins FTD Policies</label><input type="number" inputmode="numeric" min="0" step="1" value="' + num(insP.insFtdPolicies) + '" onfocus="this.select()" oninput="editInsuranceDaily(\'' + p.id + '\',\'policies\',this.value,true)"></div>' +
+      '<div class="trk-modal-box"><label>Ins FTD Premium (₹)</label><input type="number" inputmode="numeric" min="0" step="1" value="' + num(insP.insFtdPremium) + '" onfocus="this.select()" oninput="editInsuranceDaily(\'' + p.id + '\',\'premium\',this.value,true)"></div>' +
+      '<div class="trk-modal-box"><label>Ins MTD Policies</label><input type="number" inputmode="numeric" min="0" step="1" value="' + num(insP.insMtdPolicies) + '" onfocus="this.select()" oninput="editInsuranceMTD(\'' + p.id + '\',\'policies\',this.value,true)"></div>' +
+      '<div class="trk-modal-box"><label>Ins MTD Premium (₹)</label><input type="number" inputmode="numeric" min="0" step="1" value="' + num(insP.insMtdPremium) + '" onfocus="this.select()" oninput="editInsuranceMTD(\'' + p.id + '\',\'premium\',this.value,true)"></div>' +
     '</div>' +
     '<div class="flex between" style="margin-top:14px">' +
       (prevSo ? '<button class="btn light" onclick="openSoQuickEditModal(\'' + prevSo.id + '\')">◀ ' + esc(prevSo.name.split(' ')[0]) + '</button>' : '<span></span>') +
@@ -2402,18 +2410,18 @@ function viewTracker(){
             '</div>' +
             '<div class="mob-inp-grid">' +
               (showGl ? (
-                '<div class="mob-inp-box"><label>FTD Cases</label><input type="number" inputmode="numeric" min="0" step="1" data-cell-key="trk-' + p.id + '-ftdc" value="' + num(p.ftdC) + '" onfocus="this.select()" onkeydown="handleTrackerKeyNav(event,\'' + p.id + '\',\'ftdc\')" onchange="editDaily(\'' + p.id + '\',\'cases\',this.value,true)"></div>' +
-                '<div class="mob-inp-box"><label>FTD Amount (₹L)</label><input type="number" inputmode="decimal" min="0" step="0.01" data-cell-key="trk-' + p.id + '-ftdl" value="' + num(p.ftdL) + '" onfocus="this.select()" onkeydown="handleTrackerKeyNav(event,\'' + p.id + '\',\'ftdl\')" onchange="editDaily(\'' + p.id + '\',\'amount\',this.value,true)"></div>' +
-                '<div class="mob-inp-box"><label>MTD Cases</label><input type="number" inputmode="numeric" min="0" step="1" data-cell-key="trk-' + p.id + '-mtdc" value="' + num(p.mtdC) + '" onfocus="this.select()" onkeydown="handleTrackerKeyNav(event,\'' + p.id + '\',\'mtdc\')" onchange="editMTD(\'' + p.id + '\',\'cases\',this.value,true)"></div>' +
-                '<div class="mob-inp-box"><label>Reporting MTD (₹L)</label><input type="number" inputmode="decimal" min="0" step="0.01" data-cell-key="trk-' + p.id + '-mtdl" value="' + rawMtdL + '" onfocus="this.select()" onkeydown="handleTrackerKeyNav(event,\'' + p.id + '\',\'mtdl\')" onchange="editMTD(\'' + p.id + '\',\'amount\',this.value,true)"></div>'
+                '<div class="mob-inp-box"><label>FTD Cases</label><input type="number" inputmode="numeric" min="0" step="1" data-cell-key="trk-' + p.id + '-ftdc" value="' + num(p.ftdC) + '" onfocus="this.select()" onkeydown="handleTrackerKeyNav(event,\'' + p.id + '\',\'ftdc\')" oninput="editDaily(\'' + p.id + '\',\'cases\',this.value,true)"></div>' +
+                '<div class="mob-inp-box"><label>FTD Amount (₹L)</label><input type="number" inputmode="decimal" min="0" step="0.01" data-cell-key="trk-' + p.id + '-ftdl" value="' + num(p.ftdL) + '" onfocus="this.select()" onkeydown="handleTrackerKeyNav(event,\'' + p.id + '\',\'ftdl\')" oninput="editDaily(\'' + p.id + '\',\'amount\',this.value,true)"></div>' +
+                '<div class="mob-inp-box"><label>MTD Cases</label><input type="number" inputmode="numeric" min="0" step="1" data-cell-key="trk-' + p.id + '-mtdc" value="' + num(p.mtdC) + '" onfocus="this.select()" onkeydown="handleTrackerKeyNav(event,\'' + p.id + '\',\'mtdc\')" oninput="editMTD(\'' + p.id + '\',\'cases\',this.value,true)"></div>' +
+                '<div class="mob-inp-box"><label>Reporting MTD (₹L)</label><input type="number" inputmode="decimal" min="0" step="0.01" data-cell-key="trk-' + p.id + '-mtdl" value="' + rawMtdL + '" onfocus="this.select()" onkeydown="handleTrackerKeyNav(event,\'' + p.id + '\',\'mtdl\')" oninput="editMTD(\'' + p.id + '\',\'amount\',this.value,true)"></div>'
               ) : '') +
               (showCross ? (
-                '<div class="mob-inp-box"><label>BT Logins</label><input type="number" inputmode="numeric" min="0" step="1" data-cell-key="trk-' + p.id + '-bt" value="' + num(todayE.btLogins) + '" onfocus="this.select()" onkeydown="handleTrackerKeyNav(event,\'' + p.id + '\',\'bt\')" onchange="editDaily(\'' + p.id + '\',\'btLogins\',this.value,true)"></div>' +
-                '<div class="mob-inp-box"><label>Retail Leads</label><input type="number" inputmode="numeric" min="0" step="1" data-cell-key="trk-' + p.id + '-rl" value="' + num(todayE.retailLeads) + '" onfocus="this.select()" onkeydown="handleTrackerKeyNav(event,\'' + p.id + '\',\'rl\')" onchange="editDaily(\'' + p.id + '\',\'retailLeads\',this.value,true)"></div>' +
-                '<div class="mob-inp-box"><label>Retail Disb FTD (C / ₹L)</label><div style="display:flex;gap:4px"><input type="number" inputmode="numeric" min="0" step="1" placeholder="C" data-cell-key="trk-' + p.id + '-rfcd" value="' + num(p.retFtdC) + '" onfocus="this.select()" onchange="editDaily(\'' + p.id + '\',\'retailDisbCases\',this.value,true)" style="width:38%"><input type="number" inputmode="decimal" min="0" step="0.01" placeholder="₹L" data-cell-key="trk-' + p.id + '-rfld" value="' + num(p.retFtdL) + '" onfocus="this.select()" onchange="editDaily(\'' + p.id + '\',\'retailDisbAmt\',this.value,true)" style="width:62%"></div></div>' +
-                '<div class="mob-inp-box"><label>Retail Disb MTD (C / ₹L)</label><div style="display:flex;gap:4px"><input type="number" inputmode="numeric" min="0" step="1" placeholder="C" data-cell-key="trk-' + p.id + '-rmcd" value="' + num(p.retMtdC) + '" onfocus="this.select()" onchange="editRetailMTD(\'' + p.id + '\',\'cases\',this.value,true)" style="width:38%"><input type="number" inputmode="decimal" min="0" step="0.01" placeholder="₹L" data-cell-key="trk-' + p.id + '-rmld" value="' + num(p.retMtdL) + '" onfocus="this.select()" onchange="editRetailMTD(\'' + p.id + '\',\'amount\',this.value,true)" style="width:62%"></div></div>' +
-                '<div class="mob-inp-box"><label>Ins FTD Pol / ₹</label><div style="display:flex;gap:4px"><input type="number" inputmode="numeric" min="0" step="1" placeholder="Pol" data-cell-key="trk-' + p.id + '-ifp" value="' + num(insP.insFtdPolicies) + '" onfocus="this.select()" onchange="editInsuranceDaily(\'' + p.id + '\',\'policies\',this.value,true)" style="width:42%"><input type="number" inputmode="numeric" min="0" step="1" placeholder="₹" data-cell-key="trk-' + p.id + '-ifa" value="' + num(insP.insFtdPremium) + '" onfocus="this.select()" onchange="editInsuranceDaily(\'' + p.id + '\',\'premium\',this.value,true)" style="width:58%"></div></div>' +
-                '<div class="mob-inp-box"><label>Ins MTD Pol / ₹</label><div style="display:flex;gap:4px"><input type="number" inputmode="numeric" min="0" step="1" placeholder="Pol" data-cell-key="trk-' + p.id + '-imp" value="' + num(insP.insMtdPolicies) + '" onfocus="this.select()" onchange="editInsuranceMTD(\'' + p.id + '\',\'policies\',this.value,true)" style="width:42%"><input type="number" inputmode="numeric" min="0" step="1" placeholder="₹" data-cell-key="trk-' + p.id + '-ima" value="' + num(insP.insMtdPremium) + '" onfocus="this.select()" onchange="editInsuranceMTD(\'' + p.id + '\',\'premium\',this.value,true)" style="width:58%"></div></div>'
+                '<div class="mob-inp-box"><label>BT Logins</label><input type="number" inputmode="numeric" min="0" step="1" data-cell-key="trk-' + p.id + '-bt" value="' + num(todayE.btLogins) + '" onfocus="this.select()" onkeydown="handleTrackerKeyNav(event,\'' + p.id + '\',\'bt\')" oninput="editDaily(\'' + p.id + '\',\'btLogins\',this.value,true)"></div>' +
+                '<div class="mob-inp-box"><label>Retail Leads</label><input type="number" inputmode="numeric" min="0" step="1" data-cell-key="trk-' + p.id + '-rl" value="' + num(todayE.retailLeads) + '" onfocus="this.select()" onkeydown="handleTrackerKeyNav(event,\'' + p.id + '\',\'rl\')" oninput="editDaily(\'' + p.id + '\',\'retailLeads\',this.value,true)"></div>' +
+                '<div class="mob-inp-box"><label>Retail Disb FTD (C / ₹L)</label><div style="display:flex;gap:4px"><input type="number" inputmode="numeric" min="0" step="1" placeholder="C" data-cell-key="trk-' + p.id + '-rfcd" value="' + num(p.retFtdC) + '" onfocus="this.select()" oninput="editDaily(\'' + p.id + '\',\'retailDisbCases\',this.value,true)" style="width:38%"><input type="number" inputmode="decimal" min="0" step="0.01" placeholder="₹L" data-cell-key="trk-' + p.id + '-rfld" value="' + num(p.retFtdL) + '" onfocus="this.select()" oninput="editDaily(\'' + p.id + '\',\'retailDisbAmt\',this.value,true)" style="width:62%"></div></div>' +
+                '<div class="mob-inp-box"><label>Retail Disb MTD (C / ₹L)</label><div style="display:flex;gap:4px"><input type="number" inputmode="numeric" min="0" step="1" placeholder="C" data-cell-key="trk-' + p.id + '-rmcd" value="' + num(p.retMtdC) + '" onfocus="this.select()" oninput="editRetailMTD(\'' + p.id + '\',\'cases\',this.value,true)" style="width:38%"><input type="number" inputmode="decimal" min="0" step="0.01" placeholder="₹L" data-cell-key="trk-' + p.id + '-rmld" value="' + num(p.retMtdL) + '" onfocus="this.select()" oninput="editRetailMTD(\'' + p.id + '\',\'amount\',this.value,true)" style="width:62%"></div></div>' +
+                '<div class="mob-inp-box"><label>Ins FTD Pol / ₹</label><div style="display:flex;gap:4px"><input type="number" inputmode="numeric" min="0" step="1" placeholder="Pol" data-cell-key="trk-' + p.id + '-ifp" value="' + num(insP.insFtdPolicies) + '" onfocus="this.select()" oninput="editInsuranceDaily(\'' + p.id + '\',\'policies\',this.value,true)" style="width:42%"><input type="number" inputmode="numeric" min="0" step="1" placeholder="₹" data-cell-key="trk-' + p.id + '-ifa" value="' + num(insP.insFtdPremium) + '" onfocus="this.select()" oninput="editInsuranceDaily(\'' + p.id + '\',\'premium\',this.value,true)" style="width:58%"></div></div>' +
+                '<div class="mob-inp-box"><label>Ins MTD Pol / ₹</label><div style="display:flex;gap:4px"><input type="number" inputmode="numeric" min="0" step="1" placeholder="Pol" data-cell-key="trk-' + p.id + '-imp" value="' + num(insP.insMtdPolicies) + '" onfocus="this.select()" oninput="editInsuranceMTD(\'' + p.id + '\',\'policies\',this.value,true)" style="width:42%"><input type="number" inputmode="numeric" min="0" step="1" placeholder="₹" data-cell-key="trk-' + p.id + '-ima" value="' + num(insP.insMtdPremium) + '" onfocus="this.select()" oninput="editInsuranceMTD(\'' + p.id + '\',\'premium\',this.value,true)" style="width:58%"></div></div>'
               ) : '') +
             '</div>' +
           '</div>';
@@ -2437,26 +2445,26 @@ function viewTracker(){
         return '<tr data-so-row="' + p.id + '" class="' + (isUpd ? 'trk-row-updated' : '') + '">' +
           '<td><a class="so-tap-link" onclick="openSoQuickEditModal(\'' + p.id + '\')" title="Open 1-Tap Quick Update Card"><b>' + esc(p.name) + '</b> <span style="font-size:11px;color:var(--blue)">✏️</span></a> <span id="trk-saved-badge-' + p.id + '" class="pill good" style="display:' + (isUpd ? 'inline-block' : 'none') + '">✓ Saved</span><div class="muted">' + esc(p.cluster) + ' • <span id="trk-sal-' + p.id + '">' + (p.salJustified ? '<span style="color:var(--green);font-weight:800">✅ Salary Justified</span>' : '<span style="color:var(--red);font-weight:750">⚠️ ' + fmt(p.salPct,0) + '% of Base</span>') + '</span></div></td>' +
           (showGl ? (
-            '<td><input type="number" inputmode="decimal" min="0" step="0.01" data-cell-key="trk-' + p.id + '-base" value="' + num(p.baseTarget) + '" onfocus="this.select()" onkeydown="handleTrackerKeyNav(event,\'' + p.id + '\',\'base\')" onchange="editPerson(\'' + p.id + '\',\'baseTarget\',this.value,true)" title="Edit Base Target"></td>' +
-            '<td><input type="number" inputmode="decimal" min="0" step="0.01" data-cell-key="trk-' + p.id + '-tgt" value="' + num(p.target) + '" onfocus="this.select()" onkeydown="handleTrackerKeyNav(event,\'' + p.id + '\',\'tgt\')" onchange="editPerson(\'' + p.id + '\',\'target\',this.value,true)" title="Edit Stretch Target"></td>' +
-            '<td><input type="number" inputmode="numeric" min="0" step="1" data-cell-key="trk-' + p.id + '-ftdc" value="' + num(p.ftdC) + '" onfocus="this.select()" onkeydown="handleTrackerKeyNav(event,\'' + p.id + '\',\'ftdc\')" onchange="editDaily(\'' + p.id + '\',\'cases\',this.value,true)" title="Edit FTD Cases"></td>' +
-            '<td><input type="number" inputmode="decimal" min="0" step="0.01" data-cell-key="trk-' + p.id + '-ftdl" value="' + num(p.ftdL) + '" onfocus="this.select()" onkeydown="handleTrackerKeyNav(event,\'' + p.id + '\',\'ftdl\')" onchange="editDaily(\'' + p.id + '\',\'amount\',this.value,true)" title="Edit FTD Amount"></td>'
+            '<td><input type="number" inputmode="decimal" min="0" step="0.01" data-cell-key="trk-' + p.id + '-base" value="' + num(p.baseTarget) + '" onfocus="this.select()" onkeydown="handleTrackerKeyNav(event,\'' + p.id + '\',\'base\')" oninput="editPerson(\'' + p.id + '\',\'baseTarget\',this.value,true)" title="Edit Base Target"></td>' +
+            '<td><input type="number" inputmode="decimal" min="0" step="0.01" data-cell-key="trk-' + p.id + '-tgt" value="' + num(p.target) + '" onfocus="this.select()" onkeydown="handleTrackerKeyNav(event,\'' + p.id + '\',\'tgt\')" oninput="editPerson(\'' + p.id + '\',\'target\',this.value,true)" title="Edit Stretch Target"></td>' +
+            '<td><input type="number" inputmode="numeric" min="0" step="1" data-cell-key="trk-' + p.id + '-ftdc" value="' + num(p.ftdC) + '" onfocus="this.select()" onkeydown="handleTrackerKeyNav(event,\'' + p.id + '\',\'ftdc\')" oninput="editDaily(\'' + p.id + '\',\'cases\',this.value,true)" title="Edit FTD Cases"></td>' +
+            '<td><input type="number" inputmode="decimal" min="0" step="0.01" data-cell-key="trk-' + p.id + '-ftdl" value="' + num(p.ftdL) + '" onfocus="this.select()" onkeydown="handleTrackerKeyNav(event,\'' + p.id + '\',\'ftdl\')" oninput="editDaily(\'' + p.id + '\',\'amount\',this.value,true)" title="Edit FTD Amount"></td>'
           ) : '') +
           (showCross ? (
-            '<td><input type="number" inputmode="numeric" min="0" step="1" data-cell-key="trk-' + p.id + '-bt" value="' + num(todayE.btLogins) + '" onfocus="this.select()" onkeydown="handleTrackerKeyNav(event,\'' + p.id + '\',\'bt\')" onchange="editDaily(\'' + p.id + '\',\'btLogins\',this.value,true)" title="Edit FTD BT Logins"></td>' +
-            '<td><input type="number" inputmode="numeric" min="0" step="1" data-cell-key="trk-' + p.id + '-rl" value="' + num(todayE.retailLeads) + '" onfocus="this.select()" onkeydown="handleTrackerKeyNav(event,\'' + p.id + '\',\'rl\')" onchange="editDaily(\'' + p.id + '\',\'retailLeads\',this.value,true)" title="Edit FTD Retail Leads"></td>' +
-            '<td><input type="number" inputmode="numeric" min="0" step="1" data-cell-key="trk-' + p.id + '-rfcd" value="' + num(p.retFtdC) + '" onfocus="this.select()" onkeydown="handleTrackerKeyNav(event,\'' + p.id + '\',\'rfcd\')" onchange="editDaily(\'' + p.id + '\',\'retailDisbCases\',this.value,true)" title="Edit Retail Disb FTD Cases"></td>' +
-            '<td><input type="number" inputmode="decimal" min="0" step="0.01" data-cell-key="trk-' + p.id + '-rfld" value="' + num(p.retFtdL) + '" onfocus="this.select()" onkeydown="handleTrackerKeyNav(event,\'' + p.id + '\',\'rfld\')" onchange="editDaily(\'' + p.id + '\',\'retailDisbAmt\',this.value,true)" title="Edit Retail Disb FTD Amount ₹L"></td>' +
-            '<td><input type="number" inputmode="numeric" min="0" step="1" data-cell-key="trk-' + p.id + '-rmcd" value="' + num(p.retMtdC) + '" onfocus="this.select()" onkeydown="handleTrackerKeyNav(event,\'' + p.id + '\',\'rmcd\')" onchange="editRetailMTD(\'' + p.id + '\',\'cases\',this.value,true)" title="Edit Retail Disb MTD Cases"></td>' +
-            '<td><input type="number" inputmode="decimal" min="0" step="0.01" data-cell-key="trk-' + p.id + '-rmld" value="' + num(p.retMtdL) + '" onfocus="this.select()" onkeydown="handleTrackerKeyNav(event,\'' + p.id + '\',\'rmld\')" onchange="editRetailMTD(\'' + p.id + '\',\'amount\',this.value,true)" title="Edit Retail Disb MTD Amount ₹L"></td>' +
-            '<td><input type="number" inputmode="numeric" min="0" step="1" data-cell-key="trk-' + p.id + '-ifp" value="' + num(insP.insFtdPolicies) + '" onfocus="this.select()" onkeydown="handleTrackerKeyNav(event,\'' + p.id + '\',\'ifp\')" onchange="editInsuranceDaily(\'' + p.id + '\',\'policies\',this.value,true)" title="Edit Insurance FTD Policies"></td>' +
-            '<td><input type="number" inputmode="numeric" min="0" step="1" data-cell-key="trk-' + p.id + '-ifa" value="' + num(insP.insFtdPremium) + '" onfocus="this.select()" onkeydown="handleTrackerKeyNav(event,\'' + p.id + '\',\'ifa\')" onchange="editInsuranceDaily(\'' + p.id + '\',\'premium\',this.value,true)" title="Edit Insurance FTD Premium"></td>' +
-            '<td><input type="number" inputmode="numeric" min="0" step="1" data-cell-key="trk-' + p.id + '-imp" value="' + num(insP.insMtdPolicies) + '" onfocus="this.select()" onkeydown="handleTrackerKeyNav(event,\'' + p.id + '\',\'imp\')" onchange="editInsuranceMTD(\'' + p.id + '\',\'policies\',this.value,true)" title="Edit Insurance MTD Policies"></td>' +
-            '<td><input type="number" inputmode="numeric" min="0" step="1" data-cell-key="trk-' + p.id + '-ima" value="' + num(insP.insMtdPremium) + '" onfocus="this.select()" onkeydown="handleTrackerKeyNav(event,\'' + p.id + '\',\'ima\')" onchange="editInsuranceMTD(\'' + p.id + '\',\'premium\',this.value,true)" title="Edit Insurance MTD Premium"></td>'
+            '<td><input type="number" inputmode="numeric" min="0" step="1" data-cell-key="trk-' + p.id + '-bt" value="' + num(todayE.btLogins) + '" onfocus="this.select()" onkeydown="handleTrackerKeyNav(event,\'' + p.id + '\',\'bt\')" oninput="editDaily(\'' + p.id + '\',\'btLogins\',this.value,true)" title="Edit FTD BT Logins"></td>' +
+            '<td><input type="number" inputmode="numeric" min="0" step="1" data-cell-key="trk-' + p.id + '-rl" value="' + num(todayE.retailLeads) + '" onfocus="this.select()" onkeydown="handleTrackerKeyNav(event,\'' + p.id + '\',\'rl\')" oninput="editDaily(\'' + p.id + '\',\'retailLeads\',this.value,true)" title="Edit FTD Retail Leads"></td>' +
+            '<td><input type="number" inputmode="numeric" min="0" step="1" data-cell-key="trk-' + p.id + '-rfcd" value="' + num(p.retFtdC) + '" onfocus="this.select()" onkeydown="handleTrackerKeyNav(event,\'' + p.id + '\',\'rfcd\')" oninput="editDaily(\'' + p.id + '\',\'retailDisbCases\',this.value,true)" title="Edit Retail Disb FTD Cases"></td>' +
+            '<td><input type="number" inputmode="decimal" min="0" step="0.01" data-cell-key="trk-' + p.id + '-rfld" value="' + num(p.retFtdL) + '" onfocus="this.select()" onkeydown="handleTrackerKeyNav(event,\'' + p.id + '\',\'rfld\')" oninput="editDaily(\'' + p.id + '\',\'retailDisbAmt\',this.value,true)" title="Edit Retail Disb FTD Amount ₹L"></td>' +
+            '<td><input type="number" inputmode="numeric" min="0" step="1" data-cell-key="trk-' + p.id + '-rmcd" value="' + num(p.retMtdC) + '" onfocus="this.select()" onkeydown="handleTrackerKeyNav(event,\'' + p.id + '\',\'rmcd\')" oninput="editRetailMTD(\'' + p.id + '\',\'cases\',this.value,true)" title="Edit Retail Disb MTD Cases"></td>' +
+            '<td><input type="number" inputmode="decimal" min="0" step="0.01" data-cell-key="trk-' + p.id + '-rmld" value="' + num(p.retMtdL) + '" onfocus="this.select()" onkeydown="handleTrackerKeyNav(event,\'' + p.id + '\',\'rmld\')" oninput="editRetailMTD(\'' + p.id + '\',\'amount\',this.value,true)" title="Edit Retail Disb MTD Amount ₹L"></td>' +
+            '<td><input type="number" inputmode="numeric" min="0" step="1" data-cell-key="trk-' + p.id + '-ifp" value="' + num(insP.insFtdPolicies) + '" onfocus="this.select()" onkeydown="handleTrackerKeyNav(event,\'' + p.id + '\',\'ifp\')" oninput="editInsuranceDaily(\'' + p.id + '\',\'policies\',this.value,true)" title="Edit Insurance FTD Policies"></td>' +
+            '<td><input type="number" inputmode="numeric" min="0" step="1" data-cell-key="trk-' + p.id + '-ifa" value="' + num(insP.insFtdPremium) + '" onfocus="this.select()" onkeydown="handleTrackerKeyNav(event,\'' + p.id + '\',\'ifa\')" oninput="editInsuranceDaily(\'' + p.id + '\',\'premium\',this.value,true)" title="Edit Insurance FTD Premium"></td>' +
+            '<td><input type="number" inputmode="numeric" min="0" step="1" data-cell-key="trk-' + p.id + '-imp" value="' + num(insP.insMtdPolicies) + '" onfocus="this.select()" onkeydown="handleTrackerKeyNav(event,\'' + p.id + '\',\'imp\')" oninput="editInsuranceMTD(\'' + p.id + '\',\'policies\',this.value,true)" title="Edit Insurance MTD Policies"></td>' +
+            '<td><input type="number" inputmode="numeric" min="0" step="1" data-cell-key="trk-' + p.id + '-ima" value="' + num(insP.insMtdPremium) + '" onfocus="this.select()" onkeydown="handleTrackerKeyNav(event,\'' + p.id + '\',\'ima\')" oninput="editInsuranceMTD(\'' + p.id + '\',\'premium\',this.value,true)" title="Edit Insurance MTD Premium"></td>'
           ) : '') +
           (showGl ? (
-            '<td><input type="number" inputmode="numeric" min="0" step="1" data-cell-key="trk-' + p.id + '-mtdc" value="' + num(p.mtdC) + '" onfocus="this.select()" onkeydown="handleTrackerKeyNav(event,\'' + p.id + '\',\'mtdc\')" onchange="editMTD(\'' + p.id + '\',\'cases\',this.value,true)" title="Edit MTD Cases"></td>' +
-            '<td><input type="number" inputmode="decimal" min="0" step="0.01" data-cell-key="trk-' + p.id + '-mtdl" value="' + rawMtdL + '" onfocus="this.select()" onkeydown="handleTrackerKeyNav(event,\'' + p.id + '\',\'mtdl\')" onchange="editMTD(\'' + p.id + '\',\'amount\',this.value,true)" title="Edit Reporting MTD Amount"></td>' +
+            '<td><input type="number" inputmode="numeric" min="0" step="1" data-cell-key="trk-' + p.id + '-mtdc" value="' + num(p.mtdC) + '" onfocus="this.select()" onkeydown="handleTrackerKeyNav(event,\'' + p.id + '\',\'mtdc\')" oninput="editMTD(\'' + p.id + '\',\'cases\',this.value,true)" title="Edit MTD Cases"></td>' +
+            '<td><input type="number" inputmode="decimal" min="0" step="0.01" data-cell-key="trk-' + p.id + '-mtdl" value="' + rawMtdL + '" onfocus="this.select()" onkeydown="handleTrackerKeyNav(event,\'' + p.id + '\',\'mtdl\')" oninput="editMTD(\'' + p.id + '\',\'amount\',this.value,true)" title="Edit Reporting MTD Amount"></td>' +
             '<td style="cursor:pointer;background:#f8fbff" onclick="openSoLoanCasesModal(\'' + p.id + '\')" title="Click to view case-wise loan details"><b>₹' + fmt(sysP.amount) + ' L</b><div class="muted" style="color:var(--blue);font-weight:750">' + sysP.cases + ' cases (View 🔍)</div></td>' +
             '<td id="trk-var-' + p.id + '">' + diffBadge + '</td>' +
             '<td><b id="trk-ach-' + p.id + '">' + fmt(p.pct,1) + '%</b></td>' +
@@ -7267,11 +7275,11 @@ if (getCloudUrl()) { setTimeout(() => pullFromCloud(false), 600); }
 
 <script>
 if ('caches' in window) {
-  caches.keys().then(keys => keys.forEach(k => { if (k !== 'gl-command-v83') caches.delete(k); }));
+  caches.keys().then(keys => keys.forEach(k => { if (k !== 'gl-command-v84') caches.delete(k); }));
 }
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('sw.js?v=83').then(reg => {
+    navigator.serviceWorker.register('sw.js?v=84').then(reg => {
       reg.update();
     }).catch(() => {});
   });

@@ -78,7 +78,7 @@ html[data-so-uimode="mobile"] input, html[data-so-uimode="mobile"] select{font-s
 </head>
 <body>
 <header>
-  <div class="brand">Manipal • Rajasthan Field Portal • v77 (Morning Commitment Cloud Sync Fixed)</div>
+  <div class="brand">Manipal • Rajasthan Field Portal • v78 (Morning Commitment Save & Sync)</div>
   <h1>SO Performance & Retail Leads Portal</h1>
   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px">
     <div class="sub">Live Cloud Sync • Gold Loan, Insurance, My Attendance & Retail Leads Tracker</div>
@@ -523,7 +523,7 @@ async function syncFromCloud(manual = false){
       if (Array.isArray(data.masterState.soQuickLinks) && data.masterState.soQuickLinks.length){ state.soQuickLinks = data.masterState.soQuickLinks; localStorage.setItem(SO_QLINKS_KEY, JSON.stringify(state.soQuickLinks)); 
 
 
-/* ================= SO PORTAL MORNING COMMITMENT FEATURE (v77 FIXED SYNC) ================= */
+/* ================= SO PORTAL MORNING COMMITMENT FEATURE (v78 BULLETPROOF SAVE & SYNC) ================= */
 function getSoCommitStore(){
   try {
     return JSON.parse(localStorage.getItem('so_portal_commitments_v75') || '{}');
@@ -546,6 +546,19 @@ function getMcSelectedSo(){
   if (sel && sel.value) return String(sel.value);
   return '';
 }
+function updateMcBadgeState(saved, dt){
+  const badge = document.getElementById('mcSavedBadge');
+  if (!badge) return;
+  if (saved){
+    badge.textContent = '✓ Saved (' + dt + ')';
+    badge.style.background = '#dcfce7';
+    badge.style.color = '#166534';
+  } else {
+    badge.textContent = 'Not Saved Today';
+    badge.style.background = '#fef3c7';
+    badge.style.color = '#92400e';
+  }
+}
 function loadMorningCommitmentForSelected(){
   const dtInp = document.getElementById('mcDate');
   if (dtInp && !dtInp.value){
@@ -553,7 +566,6 @@ function loadMorningCommitmentForSelected(){
   }
   const dt = getMcSelectedDate();
   const soId = getMcSelectedSo();
-  const badge = document.getElementById('mcSavedBadge');
   let rec = null;
 
   const localStore = getSoCommitStore();
@@ -563,7 +575,16 @@ function loadMorningCommitmentForSelected(){
     rec = state.commitments[dt][soId];
   }
 
-  const setVal = (id, val) => { const el = document.getElementById(id); if (el) el.value = (val !== undefined && val !== null && Number(val) > 0) ? val : ''; };
+  const setVal = (id, val) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (val !== undefined && val !== null && Number(val) !== 0){
+      el.value = val;
+    } else if (!rec){
+      el.value = '';
+    }
+  };
+
   if (rec){
     setVal('mcGlAmt', rec.amount);
     setVal('mcGlCases', rec.cases);
@@ -572,17 +593,25 @@ function loadMorningCommitmentForSelected(){
     setVal('mcLeads', rec.leads);
     setVal('mcRetailDisb', rec.retailDisb);
     setVal('mcVisits', rec.visits);
-    if (badge){ badge.textContent = '✓ Saved (' + dt + ')'; badge.style.background = '#dcfce7'; badge.style.color = '#166534'; }
+    updateMcBadgeState(true, dt);
   } else {
-    ['mcGlAmt','mcGlCases','mcInsPrem','mcInsPol','mcLeads','mcRetailDisb','mcVisits'].forEach(id => setVal(id, ''));
-    if (badge){ badge.textContent = 'Not Saved Today'; badge.style.background = '#fef3c7'; badge.style.color = '#92400e'; }
+    updateMcBadgeState(false, dt);
   }
 }
-async function saveMorningCommitment(){
+function saveMorningCommitment(){
   const soId = getMcSelectedSo();
-  if (!soId){ alert('Please select your SO Name at the top first.'); return; }
+  if (!soId){
+    alert('Please select your SO Name at the top first.');
+    return;
+  }
   const dt = getMcSelectedDate();
-  const nVal = id => { const el = document.getElementById(id); return el ? (Number(el.value) || 0) : 0; };
+  const nVal = id => {
+    const el = document.getElementById(id);
+    if (!el) return 0;
+    const raw = String(el.value || '').trim();
+    const parsed = parseFloat(raw);
+    return isFinite(parsed) ? parsed : 0;
+  };
   const payloadRec = {
     amount: nVal('mcGlAmt'),
     cases: Math.round(nVal('mcGlCases')),
@@ -593,13 +622,13 @@ async function saveMorningCommitment(){
     visits: Math.round(nVal('mcVisits'))
   };
 
-  // 1. Save in dedicated commitment store
+  // 1. Save immediately in dedicated commitment store
   const localStore = getSoCommitStore();
   localStore[dt] = localStore[dt] || {};
   localStore[dt][soId] = payloadRec;
   saveSoCommitStore(localStore);
 
-  // 2. Save into main portal `state.commitments` & localStorage `KEY` so Master Portal receives it in `masterState.commitments`
+  // 2. Save immediately into main portal state & localStorage
   try {
     state = getState();
     state.commitments = state.commitments || {};
@@ -608,15 +637,15 @@ async function saveMorningCommitment(){
     localStorage.setItem(KEY, JSON.stringify(state));
   } catch(e){}
 
-  const badge = document.getElementById('mcSavedBadge');
-  if (badge){ badge.textContent = '✓ Saved (' + dt + ')'; badge.style.background = '#dcfce7'; badge.style.color = '#166534'; }
+  // 3. Immediately update green badge on screen (works even if popup/alert or network behaves oddly)
+  updateMcBadgeState(true, dt);
 
-  // 3. Push full masterState (including commitments) + saveCommitment to Cloud
+  // 4. Fire background Cloud sync without blocking UI
   const url = (typeof getCloudUrl === 'function') ? getCloudUrl() : '';
   if (url){
     try {
       const curState = (typeof getState === 'function') ? getState() : {};
-      await fetch(url, {
+      fetch(url, {
         method: 'POST',
         mode: 'no-cors',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -637,16 +666,16 @@ async function saveMorningCommitment(){
             soQuickLinks: curState.soQuickLinks || []
           }
         })
-      });
-      if (document.getElementById('cloudBadge')){
-        document.getElementById('cloudBadge').className = 'pill good';
-        document.getElementById('cloudBadge').textContent = '🟢 Commitment Synced';
-      }
-      alert('✅ Morning Commitment saved & synced to Master Portal for ' + dt + '!');
-      return;
+      }).then(() => {
+        const cb = document.getElementById('cloudBadge');
+        if (cb){ cb.className = 'pill good'; cb.textContent = '🟢 Commitment Synced'; }
+      }).catch(() => {});
     } catch(e){}
   }
-  alert('✅ Morning Commitment saved locally for ' + dt + '! (Connect Cloud URL to sync with Master Portal)');
+
+  try {
+    alert('✅ Morning Commitment saved for ' + dt + (url ? ' & syncing to Cloud!' : ' locally!'));
+  } catch(e){}
 }
 function copyYesterdaySoCommitment(){
   const soId = getMcSelectedSo();

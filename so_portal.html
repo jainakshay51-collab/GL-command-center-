@@ -78,7 +78,7 @@ html[data-so-uimode="mobile"] input, html[data-so-uimode="mobile"] select{font-s
 </head>
 <body>
 <header>
-  <div class="brand">Manipal • Rajasthan Field Portal • v80 (Standalone Morning Commitment Save & Sync)</div>
+  <div class="brand">Manipal • Rajasthan Field Portal • v81 (Per-SO Clean Commitment Isolation)</div>
   <h1>SO Performance & Retail Leads Portal</h1>
   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px">
     <div class="sub">Live Cloud Sync • Gold Loan, Insurance, My Attendance & Retail Leads Tracker</div>
@@ -437,6 +437,7 @@ function renderSo(){
   const gl = getGlMetrics(p, dt);
   const ins = getInsMetrics(p, dt);
 
+  if (window.mcLoadNow) window.mcLoadNow();
   document.getElementById('btnViewDate').className = soViewScope === 'DATE' ? 'btn gold' : 'btn light';
   document.getElementById('btnViewDue').className  = soViewScope === 'DUE'  ? 'btn gold' : 'btn light';
   document.getElementById('btnViewAll').className  = soViewScope === 'ALL'  ? 'btn gold' : 'btn light';
@@ -596,18 +597,32 @@ async function syncFromCloud(manual = false){
         }
       } catch(e){}
     }
+    const fieldsMap = {
+      mcGlAmt: rec ? rec.amount : '',
+      mcGlCases: rec ? rec.cases : '',
+      mcInsPrem: rec ? rec.insPrem : '',
+      mcInsPol: rec ? rec.insPol : '',
+      mcLeads: rec ? rec.leads : '',
+      mcRetailDisb: rec ? rec.retailDisb : '',
+      mcVisits: rec ? rec.visits : ''
+    };
+    Object.entries(fieldsMap).forEach(([id, v]) => {
+      const el = document.getElementById(id);
+      if (el) el.value = (rec && v !== undefined && v !== null && Number(v) !== 0) ? String(v) : '';
+    });
     if (rec){
-      const map = {
-        mcGlAmt: rec.amount, mcGlCases: rec.cases, mcInsPrem: rec.insPrem,
-        mcInsPol: rec.insPol, mcLeads: rec.leads, mcRetailDisb: rec.retailDisb, mcVisits: rec.visits
-      };
-      Object.entries(map).forEach(([id, v]) => {
-        const el = document.getElementById(id);
-        if (el && (v !== undefined && v !== null)) el.value = String(v);
-      });
       setBadge(true, dt);
     } else {
       setBadge(false, dt);
+    }
+    const sBox = document.getElementById('mcStatusBox');
+    if (sBox){
+      const sel = document.getElementById('soSelect');
+      const soLabel = (sel && sel.options && sel.selectedIndex >= 0) ? sel.options[sel.selectedIndex].text : 'SO';
+      sBox.style.color = '#334155';
+      sBox.textContent = rec
+        ? ('✓ Showing saved commitment for ' + soLabel + ' on ' + dt)
+        : ('Showing fresh form for ' + soLabel + ' on ' + dt + ' (no previous entry)');
     }
   };
 

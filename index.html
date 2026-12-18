@@ -475,7 +475,7 @@ html[data-uimode="mobile"] #mobileBottomNav{
     <div>
       <div class="brand">Manipal • Rajasthan</div>
       <div class="headline">GL Business Command Center</div>
-      <div class="sub" id="headerSubtitle">November 2026 • SO-wise Performance Intelligence • v82 Retail Loan Disbursement (Tracker + Reports) + Per-SO Sync</div>
+      <div class="sub" id="headerSubtitle">November 2026 • SO-wise Performance Intelligence • v83 Smooth Gold Loan & Team SO Tracker + Reports</div>
     </div>
     <div class="header-actions">
       <button class="mode-btn" id="uiModeToggleBtn" onclick="toggleUiMode()" title="Switch between Desktop Mode & Mobile Mode">📱 Mobile Mode</button>
@@ -1677,7 +1677,7 @@ function showKpis(){
   const curDayNum = state.asOf.slice(8);
   const subtitle = $('headerSubtitle');
   if (subtitle) {
-    subtitle.textContent = curMonthName + ' ' + getYear() + ' • SO-wise Performance Intelligence • v82 Retail Loan Disbursement (Tracker + Reports) + Per-SO Sync';
+    subtitle.textContent = curMonthName + ' ' + getYear() + ' • SO-wise Performance Intelligence • v83 Smooth Gold Loan & Team SO Tracker + Reports';
   }
 
     const drrVal = remaining() ? Math.max(0, target - s.mtdL) / remaining() : Math.max(0, target - s.mtdL);
@@ -2370,7 +2370,7 @@ function viewTracker(){
         '</div>' +
       '</div>' +
       '<div class="note" style="margin-bottom:10px"><b>Reconciliation Summary (' + MONTH_NAMES[getMonth()-1] + '):</b> Reporting MTD = <b>₹' + fmt(s.mtdL) + ' L</b> | System Punched MIS = <b>₹' + fmt(sysSum.amount) + ' L</b> (' + sysSum.cases + ' cases) | Variance = <b style="color:' + (Math.abs(varAmt)<0.01 ? 'var(--green)' : 'var(--red)') + '">₹' + fmt(varAmt) + ' L</b></div>' +
-      '<div class="note" style="margin-bottom:10px;background:#eef6ff;border-color:#b9d2f5;color:#1e40af">⚡ <b>Smooth Entry Active:</b> Type karne par page jump nahi hoga, <b>Enter</b> dabane par cursor seedha agle SO par jayega, aur kisi bhi <b>SO Name</b> par tap karke 1-Tap Quick Edit Card khol sakte hain.</div>' +
+      '<div class="note" style="margin-bottom:10px;background:#eef6ff;border-color:#b9d2f5;color:#1e40af">⚡ <b>Smooth Gold Loan & Team Entry (v83):</b> Har SO ke liye <b>Gold Loan Base Target, Stretch Target, GL FTD Cases, GL FTD ₹L, GL MTD Cases, GL MTD ₹L, Ach %, Gap & Req DRR</b> yahan directly edit ho sakte hain. <b>Enter</b> dabane par cursor agle SO par jayega, ya <b>SO Name</b> par tap karke 1-Tap Quick Card khol sakte hain.</div>' +
       '<div class="flex between" style="align-items:flex-end;margin-bottom:8px">' +
         sortSel +
         '<div class="trk-view-pills">' +
@@ -2422,9 +2422,9 @@ function viewTracker(){
       ) : (
       '<div class="scroll"><table style="min-width:' + (trackerColView==='ALL' ? '1380px' : '820px') + '"><thead><tr>' +
         '<th>SO / Cluster (Tap to Quick Edit)</th>' +
-        (showGl ? '<th>Base Target ₹L</th><th>Target ₹L</th><th>FTD Cases</th><th>FTD ₹L</th>' : '') +
+        (showGl ? '<th>GL Base ₹L</th><th>GL Target ₹L</th><th>GL FTD Cases</th><th>GL FTD ₹L</th>' : '') +
         (showCross ? '<th>BT Logins</th><th>Retail Leads</th><th>Ret Disb FTD C</th><th>Ret Disb FTD ₹L</th><th>Ret Disb MTD C</th><th>Ret Disb MTD ₹L</th><th>Ins FTD Pol</th><th>Ins FTD ₹</th><th>Ins MTD Pol</th><th>Ins MTD ₹</th>' : '') +
-        (showGl ? '<th>MTD Cases</th><th>Reporting MTD ₹L</th><th>System Punched ₹L</th><th>Variance ₹L</th><th>Ach %</th><th>Gap ₹L</th><th>Req DRR</th><th>Trend</th>' : '') +
+        (showGl ? '<th>GL MTD Cases</th><th>GL MTD ₹L</th><th>System Punched ₹L</th><th>Variance ₹L</th><th>GL Ach %</th><th>GL Gap ₹L</th><th>GL Req DRR</th><th>Trend</th>' : '') +
       '</tr></thead><tbody>' +
       list.map(p => {
         const sysP = systemPunchedSummary(p.id, ym);
@@ -7267,11 +7267,11 @@ if (getCloudUrl()) { setTimeout(() => pullFromCloud(false), 600); }
 
 <script>
 if ('caches' in window) {
-  caches.keys().then(keys => keys.forEach(k => { if (k !== 'gl-command-v82') caches.delete(k); }));
+  caches.keys().then(keys => keys.forEach(k => { if (k !== 'gl-command-v83') caches.delete(k); }));
 }
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('sw.js?v=82').then(reg => {
+    navigator.serviceWorker.register('sw.js?v=83').then(reg => {
       reg.update();
     }).catch(() => {});
   });

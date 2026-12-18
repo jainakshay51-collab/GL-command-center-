@@ -78,7 +78,7 @@ html[data-so-uimode="mobile"] input, html[data-so-uimode="mobile"] select{font-s
 </head>
 <body>
 <header>
-  <div class="brand">Manipal • Rajasthan Field Portal • v81 (Per-SO Clean Commitment Isolation)</div>
+  <div class="brand">Manipal • Rajasthan Field Portal • v82 (Retail Loan Disb + Per-SO Isolation)</div>
   <h1>SO Performance & Retail Leads Portal</h1>
   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px">
     <div class="sub">Live Cloud Sync • Gold Loan, Insurance, My Attendance & Retail Leads Tracker</div>
@@ -128,6 +128,11 @@ html[data-so-uimode="mobile"] input, html[data-so-uimode="mobile"] select{font-s
   <div class="panel">
     <h2>🛡️ Insurance Cross-Sell Performance (Read-Only View)</h2>
     <div id="insStats" class="grid3"></div>
+  </div>
+
+  <div class="panel">
+    <h2>🏦 Retail Loan Disbursement (HL / LAP / BL / PL — Read-Only View)</h2>
+    <div id="retDisbStats" class="grid3"></div>
   </div>
 
   <div class="panel">
@@ -453,6 +458,27 @@ function renderSo(){
     <div class="kpi"><label>Insurance FTD (${dt})</label><strong>₹${fmtNum(ins.ftdPrem,0)}</strong><small>${ins.ftdPol} Policies Today</small></div>
     <div class="kpi"><label>Insurance Balance</label><strong>₹${fmtNum(ins.gap,0)}</strong><small>${ins.gap === 0 ? 'Target Achieved ✅' : 'Remaining Premium'}</small></div>
   `;
+
+  const ymR = dt.slice(0,7);
+  const maxDR = new Date(Number(ymR.slice(0,4)), Number(ymR.slice(5,7)), 0).getDate();
+  let retDailyAmt = 0, retDailyC = 0;
+  for (let i=1; i<=maxDR; i++){
+    const k = ymR + '-' + String(i).padStart(2,'0');
+    if (k > dt) break;
+    const e = (state.daily && state.daily[k] && state.daily[k][p.id]) || null;
+    if (e){ retDailyAmt += Number(e.retailDisbAmt||0); retDailyC += Number(e.retailDisbCases||0); }
+  }
+  const retToday = (state.daily && state.daily[dt] && state.daily[dt][p.id]) || {};
+  const retMtdL = (p.monthRetDisbL && p.monthRetDisbL[ymR] !== undefined) ? Number(p.monthRetDisbL[ymR]) : retDailyAmt;
+  const retMtdC = (p.monthRetDisbC && p.monthRetDisbC[ymR] !== undefined) ? Number(p.monthRetDisbC[ymR]) : retDailyC;
+  const retEl = document.getElementById('retDisbStats');
+  if (retEl){
+    retEl.innerHTML = `
+      <div class="kpi"><label>Retail Disb MTD</label><strong>₹${fmtNum(retMtdL)} L</strong><small>${retMtdC} Disbursed Cases</small></div>
+      <div class="kpi"><label>Retail Disb FTD (${dt})</label><strong>₹${fmtNum(Number(retToday.retailDisbAmt||0))} L</strong><small>${Number(retToday.retailDisbCases||0)} Cases Today</small></div>
+      <div class="kpi"><label>Products Covered</label><strong>HL / LAP / BL / PL</strong><small>Synced from Master Portal</small></div>
+    `;
+  }
 
   const att = getAttendanceMetrics(p.id, dt);
   const stLabelMap = { P:'✅ Present (P)', A:'❌ Absent (A)', HD:'🌓 Half-Day (HD)', L:'📘 Leave (L)', H:'🏖️ Holiday/Off (H)' };

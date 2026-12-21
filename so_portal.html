@@ -54,7 +54,6 @@ html[data-so-uimode="desktop"] .grid2{grid-template-columns:repeat(4,1fr)}
 html[data-so-uimode="desktop"] .grid3{grid-template-columns:repeat(3,1fr)}
 html[data-so-uimode="mobile"] input, html[data-so-uimode="mobile"] select{font-size:16px!important;padding:10px}
 
-
 .qlinks-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
 .qlink-card{
   display:flex;align-items:center;justify-content:space-between;gap:8px;
@@ -68,12 +67,11 @@ html[data-so-uimode="mobile"] input, html[data-so-uimode="mobile"] select{font-s
 .qlink-card .ql-sub{font-size:10px;color:#cbd5e1;display:block;margin-top:1px}
 .qlink-card .ql-arr{font-size:15px;color:#e8bc63;font-weight:900}
 .qlink-mgr{background:#f8fbff;border:1px dashed #cbd7e5;border-radius:11px;padding:11px;margin-top:10px}
-.qlink-edit-row{display:grid;grid-template-columns:1.2fr 2fr auto;gap:6px;margin-bottom:7px;align-items:center}
+.qlink-edit-row{display:grid;grid-template-columns:1.2fr 1.6fr 2fr auto;gap:6px;margin-bottom:8px;align-items:center}
 @media(max-width:600px){
   .qlinks-grid{grid-template-columns:1fr}
   .qlink-edit-row{grid-template-columns:1fr}
 }
-
 </style>
 </head>
 <body>
@@ -100,7 +98,6 @@ html[data-so-uimode="mobile"] input, html[data-so-uimode="mobile"] select{font-s
       <button class="btn light" onclick="syncFromCloud(true)">🔄 Refresh Live Data</button>
     </div>
   </div>
-
 
   <div class="panel" style="border-left:4px solid var(--gold)">
     <h2>
@@ -147,7 +144,7 @@ html[data-so-uimode="mobile"] input, html[data-so-uimode="mobile"] select{font-s
     </div>
   </div>
 
-    <div class="panel" id="morningCommitmentPanel" style="border-left:4px solid var(--gold)">
+  <div class="panel" id="morningCommitmentPanel" style="border-left:4px solid var(--gold)">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px">
       <h2 style="margin:0">🌅 Morning Commitment (Today's Target Plan)</h2>
       <span id="mcSavedBadge" style="background:#fef3c7;color:#92400e;font-size:11px;font-weight:800;padding:4px 9px;border-radius:999px">Not Saved Today</span>
@@ -173,7 +170,7 @@ html[data-so-uimode="mobile"] input, html[data-so-uimode="mobile"] select{font-s
     <div id="mcStatusBox" style="margin-top:9px;font-size:11.5px;font-weight:750;color:#334155"></div>
   </div>
 
-<div class="panel" id="submitRetailLeadPanel">
+  <div class="panel" id="submitRetailLeadPanel">
     <h2>📋 Submit New Retail Lead</h2>
     <div class="grid2">
       <div class="field"><label>2. Customer Name *</label><input id="rlCust" placeholder="Enter Customer Full Name"></div>
@@ -237,11 +234,15 @@ html[data-so-uimode="mobile"] input, html[data-so-uimode="mobile"] select{font-s
     <div id="rlTodayList" style="font-size:12.5px"></div>
   </div>
 </main>
+
 <script>
+'use strict';
 const KEY = 'gl_command_center_v49_RetailTracking';
 const CLOUD_URL_KEY = 'gl_command_cloud_webhook_v49';
+const SO_QLINKS_KEY = 'so_portal_quick_links_v1';
 const INS_TGT = 15000;
 let soViewScope = 'DATE';
+
 const DEFAULT_SOS = [
   {id:"1", name:"Abhishek Soni", cluster:"Jodhpur", target:70, baseTarget:35, baseL:0, baseC:0},
   {id:"2", name:"Adityaraj Singh Sisodiya", cluster:"Ajmer", target:125, baseTarget:63, baseL:0, baseC:0},
@@ -252,19 +253,24 @@ const DEFAULT_SOS = [
   {id:"7", name:"Dimple Nagoura", cluster:"Jodhpur", target:225, baseTarget:113, baseL:0, baseC:0},
   {id:"8", name:"Firoz Khan", cluster:"Nagaur", target:225, baseTarget:113, baseL:0, baseC:0},
   {id:"9", name:"Gourav Prajapat", cluster:"Jaipur", target:200, baseTarget:100, baseL:43.36, baseC:1},
-  {id:"10", name:"Indarajeet Bishnoi", cluster:"Jodhpur", target:225, baseTarget:113, baseL:0, baseC:0},
-  {id:"11", name:"Kuldeep", cluster:"Jaipur", target:50, baseTarget:25, baseL:0, baseC:0},
-  {id:"12", name:"Maan Kanwar", cluster:"Jodhpur", target:200, baseTarget:100, baseL:0, baseC:0},
-  {id:"13", name:"Ram Kumar Yadav", cluster:"Jaipur", target:50, baseTarget:25, baseL:0, baseC:0},
-  {id:"14", name:"Ravi Kumar", cluster:"Jaipur", target:130, baseTarget:65, baseL:30.5, baseC:1},
-  {id:"15", name:"Rinku Kumar Saini", cluster:"Jaipur", target:50, baseTarget:25, baseL:0, baseC:0},
-  {id:"16", name:"Rishabh Dadha", cluster:"Jodhpur", target:225, baseTarget:113, baseL:0, baseC:0},
-  {id:"17", name:"Banvari Lal", cluster:"Udaipur", target:0, baseTarget:0, baseL:0, baseC:0}
+  {id:"10",name:"Indarajeet Bishnoi", cluster:"Jodhpur", target:225, baseTarget:113, baseL:0, baseC:0},
+  {id:"11",name:"Kuldeep", cluster:"Jaipur", target:50, baseTarget:25, baseL:0, baseC:0},
+  {id:"12",name:"Maan Kanwar", cluster:"Jodhpur", target:200, baseTarget:100, baseL:0, baseC:0},
+  {id:"13",name:"Ram Kumar Yadav", cluster:"Jaipur", target:50, baseTarget:25, baseL:0, baseC:0},
+  {id:"14",name:"Ravi Kumar", cluster:"Jaipur", target:130, baseTarget:65, baseL:30.5, baseC:1},
+  {id:"15",name:"Rinku Kumar Saini", cluster:"Jaipur", target:50, baseTarget:25, baseL:0, baseC:0},
+  {id:"16",name:"Rishabh Dadha", cluster:"Jodhpur", target:225, baseTarget:113, baseL:0, baseC:0},
+  {id:"17",name:"Banvari Lal", cluster:"Udaipur", target:0, baseTarget:0, baseL:0, baseC:0}
 ];
 
+const DEFAULT_QUICK_LINKS = [
+  { id: 'ql_loan_punch', icon: '📝', title: 'Loan Punching', sub: 'Open Loan Punching Portal / Form', url: '', fallbackTarget: 'submitRetailLeadPanel', presetProduct: 'Gold Loan (Fresh)' },
+  { id: 'ql_lead_update', icon: '🔄', title: 'Lead Updation', sub: 'Update Login Date, Follow-up & Status', url: '', fallbackTarget: 'myRetailLeadsPanel', presetProduct: '' },
+  { id: 'ql_retail_login', icon: '🏦', title: 'Retail Lead Login', sub: 'Submit & Login Retail Lead (HL/LAP/BL/PL)', url: '', fallbackTarget: 'submitRetailLeadPanel', presetProduct: 'Home Loan (HL)' }
+];
 
 function ensureBanvariInPeople(list){
-  const arr = Array.isArray(list) ? list : [];
+  const arr = Array.isArray(list) ? list.slice() : [];
   if (!arr.some(x => String(x.id) === '17' || (x.name && x.name.trim().toLowerCase() === 'banvari lal'))){
     arr.push({ id:"17", name:"Banvari Lal", cluster:"Udaipur", target:0, baseTarget:0, baseL:0, baseC:0, status:"Active" });
   }
@@ -280,258 +286,80 @@ function getCloudUrl(){
       return q.trim();
     }
   } catch(e){}
-  return localStorage.getItem(CLOUD_URL_KEY) || '';
+  try { return localStorage.getItem(CLOUD_URL_KEY) || ''; } catch(e){ return ''; }
 }
 
-function getState(){
-  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Array.isArray(s.people)) { s.people = ensureBanvariInPeople(s.people); return s; } } catch(e){}
-  return { asOf: new Date().toISOString().slice(0,10), workingDays: 17, people: DEFAULT_SOS, loans: [], retailLeadsList: [], daily: {}, insurance: { daily: {}, monthBase: {} }, holidays: {}, history: [] };
-}
-let state = getState();
 const now = new Date();
 const todayISO = now.getFullYear() + '-' + String(now.getMonth()+1).padStart(2,'0') + '-' + String(now.getDate()).padStart(2,'0');
-document.getElementById('soDate').value = todayISO;
-document.getElementById('rlSubDt').value = todayISO;
-document.getElementById('rlFollowUp').value = todayISO;
+
+function getState(){
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw){
+      const s = JSON.parse(raw);
+      if (s && Array.isArray(s.people) && s.people.length){
+        s.people = ensureBanvariInPeople(s.people);
+        return s;
+      }
+    }
+  } catch(e){}
+  return { asOf: todayISO, workingDays: 17, people: DEFAULT_SOS.slice(), loans: [], retailLeadsList: [], daily: {}, insurance: { daily: {}, monthBase: {} }, holidays: {}, history: [] };
+}
+
+let state = getState();
+
+function initDates(){
+  const d1 = document.getElementById('soDate');
+  const d2 = document.getElementById('rlSubDt');
+  const d3 = document.getElementById('rlFollowUp');
+  const d4 = document.getElementById('mcDate');
+  if (d1 && !d1.value) d1.value = todayISO;
+  if (d2 && !d2.value) d2.value = d1 ? d1.value : todayISO;
+  if (d3 && !d3.value) d3.value = todayISO;
+  if (d4 && !d4.value) d4.value = d1 ? d1.value : todayISO;
+}
 
 function populateDropdown(){
   const sel = document.getElementById('soSelect');
+  if (!sel) return;
   const prev = sel.value;
-  const activePeople = ensureBanvariInPeople(state.people || []).filter(p => p.status !== 'Exit');
+  const activePeople = ensureBanvariInPeople(state.people || DEFAULT_SOS).filter(p => p.status !== 'Exit');
   sel.innerHTML = activePeople.map(p => `<option value="${p.id}">${p.name} (${p.cluster})</option>`).join('');
   if (prev && activePeople.some(x => String(x.id) === String(prev))) sel.value = prev;
 }
-populateDropdown();
-
-/* ================= SO PORTAL MORNING COMMITMENT FEATURE (v80 STANDALONE SAVE & SYNC) ================= */
-(function(){
-  const STORE_KEY = 'so_portal_commitments_v75';
-  const MAIN_KEY  = 'gl_command_center_v49_RetailTracking';
-  const CLOUD_KEY = 'gl_command_cloud_webhook_v49';
-
-  function isoToday(){
-    const d = new Date();
-    return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
-  }
-  function getDt(){
-    const el = document.getElementById('mcDate');
-    if (el && el.value) return el.value;
-    const soDt = document.getElementById('soDate');
-    if (soDt && soDt.value) return soDt.value;
-    return isoToday();
-  }
-  function getSo(){
-    const sel = document.getElementById('soSelect');
-    return sel ? String(sel.value || '') : '';
-  }
-  function readStore(){
-    try { return JSON.parse(localStorage.getItem(STORE_KEY) || '{}') || {}; } catch(e){ return {}; }
-  }
-  function writeStore(obj){
-    try { localStorage.setItem(STORE_KEY, JSON.stringify(obj)); } catch(e){}
-  }
-  function setBadge(ok, dt){
-    const b = document.getElementById('mcSavedBadge');
-    if (!b) return;
-    if (ok){
-      b.textContent = '✓ Saved (' + dt + ')';
-      b.style.background = '#dcfce7';
-      b.style.color = '#166534';
-    } else {
-      b.textContent = 'Not Saved Today';
-      b.style.background = '#fef3c7';
-      b.style.color = '#92400e';
-    }
-  }
-  function setStatus(msg, isErr){
-    const s = document.getElementById('mcStatusBox');
-    if (!s) return;
-    s.style.color = isErr ? '#b91c1c' : '#0b7449';
-    s.textContent = msg;
-  }
-  function resolveCloudUrl(){
-    try {
-      const u = new URLSearchParams(window.location.search).get('cloud');
-      if (u && u.startsWith('http')) return u.trim();
-    } catch(e){}
-    try {
-      const m = JSON.parse(localStorage.getItem(MAIN_KEY) || '{}');
-      if (m && m.cloudUrl) return String(m.cloudUrl).trim();
-    } catch(e){}
-    return (localStorage.getItem(CLOUD_KEY) || '').trim();
-  }
-
-  window.mcLoadNow = function(){
-    const dtInp = document.getElementById('mcDate');
-    if (dtInp && !dtInp.value) dtInp.value = getDt();
-    const dt = getDt();
-    const soId = getSo();
-    const store = readStore();
-    let rec = (soId && store[dt] && store[dt][soId]) ? store[dt][soId] : null;
-    if (!rec && soId){
-      try {
-        const m = JSON.parse(localStorage.getItem(MAIN_KEY) || '{}');
-        if (m && m.commitments && m.commitments[dt] && m.commitments[dt][soId]){
-          rec = m.commitments[dt][soId];
-        }
-      } catch(e){}
-    }
-    const fieldsMap = {
-      mcGlAmt: rec ? rec.amount : '',
-      mcGlCases: rec ? rec.cases : '',
-      mcInsPrem: rec ? rec.insPrem : '',
-      mcInsPol: rec ? rec.insPol : '',
-      mcLeads: rec ? rec.leads : '',
-      mcRetailDisb: rec ? rec.retailDisb : '',
-      mcVisits: rec ? rec.visits : ''
-    };
-    Object.entries(fieldsMap).forEach(([id, v]) => {
-      const el = document.getElementById(id);
-      if (el) el.value = (rec && v !== undefined && v !== null && Number(v) !== 0) ? String(v) : '';
-    });
-    if (rec){
-      setBadge(true, dt);
-    } else {
-      setBadge(false, dt);
-    }
-    const sBox = document.getElementById('mcStatusBox');
-    if (sBox){
-      const sel = document.getElementById('soSelect');
-      const soLabel = (sel && sel.options && sel.selectedIndex >= 0) ? sel.options[sel.selectedIndex].text : 'SO';
-      sBox.style.color = '#334155';
-      sBox.textContent = rec
-        ? ('✓ Showing saved commitment for ' + soLabel + ' on ' + dt)
-        : ('Showing fresh form for ' + soLabel + ' on ' + dt + ' (no previous entry)');
-    }
-  };
-
-  window.mcSaveNow = function(){
-    const soId = getSo();
-    if (!soId){
-      setStatus('⚠️ Pehle upar SO Name select karein.', true);
-      return;
-    }
-    const dt = getDt();
-    const numVal = id => {
-      const el = document.getElementById(id);
-      if (!el) return 0;
-      const v = parseFloat(String(el.value || '').trim());
-      return isFinite(v) ? v : 0;
-    };
-    const rec = {
-      amount: numVal('mcGlAmt'),
-      cases: Math.round(numVal('mcGlCases')),
-      insPrem: Math.round(numVal('mcInsPrem')),
-      insPol: Math.round(numVal('mcInsPol')),
-      leads: Math.round(numVal('mcLeads')),
-      retailDisb: numVal('mcRetailDisb'),
-      visits: Math.round(numVal('mcVisits'))
-    };
-
-    const store = readStore();
-    store[dt] = store[dt] || {};
-    store[dt][soId] = rec;
-    writeStore(store);
-
-    let mainObj = {};
-    try {
-      mainObj = JSON.parse(localStorage.getItem(MAIN_KEY) || '{}') || {};
-      mainObj.commitments = mainObj.commitments || {};
-      mainObj.commitments[dt] = mainObj.commitments[dt] || {};
-      mainObj.commitments[dt][soId] = rec;
-      localStorage.setItem(MAIN_KEY, JSON.stringify(mainObj));
-    } catch(e){}
-
-    setBadge(true, dt);
-    const tStr = new Date().toLocaleTimeString('en-IN');
-    const cUrl = resolveCloudUrl();
-    setStatus('✅ Saved at ' + tStr + ' (GL ₹' + rec.amount + 'L, ' + rec.cases + 'c | Ins ₹' + rec.insPrem + ', ' + rec.insPol + 'p)' + (cUrl ? ' • Syncing to Cloud...' : ' • No Cloud URL found'), false);
-
-    if (cUrl){
-      fetch(cUrl, {
-        method: 'POST',
-        mode: 'no-cors',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({
-          action: 'syncMasterState',
-          commitmentUpdate: { date: dt, soId: String(soId), commitment: rec },
-          masterState: {
-            asOf: mainObj.asOf || dt,
-            teamTarget: mainObj.teamTarget,
-            workingDays: mainObj.workingDays,
-            people: mainObj.people,
-            daily: mainObj.daily,
-            insurance: mainObj.insurance,
-            holidays: mainObj.holidays,
-            manualAttendance: mainObj.manualAttendance || {},
-            commitments: mainObj.commitments || {},
-            retailLeadsList: mainObj.retailLeadsList || [],
-            soQuickLinks: mainObj.soQuickLinks || []
-          }
-        })
-      }).then(() => {
-        setStatus('✅ Saved & Synced to Cloud at ' + tStr + '!', false);
-      }).catch(() => {
-        setStatus('⚠️ Saved locally at ' + tStr + ' (Cloud sync network error)', true);
-      });
-    }
-  };
-
-  window.mcCopyPrev = function(){
-    const soId = getSo();
-    if (!soId){ setStatus('⚠️ Pehle SO Name select karein.', true); return; }
-    const dt = getDt();
-    const p = dt.split('-').map(Number);
-    const prev = new Date(p[0], p[1]-1, p[2]-1);
-    const yStr = prev.getFullYear() + '-' + String(prev.getMonth()+1).padStart(2,'0') + '-' + String(prev.getDate()).padStart(2,'0');
-    const store = readStore();
-    const rec = store[yStr] && store[yStr][soId];
-    if (!rec){ setStatus('⚠️ ' + yStr + ' ka koi saved commitment nahi mila.', true); return; }
-    document.getElementById('mcGlAmt').value = rec.amount || '';
-    document.getElementById('mcGlCases').value = rec.cases || '';
-    document.getElementById('mcInsPrem').value = rec.insPrem || '';
-    document.getElementById('mcInsPol').value = rec.insPol || '';
-    document.getElementById('mcLeads').value = rec.leads || '';
-    document.getElementById('mcRetailDisb').value = rec.retailDisb || '';
-    document.getElementById('mcVisits').value = rec.visits || '';
-    setStatus('📋 Copied from ' + yStr + '. Click Save & Sync Commitment.', false);
-  };
-
-  window.mcShareWa = function(){
-    const sel = document.getElementById('soSelect');
-    const soName = (sel && sel.options && sel.selectedIndex >= 0) ? sel.options[sel.selectedIndex].text : 'SO';
-    const dt = getDt();
-    const dStr = dt.split('-').reverse().join('-');
-    const n = id => parseFloat(document.getElementById(id)?.value || '0') || 0;
-    const msg = '🌅 *MORNING COMMITMENT — ' + soName + '*\n📅 *Date:* ' + dStr + '\n━━━━━━━━━━━━━━━━━━\n' +
-      '🥇 *GL Disbursal:* ₹' + n('mcGlAmt').toFixed(2) + ' L (' + Math.round(n('mcGlCases')) + ' Cases)\n' +
-      '🛡️ *Insurance:* ₹' + Math.round(n('mcInsPrem')).toLocaleString('en-IN') + ' (' + Math.round(n('mcInsPol')) + ' Policies)\n' +
-      '📋 *Retail Leads:* ' + Math.round(n('mcLeads')) + ' Leads\n' +
-      '🏦 *Retail Disbursal:* ₹' + n('mcRetailDisb').toFixed(2) + ' L\n' +
-      '📍 *Field Visits:* ' + Math.round(n('mcVisits')) + ' Visits\n━━━━━━━━━━━━━━━━━━\n_Submitted via SO Field Portal_';
-    window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank', 'noopener');
-  };
-
-  const dtInp = document.getElementById('mcDate');
-  if (dtInp){
-    if (!dtInp.value) dtInp.value = getDt();
-    dtInp.addEventListener('change', window.mcLoadNow);
-  }
-  const soSel = document.getElementById('soSelect');
-  if (soSel) soSel.addEventListener('change', window.mcLoadNow);
-  window.mcLoadNow();
-})();
-
-renderQuickLinks();
-window.mcLoadNow(); }
 
 function syncDateAndRender(){
-  document.getElementById('rlSubDt').value = document.getElementById('soDate').value;
+  const soDt = document.getElementById('soDate');
+  const subDt = document.getElementById('rlSubDt');
+  const mcDt = document.getElementById('mcDate');
+  if (soDt && soDt.value){
+    if (subDt) subDt.value = soDt.value;
+    if (mcDt) mcDt.value = soDt.value;
+  }
   renderSo();
 }
 
-function fmtNum(v, d=2){
+function fmtNum(v, d){
+  if (d === undefined) d = 2;
   return (Number(v)||0).toLocaleString('en-IN',{minimumFractionDigits:d,maximumFractionDigits:d});
+}
+
+function isSecondOrFourthSat(dt){
+  const parts = dt.split('-').map(Number);
+  const dObj = new Date(parts[0], parts[1]-1, parts[2]);
+  if (dObj.getDay() !== 6) return false;
+  const nth = Math.ceil(parts[2] / 7);
+  return nth === 2 || nth === 4;
+}
+
+function isHolidayDate(dt){
+  if (state.holidays && state.holidays[dt]) return true;
+  const parts = dt.split('-').map(Number);
+  return new Date(parts[0], parts[1]-1, parts[2]).getDay() === 0;
+}
+
+function isGlOffDate(dt){
+  return isHolidayDate(dt) || isSecondOrFourthSat(dt);
 }
 
 function getGlMetrics(p, dt){
@@ -563,27 +391,8 @@ function getGlMetrics(p, dt){
     const k = ym + '-' + String(i).padStart(2,'0');
     if (!isGlOffDate(k)) remGlDays++;
   }
-  const wd = remGlDays > 0 ? remGlDays : Math.max(1, Number(state.workingDays||17));
   const drr = remGlDays > 0 ? (gap / remGlDays) : gap;
   return { ftdL: Number(todayE.amount||0), ftdC: Number(todayE.cases||0), mtdL, mtdC, target, gap, ach, drr };
-}
-
-function isSecondOrFourthSat(dt){
-  const parts = dt.split('-').map(Number);
-  const dObj = new Date(parts[0], parts[1]-1, parts[2]);
-  if (dObj.getDay() !== 6) return false;
-  const nth = Math.ceil(parts[2] / 7);
-  return nth === 2 || nth === 4;
-}
-
-function isGlOffDate(dt){
-  return isHolidayDate(dt) || isSecondOrFourthSat(dt);
-}
-
-function isHolidayDate(dt){
-  if (state.holidays && state.holidays[dt]) return true;
-  const parts = dt.split('-').map(Number);
-  return new Date(parts[0], parts[1]-1, parts[2]).getDay() === 0;
 }
 
 function getAttendanceStatus(soId, dt){
@@ -651,7 +460,7 @@ async function updateOwnLead(leadId, field, val){
   const item = (state.retailLeadsList || []).find(x => String(x.id) === String(leadId));
   if (!item) return;
   item[field] = val;
-  localStorage.setItem(KEY, JSON.stringify(state));
+  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e){}
   renderSo();
   const url = getCloudUrl();
   if (url){
@@ -668,11 +477,12 @@ async function updateOwnLead(leadId, field, val){
 
 function renderSo(){
   state = getState();
-  state.people = ensureBanvariInPeople(state.people);
+  state.people = ensureBanvariInPeople(state.people || DEFAULT_SOS);
   const selEl = document.getElementById('soSelect');
   const dtEl = document.getElementById('soDate');
   if (selEl && selEl.options.length === 0) populateDropdown();
   if (dtEl && !dtEl.value) dtEl.value = todayISO;
+
   const id = selEl ? selEl.value : '1';
   const dt = (dtEl && dtEl.value) ? dtEl.value : todayISO;
   const p = state.people.find(x => String(x.id) === String(id)) || state.people[0];
@@ -680,21 +490,31 @@ function renderSo(){
   const ins = getInsMetrics(p, dt);
 
   if (window.mcLoadNow) window.mcLoadNow();
-  document.getElementById('btnViewDate').className = soViewScope === 'DATE' ? 'btn gold' : 'btn light';
-  document.getElementById('btnViewDue').className  = soViewScope === 'DUE'  ? 'btn gold' : 'btn light';
-  document.getElementById('btnViewAll').className  = soViewScope === 'ALL'  ? 'btn gold' : 'btn light';
 
-  document.getElementById('glStats').innerHTML = `
-    <div class="kpi"><label>GL Target / MTD</label><strong>₹${fmtNum(gl.mtdL)} / ${fmtNum(gl.target,0)} L</strong><small>${gl.mtdC} MTD Cases • ${fmtNum(gl.ach,1)}% Ach</small></div>
-    <div class="kpi"><label>GL FTD (${dt})</label><strong>₹${fmtNum(gl.ftdL)} L</strong><small>${gl.ftdC} Cases Today</small></div>
-    <div class="kpi"><label>GL Gap & DRR</label><strong>₹${fmtNum(gl.gap)} L</strong><small>DRR: ₹${fmtNum(gl.drr)} L/day</small></div>
-  `;
+  const bDate = document.getElementById('btnViewDate');
+  const bDue = document.getElementById('btnViewDue');
+  const bAll = document.getElementById('btnViewAll');
+  if (bDate) bDate.className = soViewScope === 'DATE' ? 'btn gold' : 'btn light';
+  if (bDue)  bDue.className  = soViewScope === 'DUE'  ? 'btn gold' : 'btn light';
+  if (bAll)  bAll.className  = soViewScope === 'ALL'  ? 'btn gold' : 'btn light';
 
-  document.getElementById('insStats').innerHTML = `
-    <div class="kpi"><label>Insurance Target / MTD</label><strong>₹${fmtNum(ins.mtdPrem,0)} / ₹15,000</strong><small>${ins.mtdPol} Policies • ${fmtNum(ins.ach,1)}% Ach</small></div>
-    <div class="kpi"><label>Insurance FTD (${dt})</label><strong>₹${fmtNum(ins.ftdPrem,0)}</strong><small>${ins.ftdPol} Policies Today</small></div>
-    <div class="kpi"><label>Insurance Balance</label><strong>₹${fmtNum(ins.gap,0)}</strong><small>${ins.gap === 0 ? 'Target Achieved ✅' : 'Remaining Premium'}</small></div>
-  `;
+  const glEl = document.getElementById('glStats');
+  if (glEl){
+    glEl.innerHTML = `
+      <div class="kpi"><label>GL Target / MTD</label><strong>₹${fmtNum(gl.mtdL)} / ${fmtNum(gl.target,0)} L</strong><small>${gl.mtdC} MTD Cases • ${fmtNum(gl.ach,1)}% Ach</small></div>
+      <div class="kpi"><label>GL FTD (${dt})</label><strong>₹${fmtNum(gl.ftdL)} L</strong><small>${gl.ftdC} Cases Today</small></div>
+      <div class="kpi"><label>GL Gap & DRR</label><strong>₹${fmtNum(gl.gap)} L</strong><small>DRR: ₹${fmtNum(gl.drr)} L/day</small></div>
+    `;
+  }
+
+  const insEl = document.getElementById('insStats');
+  if (insEl){
+    insEl.innerHTML = `
+      <div class="kpi"><label>Insurance Target / MTD</label><strong>₹${fmtNum(ins.mtdPrem,0)} / ₹15,000</strong><small>${ins.mtdPol} Policies • ${fmtNum(ins.ach,1)}% Ach</small></div>
+      <div class="kpi"><label>Insurance FTD (${dt})</label><strong>₹${fmtNum(ins.ftdPrem,0)}</strong><small>${ins.ftdPol} Policies Today</small></div>
+      <div class="kpi"><label>Insurance Balance</label><strong>₹${fmtNum(ins.gap,0)}</strong><small>${ins.gap === 0 ? 'Target Achieved ✅' : 'Remaining Premium'}</small></div>
+    `;
+  }
 
   const ymR = dt.slice(0,7);
   const maxDR = new Date(Number(ymR.slice(0,4)), Number(ymR.slice(5,7)), 0).getDate();
@@ -721,58 +541,68 @@ function renderSo(){
   const stLabelMap = { P:'✅ Present (P)', A:'❌ Absent (A)', HD:'🌓 Half-Day (HD)', L:'📘 Leave (L)', H:'🏖️ Holiday/Off (H)' };
   const stPillClass = att.selectedStatus === 'P' ? 'good' : (att.selectedStatus === 'A' || att.selectedStatus === 'L' ? 'bad' : 'warn');
   const attPill = document.getElementById('attTodayPill');
-  attPill.className = 'pill ' + stPillClass;
-  attPill.textContent = dt + ': ' + (stLabelMap[att.selectedStatus] || att.selectedStatus);
+  if (attPill){
+    attPill.className = 'pill ' + stPillClass;
+    attPill.textContent = dt + ': ' + (stLabelMap[att.selectedStatus] || att.selectedStatus);
+  }
 
-  document.getElementById('attStats').innerHTML = `
-    <div class="kpi"><label>Present / Absent (MTD)</label><strong>${att.present} P / ${att.absent} A</strong><small>${att.halfDays} Half-Day • ${att.leaves} Leave</small></div>
-    <div class="kpi"><label>Monthly Attendance %</label><strong>${fmtNum(att.pct,1)}%</strong><small>${att.holidays} Holidays / Sundays Off</small></div>
-    <div class="kpi"><label>Status on ${dt}</label><strong>${stLabelMap[att.selectedStatus] || att.selectedStatus}</strong><small>Tap any date below to inspect</small></div>
-  `;
+  const attStatsEl = document.getElementById('attStats');
+  if (attStatsEl){
+    attStatsEl.innerHTML = `
+      <div class="kpi"><label>Present / Absent (MTD)</label><strong>${att.present} P / ${att.absent} A</strong><small>${att.halfDays} Half-Day • ${att.leaves} Leave</small></div>
+      <div class="kpi"><label>Monthly Attendance %</label><strong>${fmtNum(att.pct,1)}%</strong><small>${att.holidays} Holidays / Sundays Off</small></div>
+      <div class="kpi"><label>Status on ${dt}</label><strong>${stLabelMap[att.selectedStatus] || att.selectedStatus}</strong><small>Tap any date below to inspect</small></div>
+    `;
+  }
 
-  document.getElementById('attCalendar').innerHTML = att.days.map(d => `
-    <div class="att-day ${d.status} ${d.date === dt ? 'SEL' : ''}" onclick="document.getElementById('soDate').value='${d.date}';syncDateAndRender()" title="${d.date}: ${d.isFuture ? 'Upcoming' : d.status}">
-      <b>${d.day}</b>
-      <span>${d.isFuture ? '–' : d.status}</span>
-    </div>
-  `).join('');
+  const attCalEl = document.getElementById('attCalendar');
+  if (attCalEl){
+    attCalEl.innerHTML = att.days.map(d => `
+      <div class="att-day ${d.status} ${d.date === dt ? 'SEL' : ''}" onclick="document.getElementById('soDate').value='${d.date}';syncDateAndRender()" title="${d.date}: ${d.isFuture ? 'Upcoming' : d.status}">
+        <b>${d.day}</b>
+        <span>${d.isFuture ? '–' : d.status}</span>
+      </div>
+    `).join('');
+  }
 
-  let myLeads = (state.retailLeadsList || []).filter(r => String(r.soId) === String(id));
+  let myLeads = (state.retailLeadsList || []).filter(r => String(r.soId) === String(p.id));
   if (soViewScope === 'DATE') myLeads = myLeads.filter(r => r.submissionDate === dt);
   else if (soViewScope === 'DUE') myLeads = myLeads.filter(r => r.nextFollowUp && r.nextFollowUp <= dt && !['Disbursed','Rejected / Dropped'].includes(r.status));
 
-  document.getElementById('rlTodayList').innerHTML = myLeads.length
-    ? myLeads.slice().reverse().map((r, idx) => `<div class="lead-card">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
-          <div><b>${idx+1}. ${r.custName}</b> (<a href="tel:${r.mobileNo}" style="color:#3b74c4;text-decoration:none;font-weight:750">${r.mobileNo}</a>)</div>
-          <span class="pill info">${r.productType} • ${r.targetBank || 'Bank'} • ₹${fmtNum(r.expectedAmt||0)}L</span>
-        </div>
-        <div style="font-size:11px;color:#64748b;margin:4px 0 8px">Submitted: ${r.submissionDate}</div>
-        <div class="grid2">
-          <div class="field" style="margin:0"><label>Login Date</label><input type="date" value="${r.loginDate || ''}" onchange="updateOwnLead('${r.id}','loginDate',this.value)"></div>
-          <div class="field" style="margin:0"><label>Next Follow-up</label><input type="date" value="${r.nextFollowUp || ''}" onchange="updateOwnLead('${r.id}','nextFollowUp',this.value)"></div>
-          <div class="field" style="margin:0"><label>Status</label>
-            <select onchange="updateOwnLead('${r.id}','status',this.value)">
-              ${['Lead Submitted','Docs Pending','Login Done','Sanctioned','Disbursed','Rejected / Dropped'].map(st => `<option ${r.status===st?'selected':''}>${st}</option>`).join('')}
-            </select>
+  const rlListEl = document.getElementById('rlTodayList');
+  if (rlListEl){
+    rlListEl.innerHTML = myLeads.length
+      ? myLeads.slice().reverse().map((r, idx) => `<div class="lead-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
+            <div><b>${idx+1}. ${r.custName}</b> (<a href="tel:${r.mobileNo}" style="color:#3b74c4;text-decoration:none;font-weight:750">${r.mobileNo}</a>)</div>
+            <span class="pill info">${r.productType} • ${r.targetBank || 'Bank'} • ₹${fmtNum(r.expectedAmt||0)}L</span>
           </div>
-          <div class="field" style="margin:0"><label>Call Remark</label><input type="text" value="${r.remark || ''}" placeholder="Add remark…" onchange="updateOwnLead('${r.id}','remark',this.value)"></div>
-        </div>
-      </div>`).join('')
-    : '<span style="color:#64748b">No leads found in this filter.</span>';
+          <div style="font-size:11px;color:#64748b;margin:4px 0 8px">Submitted: ${r.submissionDate}</div>
+          <div class="grid2">
+            <div class="field" style="margin:0"><label>Login Date</label><input type="date" value="${r.loginDate || ''}" onchange="updateOwnLead('${r.id}','loginDate',this.value)"></div>
+            <div class="field" style="margin:0"><label>Next Follow-up</label><input type="date" value="${r.nextFollowUp || ''}" onchange="updateOwnLead('${r.id}','nextFollowUp',this.value)"></div>
+            <div class="field" style="margin:0"><label>Status</label>
+              <select onchange="updateOwnLead('${r.id}','status',this.value)">
+                ${['Lead Submitted','Docs Pending','Login Done','Sanctioned','Disbursed','Rejected / Dropped'].map(st => `<option ${r.status===st?'selected':''}>${st}</option>`).join('')}
+              </select>
+            </div>
+            <div class="field" style="margin:0"><label>Call Remark</label><input type="text" value="${r.remark || ''}" placeholder="Add remark…" onchange="updateOwnLead('${r.id}','remark',this.value)"></div>
+          </div>
+        </div>`).join('')
+      : '<span style="color:#64748b">No leads found in this filter.</span>';
+  }
 }
 
-async function syncFromCloud(manual = false){
+async function syncFromCloud(manual){
+  if (manual === undefined) manual = false;
   const badge = document.getElementById('cloudBadge');
   const url = getCloudUrl();
   if (!url){
-    badge.className = 'pill warn';
-    badge.textContent = '⚠️ Local Only (No Cloud Link)';
+    if (badge){ badge.className = 'pill warn'; badge.textContent = '⚠️ Local Only (No Cloud Link)'; }
     return;
   }
   try {
-    badge.className = 'pill info';
-    badge.textContent = '⏳ Syncing...';
+    if (badge){ badge.className = 'pill info'; badge.textContent = '⏳ Syncing...'; }
     const res = await fetch(url + (url.includes('?') ? '&' : '?') + 'action=getAll&t=' + Date.now());
     const data = await res.json();
     if (data && data.masterState && Array.isArray(data.masterState.people)){
@@ -786,7 +616,7 @@ async function syncFromCloud(manual = false){
       state.manualAttendance = data.masterState.manualAttendance || state.manualAttendance || {};
       if (Array.isArray(data.masterState.soQuickLinks) && data.masterState.soQuickLinks.length){
         state.soQuickLinks = data.masterState.soQuickLinks;
-        localStorage.setItem(SO_QLINKS_KEY, JSON.stringify(state.soQuickLinks));
+        try { localStorage.setItem(SO_QLINKS_KEY, JSON.stringify(state.soQuickLinks)); } catch(e){}
         renderQuickLinks();
       }
     }
@@ -799,15 +629,13 @@ async function syncFromCloud(manual = false){
       }
       state.retailLeadsList = Object.values(map);
     }
-    localStorage.setItem(KEY, JSON.stringify(state));
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e){}
     populateDropdown();
     renderSo();
-    badge.className = 'pill good';
-    badge.textContent = '🟢 Live Cloud Synced';
+    if (badge){ badge.className = 'pill good'; badge.textContent = '🟢 Live Cloud Synced'; }
     if (manual) alert('Live Gold Loan, Insurance & Retail Leads refreshed!');
   } catch(e){
-    badge.className = 'pill bad';
-    badge.textContent = '⚠️ Sync Offline';
+    if (badge){ badge.className = 'pill bad'; badge.textContent = '⚠️ Sync Offline'; }
     if (manual) alert('Could not reach Cloud right now. Check your internet connection.');
   }
 }
@@ -841,16 +669,8 @@ async function saveRetailLeadFromSo(){
     soId: String(soId),
     soName: p ? p.name : 'SO',
     cluster: p ? p.cluster : '',
-    custName,
-    mobileNo,
-    productType,
-    targetBank,
-    expectedAmt,
-    submissionDate,
-    loginDate,
-    nextFollowUp,
-    remark,
-    status
+    custName, mobileNo, productType, targetBank, expectedAmt,
+    submissionDate, loginDate, nextFollowUp, remark, status
   };
 
   state.retailLeadsList = state.retailLeadsList || [];
@@ -861,7 +681,7 @@ async function saveRetailLeadFromSo(){
   const cur = state.daily[submissionDate][soId] || { cases:0, amount:0, btLogins:0, retailLeads:0 };
   state.daily[submissionDate][soId] = { ...cur, retailLeads: Number(cur.retailLeads || 0) + 1 };
 
-  localStorage.setItem(KEY, JSON.stringify(state));
+  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e){}
   document.getElementById('rlCust').value = '';
   document.getElementById('rlMob').value = '';
   document.getElementById('rlExpAmt').value = '';
@@ -872,8 +692,7 @@ async function saveRetailLeadFromSo(){
   const url = getCloudUrl();
   if (url){
     const btn = document.getElementById('saveRlBtn');
-    btn.disabled = true;
-    btn.textContent = '⏳ Syncing to Master Portal...';
+    if (btn){ btn.disabled = true; btn.textContent = '⏳ Syncing to Master Portal...'; }
     try {
       await fetch(url, {
         method: 'POST',
@@ -881,14 +700,13 @@ async function saveRetailLeadFromSo(){
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({ action: 'addRetailLead', lead: newLead })
       });
-      document.getElementById('cloudBadge').className = 'pill good';
-      document.getElementById('cloudBadge').textContent = '🟢 Lead Synced to Cloud';
+      const badge = document.getElementById('cloudBadge');
+      if (badge){ badge.className = 'pill good'; badge.textContent = '🟢 Lead Synced to Cloud'; }
       alert('✅ Retail Lead saved & sent directly to Google Sheet & Regional Head Portal!');
     } catch(e){
       alert('Saved locally on phone (network error during cloud push).');
     } finally {
-      btn.disabled = false;
-      btn.textContent = '+ Save & Sync Retail Lead';
+      if (btn){ btn.disabled = false; btn.textContent = '+ Save & Sync Retail Lead'; }
     }
   } else {
     alert('Saved locally! Ask Regional Head to share the Cloud-connected SO Portal link for automatic sync.');
@@ -898,39 +716,37 @@ async function saveRetailLeadFromSo(){
 function shareRetailLeadsWhatsApp(){
   const id = document.getElementById('soSelect').value;
   const dt = document.getElementById('soDate').value;
-  const p = state.people.find(x => String(x.id) === String(id));
-  const rLeads = (state.retailLeadsList || []).filter(r => String(r.soId) === String(id) && r.submissionDate === dt);
+  const p = state.people.find(x => String(x.id) === String(id)) || state.people[0];
+  const rLeads = (state.retailLeadsList || []).filter(r => String(r.soId) === String(p.id) && r.submissionDate === dt);
   if (!rLeads.length){
     alert('No retail leads found for ' + dt + ' to share.');
     return;
   }
-  let msg = `📋 *RETAIL LEADS DAY-WISE UPDATE*\n👤 *SO Name:* ${p.name} (${p.cluster})\n📅 *Date:* ${dt}\n📊 *Total Leads:* ${rLeads.length}\n━━━━━━━━━━━━━━━━━━━━━\n\n` +
+  const msg = `📋 *RETAIL LEADS DAY-WISE UPDATE*\n👤 *SO Name:* ${p.name} (${p.cluster})\n📅 *Date:* ${dt}\n📊 *Total Leads:* ${rLeads.length}\n━━━━━━━━━━━━━━━━━━━━━\n\n` +
     rLeads.map((r,i) => `${i+1}. *${r.custName}* (${r.mobileNo})\n   🏷️ Product: ${r.productType} (${r.targetBank || 'Bank'}) • ₹${fmtNum(r.expectedAmt||0)}L\n   📅 Sub: ${r.submissionDate} | Login: ${r.loginDate||'Pending'} | Follow-up: ${r.nextFollowUp||'—'}\n   📌 Status: *${r.status}*${r.remark ? '\n   📝 Remark: ' + r.remark : ''}`).join('\n\n');
   window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
 }
 
-
 function applySoUiMode(){
-  const m = localStorage.getItem('so_portal_uimode_v56') || (window.innerWidth <= 768 ? 'mobile' : 'desktop');
+  let m = 'mobile';
+  try {
+    m = localStorage.getItem('so_portal_uimode_v56') || (window.innerWidth <= 768 ? 'mobile' : 'desktop');
+  } catch(e){
+    m = window.innerWidth <= 768 ? 'mobile' : 'desktop';
+  }
   document.documentElement.setAttribute('data-so-uimode', m);
   const b = document.getElementById('soUiModeBtn');
   if (b) b.textContent = (m === 'mobile') ? '🖥️ Desktop Mode' : '📱 Mobile Mode';
 }
+
 function toggleSoUiMode(){
   const cur = document.documentElement.getAttribute('data-so-uimode') || 'mobile';
   const nxt = (cur === 'mobile') ? 'desktop' : 'mobile';
-  localStorage.setItem('so_portal_uimode_v56', nxt);
-  applySoUiMode();
+  try { localStorage.setItem('so_portal_uimode_v56', nxt); } catch(e){}
+  document.documentElement.setAttribute('data-so-uimode', nxt);
+  const b = document.getElementById('soUiModeBtn');
+  if (b) b.textContent = (nxt === 'mobile') ? '🖥️ Desktop Mode' : '📱 Mobile Mode';
 }
-applySoUiMode();
-
-
-const SO_QLINKS_KEY = 'so_portal_quick_links_v1';
-const DEFAULT_QUICK_LINKS = [
-  { id: 'ql_loan_punch', icon: '📝', title: 'Loan Punching', sub: 'Open Loan Punching Portal / Form', url: '', fallbackTarget: 'submitRetailLeadPanel', presetProduct: 'Gold Loan (Fresh)' },
-  { id: 'ql_lead_update', icon: '🔄', title: 'Lead Updation', sub: 'Update Login Date, Follow-up & Status', url: '', fallbackTarget: 'myRetailLeadsPanel', presetProduct: '' },
-  { id: 'ql_retail_login', icon: '🏦', title: 'Retail Lead Login', sub: 'Submit & Login Retail Lead (HL/LAP/BL/PL)', url: '', fallbackTarget: 'submitRetailLeadPanel', presetProduct: 'Home Loan (HL)' }
-];
 
 function getQuickLinks(){
   try {
@@ -942,10 +758,10 @@ function getQuickLinks(){
 }
 
 function saveQuickLinksList(list){
-  localStorage.setItem(SO_QLINKS_KEY, JSON.stringify(list));
+  try { localStorage.setItem(SO_QLINKS_KEY, JSON.stringify(list)); } catch(e){}
   state = getState();
   state.soQuickLinks = list;
-  localStorage.setItem(KEY, JSON.stringify(state));
+  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e){}
 }
 
 function openQuickLink(idx){
@@ -958,7 +774,6 @@ function openQuickLink(idx){
     window.open(targetUrl, '_blank', 'noopener');
     return;
   }
-  // Smooth in-portal jump if custom external URL is not configured yet
   if (item.presetProduct){
     const prodSel = document.getElementById('rlProd');
     if (prodSel) prodSel.value = item.presetProduct;
@@ -1001,7 +816,7 @@ function renderQuickLinksEditor(){
   if (!box) return;
   const list = getQuickLinks();
   box.innerHTML = list.map((item, idx) => `
-    <div class="qlink-edit-row" style="grid-template-columns:1.2fr 1.6fr 2fr auto;gap:6px;margin-bottom:8px">
+    <div class="qlink-edit-row">
       <input type="text" data-ql-title="${idx}" value="${String(item.title||'').replace(/"/g,'&quot;')}" placeholder="Link Name (e.g. Loan Punching)">
       <input type="text" data-ql-sub="${idx}" value="${String(item.sub||'').replace(/"/g,'&quot;')}" placeholder="Kiske liye hai? (Purpose)">
       <input type="url" data-ql-url="${idx}" value="${String(item.url||'').replace(/"/g,'&quot;')}" placeholder="Paste URL (https://...)">
@@ -1028,7 +843,8 @@ function deleteQuickLink(idx){
   renderQuickLinksEditor();
 }
 
-async function saveQuickLinksFromEditor(silent = false){
+async function saveQuickLinksFromEditor(silent){
+  if (silent === undefined) silent = false;
   const list = getQuickLinks();
   list.forEach((item, idx) => {
     const tInp = document.querySelector(`[data-ql-title="${idx}"]`);
@@ -1061,22 +877,221 @@ function resetDefaultQuickLinks(){
   renderQuickLinksEditor();
 }
 
+(function(){
+  const STORE_KEY = 'so_portal_commitments_v75';
+  const MAIN_KEY  = 'gl_command_center_v49_RetailTracking';
+  const CLOUD_KEY = 'gl_command_cloud_webhook_v49';
 
-window.addEventListener('error', function(ev){
-  try {
+  function getDt(){
+    const el = document.getElementById('mcDate');
+    if (el && el.value) return el.value;
+    const soDt = document.getElementById('soDate');
+    if (soDt && soDt.value) return soDt.value;
+    return todayISO;
+  }
+  function getSo(){
     const sel = document.getElementById('soSelect');
-    if (sel && sel.options.length === 0){
-      populateDropdown();
+    return sel ? String(sel.value || '') : '';
+  }
+  function readStore(){
+    try { return JSON.parse(localStorage.getItem(STORE_KEY) || '{}') || {}; } catch(e){ return {}; }
+  }
+  function writeStore(obj){
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(obj)); } catch(e){}
+  }
+  function setBadge(ok, dt){
+    const b = document.getElementById('mcSavedBadge');
+    if (!b) return;
+    if (ok){
+      b.textContent = '✓ Saved (' + dt + ')';
+      b.style.background = '#dcfce7';
+      b.style.color = '#166534';
+    } else {
+      b.textContent = 'Not Saved Today';
+      b.style.background = '#fef3c7';
+      b.style.color = '#92400e';
     }
-    if (typeof renderSo === 'function'){
-      renderSo();
-    }
-  } catch(e){}
-});
+  }
+  function setStatus(msg, isErr){
+    const s = document.getElementById('mcStatusBox');
+    if (!s) return;
+    s.style.color = isErr ? '#b91c1c' : '#0b7449';
+    s.textContent = msg;
+  }
+  function resolveCloudUrl(){
+    try {
+      const u = new URLSearchParams(window.location.search).get('cloud');
+      if (u && u.startsWith('http')) return u.trim();
+    } catch(e){}
+    try {
+      const m = JSON.parse(localStorage.getItem(MAIN_KEY) || '{}');
+      if (m && m.cloudUrl) return String(m.cloudUrl).trim();
+    } catch(e){}
+    try { return (localStorage.getItem(CLOUD_KEY) || '').trim(); } catch(e){ return ''; }
+  }
 
-renderQuickLinks();
-renderSo();
-syncFromCloud(false);
+  window.mcLoadNow = function(){
+    const dtInp = document.getElementById('mcDate');
+    if (dtInp && !dtInp.value) dtInp.value = getDt();
+    const dt = getDt();
+    const soId = getSo();
+    const store = readStore();
+    let rec = (soId && store[dt] && store[dt][soId]) ? store[dt][soId] : null;
+    if (!rec && soId){
+      try {
+        const m = JSON.parse(localStorage.getItem(MAIN_KEY) || '{}');
+        if (m && m.commitments && m.commitments[dt] && m.commitments[dt][soId]){
+          rec = m.commitments[dt][soId];
+        }
+      } catch(e){}
+    }
+    const fieldsMap = {
+      mcGlAmt: rec ? rec.amount : '',
+      mcGlCases: rec ? rec.cases : '',
+      mcInsPrem: rec ? rec.insPrem : '',
+      mcInsPol: rec ? rec.insPol : '',
+      mcLeads: rec ? rec.leads : '',
+      mcRetailDisb: rec ? rec.retailDisb : '',
+      mcVisits: rec ? rec.visits : ''
+    };
+    Object.entries(fieldsMap).forEach(([id, v]) => {
+      const el = document.getElementById(id);
+      if (el) el.value = (rec && v !== undefined && v !== null && Number(v) !== 0) ? String(v) : '';
+    });
+    setBadge(Boolean(rec), dt);
+    const sBox = document.getElementById('mcStatusBox');
+    if (sBox){
+      const sel = document.getElementById('soSelect');
+      const soLabel = (sel && sel.options && sel.selectedIndex >= 0) ? sel.options[sel.selectedIndex].text : 'SO';
+      sBox.style.color = '#334155';
+      sBox.textContent = rec
+        ? ('✓ Showing saved commitment for ' + soLabel + ' on ' + dt)
+        : ('Showing fresh form for ' + soLabel + ' on ' + dt + ' (no previous entry)');
+    }
+  };
+
+  window.mcSaveNow = function(){
+    const soId = getSo();
+    if (!soId){ setStatus('⚠️ Pehle upar SO Name select karein.', true); return; }
+    const dt = getDt();
+    const numVal = id => {
+      const el = document.getElementById(id);
+      if (!el) return 0;
+      const v = parseFloat(String(el.value || '').trim());
+      return isFinite(v) ? v : 0;
+    };
+    const rec = {
+      amount: numVal('mcGlAmt'),
+      cases: Math.round(numVal('mcGlCases')),
+      insPrem: Math.round(numVal('mcInsPrem')),
+      insPol: Math.round(numVal('mcInsPol')),
+      leads: Math.round(numVal('mcLeads')),
+      retailDisb: numVal('mcRetailDisb'),
+      visits: Math.round(numVal('mcVisits'))
+    };
+    const store = readStore();
+    store[dt] = store[dt] || {};
+    store[dt][soId] = rec;
+    writeStore(store);
+
+    let mainObj = {};
+    try {
+      mainObj = JSON.parse(localStorage.getItem(MAIN_KEY) || '{}') || {};
+      mainObj.commitments = mainObj.commitments || {};
+      mainObj.commitments[dt] = mainObj.commitments[dt] || {};
+      mainObj.commitments[dt][soId] = rec;
+      localStorage.setItem(MAIN_KEY, JSON.stringify(mainObj));
+    } catch(e){}
+
+    setBadge(true, dt);
+    const tStr = new Date().toLocaleTimeString('en-IN');
+    const cUrl = resolveCloudUrl();
+    setStatus('✅ Saved at ' + tStr + (cUrl ? ' • Syncing to Cloud...' : ''), false);
+    if (cUrl){
+      fetch(cUrl, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'syncMasterState',
+          commitmentUpdate: { date: dt, soId: String(soId), commitment: rec },
+          masterState: {
+            asOf: mainObj.asOf || dt,
+            teamTarget: mainObj.teamTarget,
+            workingDays: mainObj.workingDays,
+            people: mainObj.people,
+            daily: mainObj.daily,
+            insurance: mainObj.insurance,
+            holidays: mainObj.holidays,
+            manualAttendance: mainObj.manualAttendance || {},
+            commitments: mainObj.commitments || {},
+            retailLeadsList: mainObj.retailLeadsList || [],
+            soQuickLinks: mainObj.soQuickLinks || []
+          }
+        })
+      }).then(() => setStatus('✅ Saved & Synced to Cloud at ' + tStr + '!', false))
+        .catch(() => setStatus('⚠️ Saved locally at ' + tStr + ' (Cloud network error)', true));
+    }
+  };
+
+  window.mcCopyPrev = function(){
+    const soId = getSo();
+    if (!soId){ setStatus('⚠️ Pehle SO Name select karein.', true); return; }
+    const dt = getDt();
+    const p = dt.split('-').map(Number);
+    const prev = new Date(p[0], p[1]-1, p[2]-1);
+    const yStr = prev.getFullYear() + '-' + String(prev.getMonth()+1).padStart(2,'0') + '-' + String(prev.getDate()).padStart(2,'0');
+    const store = readStore();
+    const rec = store[yStr] && store[yStr][soId];
+    if (!rec){ setStatus('⚠️ ' + yStr + ' ka koi saved commitment nahi mila.', true); return; }
+    document.getElementById('mcGlAmt').value = rec.amount || '';
+    document.getElementById('mcGlCases').value = rec.cases || '';
+    document.getElementById('mcInsPrem').value = rec.insPrem || '';
+    document.getElementById('mcInsPol').value = rec.insPol || '';
+    document.getElementById('mcLeads').value = rec.leads || '';
+    document.getElementById('mcRetailDisb').value = rec.retailDisb || '';
+    document.getElementById('mcVisits').value = rec.visits || '';
+    setStatus('📋 Copied from ' + yStr + '. Click Save & Sync Commitment.', false);
+  };
+
+  window.mcShareWa = function(){
+    const sel = document.getElementById('soSelect');
+    const soName = (sel && sel.options && sel.selectedIndex >= 0) ? sel.options[sel.selectedIndex].text : 'SO';
+    const dt = getDt();
+    const dStr = dt.split('-').reverse().join('-');
+    const n = id => parseFloat(document.getElementById(id)?.value || '0') || 0;
+    const msg = '🌅 *MORNING COMMITMENT — ' + soName + '*\n📅 *Date:* ' + dStr + '\n━━━━━━━━━━━━━━━━━━\n' +
+      '🥇 *GL Disbursal:* ₹' + n('mcGlAmt').toFixed(2) + ' L (' + Math.round(n('mcGlCases')) + ' Cases)\n' +
+      '🛡️ *Insurance:* ₹' + Math.round(n('mcInsPrem')).toLocaleString('en-IN') + ' (' + Math.round(n('mcInsPol')) + ' Policies)\n' +
+      '📋 *Retail Leads:* ' + Math.round(n('mcLeads')) + ' Leads\n' +
+      '🏦 *Retail Disbursal:* ₹' + n('mcRetailDisb').toFixed(2) + ' L\n' +
+      '📍 *Field Visits:* ' + Math.round(n('mcVisits')) + ' Visits\n━━━━━━━━━━━━━━━━━━\n_Submitted via SO Field Portal_';
+    window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank', 'noopener');
+  };
+
+  const dtInp = document.getElementById('mcDate');
+  if (dtInp){
+    if (!dtInp.value) dtInp.value = getDt();
+    dtInp.addEventListener('change', window.mcLoadNow);
+  }
+  const soSel = document.getElementById('soSelect');
+  if (soSel) soSel.addEventListener('change', window.mcLoadNow);
+})();
+
+// Boot sequence
+try {
+  initDates();
+  applySoUiMode();
+  populateDropdown();
+  renderQuickLinks();
+  renderSo();
+  syncFromCloud(false);
+} catch(e){
+  try {
+    populateDropdown();
+    renderSo();
+  } catch(e2){}
+}
 </script>
 </body>
 </html>

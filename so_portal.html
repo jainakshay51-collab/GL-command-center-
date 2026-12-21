@@ -523,7 +523,7 @@ populateDropdown();
 })();
 
 renderQuickLinks();
-loadMorningCommitmentForSelected(); }
+window.mcLoadNow(); }
 
 function syncDateAndRender(){
   document.getElementById('rlSubDt').value = document.getElementById('soDate').value;
@@ -1055,6 +1055,19 @@ function resetDefaultQuickLinks(){
   renderQuickLinks();
   renderQuickLinksEditor();
 }
+
+
+window.addEventListener('error', function(ev){
+  try {
+    const sel = document.getElementById('soSelect');
+    if (sel && sel.options.length === 0){
+      populateDropdown();
+    }
+    if (typeof renderSo === 'function'){
+      renderSo();
+    }
+  } catch(e){}
+});
 
 renderQuickLinks();
 renderSo();

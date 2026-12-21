@@ -464,6 +464,10 @@ html[data-uimode="mobile"] #mobileBottomNav{
 .trk-modal-box label{display:block;font-size:10.5px;font-weight:800;color:#475569;margin-bottom:4px}
 .trk-modal-box input{width:100%;font-size:16px!important;font-weight:850;padding:7px 9px;border:1px solid #cbd7e5;border-radius:8px;text-align:right;background:#fff}
 
+
+.kpi.clickable{cursor:pointer}
+.kpi.clickable:hover{transform:translateY(-2px);border-color:var(--gold);box-shadow:0 10px 24px rgba(20,39,71,.12)}
+.kpi-tap-hint{font-size:9px;color:var(--blue);font-weight:800;margin-top:3px;display:inline-block}
 </style>
 </head>
 <body>
@@ -475,7 +479,7 @@ html[data-uimode="mobile"] #mobileBottomNav{
     <div>
       <div class="brand">Manipal • Rajasthan</div>
       <div class="headline">GL Business Command Center</div>
-      <div class="sub" id="headerSubtitle">November 2026 • SO-wise Performance Intelligence • v84 Live Moving FTD/MTD Tray + Smooth SO Tracker</div>
+      <div class="sub" id="headerSubtitle">November 2026 • SO-wise Performance Intelligence • v85 Click-to-Open KPI Drilldown + Smooth SO Tracker</div>
     </div>
     <div class="header-actions">
       <button class="mode-btn" id="uiModeToggleBtn" onclick="toggleUiMode()" title="Switch between Desktop Mode & Mobile Mode">📱 Mobile Mode</button>
@@ -685,7 +689,7 @@ function migrate(s){
   s.version = 6;
   const _now = new Date();
   const _todayLocal = _now.getFullYear() + '-' + String(_now.getMonth() + 1).padStart(2, '0') + '-' + String(_now.getDate()).padStart(2, '0');
-  s.asOf = _todayLocal;
+  s.asOf = (s.asOf && validDay(s.asOf)) ? s.asOf : _todayLocal;
   s.theme = s.theme || 'navy';
   s.uiMode = s.uiMode || ((typeof window !== 'undefined' && window.innerWidth <= 768) ? 'mobile' : 'desktop');
   s.workingDays = num(s.workingDays) || 17;
@@ -1685,34 +1689,129 @@ function showKpis(){
   const curDayNum = state.asOf.slice(8);
   const subtitle = $('headerSubtitle');
   if (subtitle) {
-    subtitle.textContent = curMonthName + ' ' + getYear() + ' • SO-wise Performance Intelligence • v84 Live Moving FTD/MTD Tray + Smooth SO Tracker';
+    subtitle.textContent = curMonthName + ' ' + getYear() + ' • SO-wise Performance Intelligence • v85 Click-to-Open KPI Drilldown + Smooth SO Tracker';
   }
 
     const drrVal = remaining() ? Math.max(0, target - s.mtdL) / remaining() : Math.max(0, target - s.mtdL);
 
   const cards = [
-    { t:'Team Target',        v: cr(target),                s: '₹' + fmt(target,0) + ' L',            c:'gold',  i:'🎯' },
-    { t:'MTD Disbursement',   v: '₹' + fmt(s.mtdL) + ' L',  s: s.mtdC + ' cases',                     c:'green', i:'🚀' },
-    { t:'FTD Today',          v: '₹' + fmt(s.ftdL) + ' L',  s: state.people.filter(p => { const d = entry(p.id, state.asOf); return d.amount > 0 || d.cases > 0; }).length + '/' + state.people.length + ' SOs active • ' + s.ftdC + ' cases', c:'blue', i:'⚡' },
-    { t:'Insurance FTD/MTD',  v: '₹' + fmt(iz.mtdPremium,0), s: 'FTD: ₹' + fmt(iz.ftdPremium,0) + ' • ' + iz.mtdPolicies + ' policies', c:'gold', i:'🛡️' },
-    { t:'Retail Loan Disb',   v: '₹' + fmt(s.retMtdL) + ' L', s: 'FTD: ₹' + fmt(s.retFtdL) + ' L (' + s.retFtdC + 'c) • MTD: ' + s.retMtdC + ' cases', c:'blue', i:'🏦' },
-    { t:'Achievement',        v: fmt(ach,1) + '%',          s: 'Expected pace ' + fmt(pace,1) + '%',  c:'gold',  i:'📊' },
-    { t:'Balance Gap',        v: cr(gap),                   s: '₹' + fmt(gap) + ' L remaining',       c:'red',   i:'📉' },
-    { t:'Required DRR',       v: '₹' + fmt(drrVal) + ' L',  s: '(Team Target - MTD) ÷ ' + remaining() + ' days left', c:'blue',   i:'⏱' },
-    { t:'Projected Close',    v: cr(proj),                  s: proj >= target ? 'On track' : 'Short by ' + cr(target - proj), c: proj >= target ? 'green' : 'red', i:'🔮' },
-    { t:'Attendance Today',   v: att.present + '/' + (att.present + att.absent), s: fmt(att.pct,1) + '% present' + (att.holidays ? ' (' + att.holidays + ' on Off)' : ''), c:'green', i:'📋' }
+    { t:'Team Target',        v: cr(target),                s: '₹' + fmt(target,0) + ' L',            c:'gold',  i:'🎯', k:'' },
+    { t:'MTD Disbursement',   v: '₹' + fmt(s.mtdL) + ' L',  s: s.mtdC + ' cases',                     c:'green', i:'🚀', k:'mtd' },
+    { t:'FTD Today',          v: '₹' + fmt(s.ftdL) + ' L',  s: state.people.filter(p => { const d = entry(p.id, state.asOf); return d.amount > 0 || d.cases > 0; }).length + '/' + state.people.length + ' SOs active • ' + s.ftdC + ' cases', c:'blue', i:'⚡', k:'ftd' },
+    { t:'Insurance FTD/MTD',  v: '₹' + fmt(iz.mtdPremium,0), s: 'FTD: ₹' + fmt(iz.ftdPremium,0) + ' • ' + iz.mtdPolicies + ' policies', c:'gold', i:'🛡️', k:'ins' },
+    { t:'Retail Loan Disb',   v: '₹' + fmt(s.retMtdL) + ' L', s: 'FTD: ₹' + fmt(s.retFtdL) + ' L (' + s.retFtdC + 'c) • MTD: ' + s.retMtdC + ' cases', c:'blue', i:'🏦', k:'retail' },
+    { t:'Achievement',        v: fmt(ach,1) + '%',          s: 'Expected pace ' + fmt(pace,1) + '%',  c:'gold',  i:'📊', k:'' },
+    { t:'Balance Gap',        v: cr(gap),                   s: '₹' + fmt(gap) + ' L remaining',       c:'red',   i:'📉', k:'' },
+    { t:'Required DRR',       v: '₹' + fmt(drrVal) + ' L',  s: '(Team Target - MTD) ÷ ' + remaining() + ' days left', c:'blue',   i:'⏱', k:'' },
+    { t:'Projected Close',    v: cr(proj),                  s: proj >= target ? 'On track' : 'Short by ' + cr(target - proj), c: proj >= target ? 'green' : 'red', i:'🔮', k:'' },
+    { t:'Attendance Today',   v: att.present + '/' + (att.present + att.absent), s: fmt(att.pct,1) + '% present' + (att.holidays ? ' (' + att.holidays + ' on Off)' : ''), c:'green', i:'📋', k:'' }
   ];
 
   $('kpis').innerHTML = cards.map(c =>
-    '<div class="kpi ' + c.c + '">' +
+    '<div class="kpi ' + c.c + (c.k ? ' clickable' : '') + '"' +
+      (c.k ? ' onclick="openKpiDrilldown(\'' + c.k + '\')" title="Tap to view ' + c.t + ' details"' : '') + '>' +
       '<div class="kpi-icon">' + c.i + '</div>' +
       '<div class="kpi-body">' +
         '<label>' + c.t + '</label>' +
         '<strong>' + c.v + '</strong>' +
         '<small>' + c.s + '</small>' +
+        (c.k ? '<span class="kpi-tap-hint">Tap to open details →</span>' : '') +
       '</div>' +
     '</div>'
   ).join('');
+}
+
+function openKpiDrilldown(kind){
+  const activeRs = rows().filter(p => p.status !== 'Exit');
+  const insList = insuranceRows().filter(p => p.status !== 'Exit');
+  const ym = getYearMonth();
+  const dateStr = state.asOf.split('-').reverse().join('-');
+
+  let title = '', subtitle = '', headers = [], bodyRows = '', actionBtn = '';
+
+  if (kind === 'mtd'){
+    const list = activeRs.slice().sort((a,b) => b.mtdL - a.mtdL);
+    const s = sums(list);
+    title = '🚀 MTD Disbursement Breakdown';
+    subtitle = MONTH_NAMES[getMonth()-1] + ' ' + getYear() + ' • Total: ₹' + fmt(s.mtdL) + ' L (' + s.mtdC + ' Cases)';
+    headers = ['SO Name', 'Cluster', 'Target ₹L', 'MTD Cases', 'MTD ₹L', 'Ach %', 'Gap ₹L'];
+    bodyRows = list.map(p =>
+      '<tr onclick="document.getElementById(\'kpiDrillModal\').remove();openSoQuickEditModal(\'' + p.id + '\')" style="cursor:pointer">' +
+        '<td><b>' + esc(p.name) + '</b></td><td>' + esc(p.cluster) + '</td>' +
+        '<td class="num">' + fmt(p.target,0) + '</td><td class="num">' + p.mtdC + '</td>' +
+        '<td class="num"><b>₹' + fmt(p.mtdL) + ' L</b></td><td class="num">' + fmt(p.pct,1) + '%</td>' +
+        '<td class="num">₹' + fmt(p.gap) + ' L</td></tr>'
+    ).join('');
+    actionBtn = '<button class="btn gold" onclick="document.getElementById(\'kpiDrillModal\').remove();setTab(\'tracker\')">Open SO Tracker →</button>';
+  }
+  else if (kind === 'ftd'){
+    const list = activeRs.slice().sort((a,b) => b.ftdL - a.ftdL);
+    const s = sums(list);
+    title = '⚡ FTD Today Disbursement';
+    subtitle = 'Date: ' + dateStr + ' • Total: ₹' + fmt(s.ftdL) + ' L (' + s.ftdC + ' Cases)';
+    headers = ['SO Name', 'Cluster', 'FTD Cases', 'FTD ₹L', 'MTD ₹L', 'Status'];
+    bodyRows = list.map(p =>
+      '<tr onclick="document.getElementById(\'kpiDrillModal\').remove();openSoQuickEditModal(\'' + p.id + '\')" style="cursor:pointer">' +
+        '<td><b>' + esc(p.name) + '</b></td><td>' + esc(p.cluster) + '</td>' +
+        '<td class="num">' + p.ftdC + '</td><td class="num"><b>₹' + fmt(p.ftdL) + ' L</b></td>' +
+        '<td class="num">₹' + fmt(p.mtdL) + ' L</td>' +
+        '<td><span class="pill ' + (p.ftdL > 0 ? 'good' : 'bad') + '">' + (p.ftdL > 0 ? 'Active' : 'Zero FTD') + '</span></td></tr>'
+    ).join('');
+    actionBtn = '<button class="btn gold" onclick="document.getElementById(\'kpiDrillModal\').remove();setTab(\'tracker\')">Edit FTD in Tracker →</button>';
+  }
+  else if (kind === 'ins'){
+    const list = insList.slice().sort((a,b) => b.insMtdPremium - a.insMtdPremium);
+    const z = insSums(list);
+    title = '🛡️ Insurance FTD / MTD Breakdown';
+    subtitle = 'FTD: ₹' + fmt(z.ftdPremium,0) + ' (' + z.ftdPolicies + ' pol) • MTD: ₹' + fmt(z.mtdPremium,0) + ' (' + z.mtdPolicies + ' pol)';
+    headers = ['SO Name', 'Cluster', 'FTD Pol / ₹', 'MTD Pol / ₹', 'Ach %', 'Gap ₹'];
+    bodyRows = list.map(p =>
+      '<tr onclick="document.getElementById(\'kpiDrillModal\').remove();openSoQuickEditModal(\'' + p.id + '\')" style="cursor:pointer">' +
+        '<td><b>' + esc(p.name) + '</b></td><td>' + esc(p.cluster) + '</td>' +
+        '<td class="num">' + p.insFtdPolicies + ' / ₹' + fmt(p.insFtdPremium,0) + '</td>' +
+        '<td class="num"><b>' + p.insMtdPolicies + ' / ₹' + fmt(p.insMtdPremium,0) + '</b></td>' +
+        '<td class="num">' + fmt(p.insPct,1) + '%</td><td class="num">₹' + fmt(p.insGap,0) + '</td></tr>'
+    ).join('');
+    actionBtn = '<button class="btn gold" onclick="document.getElementById(\'kpiDrillModal\').remove();setTab(\'insurance\')">Open Insurance Tab →</button>';
+  }
+  else if (kind === 'retail'){
+    const list = activeRs.slice().sort((a,b) => b.retMtdL - a.retMtdL);
+    const s = sums(list);
+    title = '🏦 Retail Loan Disbursement (FTD / MTD)';
+    subtitle = 'FTD: ₹' + fmt(s.retFtdL) + ' L (' + s.retFtdC + 'c) • MTD: ₹' + fmt(s.retMtdL) + ' L (' + s.retMtdC + 'c)';
+    headers = ['SO Name', 'Cluster', 'Ret FTD (C / ₹L)', 'Ret MTD (C / ₹L)', 'GL MTD ₹L'];
+    bodyRows = list.map(p =>
+      '<tr onclick="document.getElementById(\'kpiDrillModal\').remove();openSoQuickEditModal(\'' + p.id + '\')" style="cursor:pointer">' +
+        '<td><b>' + esc(p.name) + '</b></td><td>' + esc(p.cluster) + '</td>' +
+        '<td class="num">' + p.retFtdC + ' / ₹' + fmt(p.retFtdL) + ' L</td>' +
+        '<td class="num"><b>' + p.retMtdC + ' / ₹' + fmt(p.retMtdL) + ' L</b></td>' +
+        '<td class="num">₹' + fmt(p.mtdL) + ' L</td></tr>'
+    ).join('');
+    actionBtn = '<button class="btn gold" onclick="document.getElementById(\'kpiDrillModal\').remove();setTab(\'retailleads\')">Open Retail Leads →</button>';
+  }
+
+  let modal = document.getElementById('kpiDrillModal');
+  if (!modal){
+    modal = document.createElement('div');
+    modal.id = 'kpiDrillModal';
+    modal.className = 'trk-modal-backdrop';
+    modal.onclick = function(e){ if (e.target === modal) modal.remove(); };
+    document.body.appendChild(modal);
+  }
+  modal.innerHTML = '<div class="trk-modal-card" style="max-width:780px">' +
+    '<div class="flex between" style="margin-bottom:10px">' +
+      '<div><div style="font-size:16px;font-weight:900;color:#0d1a2f">' + title + '</div>' +
+      '<div class="muted">' + subtitle + '</div></div>' +
+      '<button class="btn danger" onclick="document.getElementById(\'kpiDrillModal\').remove()">✕</button>' +
+    '</div>' +
+    '<div class="scroll" style="max-height:58vh"><table style="min-width:560px"><thead><tr>' +
+      headers.map(h => '<th>' + h + '</th>').join('') +
+    '</tr></thead><tbody>' + bodyRows + '</tbody></table></div>' +
+    '<div class="flex between" style="margin-top:12px">' +
+      '<span class="muted">Kisi bhi SO row par tap karke direct edit karein</span>' +
+      '<div class="flex">' + actionBtn + '</div>' +
+    '</div>' +
+  '</div>';
 }
 
 function toolbar(){
@@ -7275,11 +7374,11 @@ if (getCloudUrl()) { setTimeout(() => pullFromCloud(false), 600); }
 
 <script>
 if ('caches' in window) {
-  caches.keys().then(keys => keys.forEach(k => { if (k !== 'gl-command-v84') caches.delete(k); }));
+  caches.keys().then(keys => keys.forEach(k => { if (k !== 'gl-command-v85') caches.delete(k); }));
 }
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('sw.js?v=84').then(reg => {
+    navigator.serviceWorker.register('sw.js?v=85').then(reg => {
       reg.update();
     }).catch(() => {});
   });

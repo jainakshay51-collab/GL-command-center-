@@ -284,7 +284,7 @@ function getCloudUrl(){
 }
 
 function getState(){
-  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.people) return s; } catch(e){}
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Array.isArray(s.people)) { s.people = ensureBanvariInPeople(s.people); return s; } } catch(e){}
   return { asOf: new Date().toISOString().slice(0,10), workingDays: 17, people: DEFAULT_SOS, loans: [], retailLeadsList: [], daily: {}, insurance: { daily: {}, monthBase: {} }, holidays: {}, history: [] };
 }
 let state = getState();
@@ -668,8 +668,13 @@ async function updateOwnLead(leadId, field, val){
 
 function renderSo(){
   state = getState();
-  const id = document.getElementById('soSelect').value;
-  const dt = document.getElementById('soDate').value;
+  state.people = ensureBanvariInPeople(state.people);
+  const selEl = document.getElementById('soSelect');
+  const dtEl = document.getElementById('soDate');
+  if (selEl && selEl.options.length === 0) populateDropdown();
+  if (dtEl && !dtEl.value) dtEl.value = todayISO;
+  const id = selEl ? selEl.value : '1';
+  const dt = (dtEl && dtEl.value) ? dtEl.value : todayISO;
   const p = state.people.find(x => String(x.id) === String(id)) || state.people[0];
   const gl = getGlMetrics(p, dt);
   const ins = getInsMetrics(p, dt);

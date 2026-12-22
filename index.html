@@ -503,7 +503,7 @@ html[data-uimode="mobile"] #mobileBottomNav{
 
 <nav id="mobileBottomNav" aria-label="Mobile Quick Navigation">
   <button id="mnav-overview" onclick="setTab('overview')"><span class="ico">📊</span><span>Overview</span></button>
-  <button id="mnav-tracker" onclick="setTab('tracker')"><span class="ico">⚡</span><span>SO Tracker</span></button>
+  <button id="mnav-tracker" onclick="setTab(\'tracker\')"><span class="ico">⚡</span><span>SO Tracker</span></button>
   <button id="mnav-commitment" onclick="setTab('commitment')"><span class="ico">🌅</span><span>Commit</span></button>
   <button id="mnav-retailleads" onclick="setTab('retailleads')"><span class="ico">📋</span><span>Leads</span></button>
   <button id="mnav-more" onclick="toggleMobileDrawer(true)"><span class="ico">☰</span><span>All Tabs</span></button>
@@ -2466,7 +2466,7 @@ function viewOverview(){
         '<div class="actions"><button class="btn light" onclick="setTab(\'projection\')">Open Projection →</button></div>' +
       '</div>' +
     '</div>' +
-    '<div class="panel" style="border-left:4px solid var(--blue)"><div class="flex between"><div><b>⚡ Quick Action Shortcuts (v87)</b><div class="muted">1-click access to Daily Hinglish WhatsApp Check-Ins, Zero-Sourcing Alert & SO Tracker</div></div><div class="flex"><button class="btn gold" onclick="setTab('checkins_wa')">📲 Daily WhatsApp Check-In</button><button class="btn light" onclick="setTab('alerts')">🚨 Zero & Low DRR</button><button class="btn light" onclick="setTab('tracker')">⚡ SO Tracker</button></div></div></div><div class="panel"><h2>📈 Daily Disbursement Trend</h2>' + trendChart() + '</div>' +
+    '<div class="panel" style="border-left:4px solid var(--blue)"><div class="flex between"><div><b>⚡ Quick Action Shortcuts (v87)</b><div class="muted">1-click access to Daily Hinglish WhatsApp Check-Ins, Zero-Sourcing Alert & SO Tracker</div></div><div class="flex"><button class="btn gold" onclick="setTab(\'checkins_wa\')">📲 Daily WhatsApp Check-In</button><button class="btn light" onclick="setTab(\'alerts\')">🚨 Zero & Low DRR</button><button class="btn light" onclick="setTab(\'tracker\')">⚡ SO Tracker</button></div></div></div><div class="panel"><h2>📈 Daily Disbursement Trend</h2>' + trendChart() + '</div>' +
     '<div class="grid2">' +
       '<div class="panel"><h2>🏆 Top 5 — Achievement</h2>' +
         ranked.slice(0,5).map((p,i) =>
@@ -3830,71 +3830,42 @@ function generateSlotHinglishWhatsAppText(slot){
   });
   const top3 = activeRs.slice(0, 3);
 
-  let msg = '*' + getSlotTitle(slot) + ' — MANIPAL RAJASTHAN (TEAM RJ1)*
-';
-  msg += '📅 *Date:* ' + dateStr + ' | *Days Left:* ' + remDays + '
-';
-  msg += '━━━━━━━━━━━━━━━━━━━━━
-';
-  msg += '🎯 *Target:* ' + cr(target) + ' | *MTD:* ₹' + fmt(s.mtdL) + 'L (' + fmt(achPct,1) + '%)
-';
-  msg += '⚡ *FTD Today:* ₹' + fmt(s.ftdL) + 'L (' + s.ftdC + ' Cases) | *Gap:* ₹' + fmt(gap) + 'L
-';
-  msg += '⏱️ *Team Req DRR:* ₹' + fmt(reqDrr) + 'L/day | *Ins MTD:* ₹' + fmt(iz.mtdPremium,0) + '
-';
-  msg += '━━━━━━━━━━━━━━━━━━━━━
-
-';
+  let msg = '*' + getSlotTitle(slot) + ' — MANIPAL RAJASTHAN (TEAM RJ1)*\n';
+  msg += '📅 *Date:* ' + dateStr + ' | *Days Left:* ' + remDays + '\n';
+  msg += '━━━━━━━━━━━━━━━━━━━━━\n';
+  msg += '🎯 *Target:* ' + cr(target) + ' | *MTD:* ₹' + fmt(s.mtdL) + 'L (' + fmt(achPct,1) + '%)\n';
+  msg += '⚡ *FTD Today:* ₹' + fmt(s.ftdL) + 'L (' + s.ftdC + ' Cases) | *Gap:* ₹' + fmt(gap) + 'L\n';
+  msg += '⏱️ *Team Req DRR:* ₹' + fmt(reqDrr) + 'L/day | *Ins MTD:* ₹' + fmt(iz.mtdPremium,0) + '\n';
+  msg += '━━━━━━━━━━━━━━━━━━━━━\n\n';
 
   if (slot === 'MORNING'){
-    msg += 'Namaskar Team RJ1! Subah ki call ke saath aaj ka target lock karte hain:
-';
-    msg += '1. Har SO apna Morning Commitment (GL ₹L & Cases, Insurance, Retail Leads & Field Visits) update karein.
-';
-    msg += '2. Pehle 2 ghante me warm leads & BT/renewal cases ka login push karein.
-
-';
+    msg += 'Namaskar Team RJ1! Subah ki call ke saath aaj ka target lock karte hain:\n';
+    msg += '1. Har SO apna Morning Commitment (GL ₹L & Cases, Insurance, Retail Leads & Field Visits) update karein.\n';
+    msg += '2. Pehle 2 ghante me warm leads & BT/renewal cases ka login push karein.\n\n';
   } else if (slot === 'MIDDAY' || slot === 'AFTERNOON'){
-    msg += 'Team RJ1 mid-day/afternoon execution check:
-';
-    msg += '• Aaj FTD ₹' + fmt(s.ftdL) + 'L (' + s.ftdC + ' cases) aaya hai — evening closure tak ise double karna hai.
-';
-    msg += '• Zero-sourcing SOs (' + zeroFtd.length + ') turant active login/lead update bhejein.
-
-';
+    msg += 'Team RJ1 mid-day/afternoon execution check:\n';
+    msg += '• Aaj FTD ₹' + fmt(s.ftdL) + 'L (' + s.ftdC + ' cases) aaya hai — evening closure tak ise double karna hai.\n';
+    msg += '• Zero-sourcing SOs (' + zeroFtd.length + ') turant active login/lead update bhejein.\n\n';
   } else if (slot === 'EVENING'){
-    msg += 'Evening closure push — din khatam hone se pehle pending logins & sanctions push karein:
-';
-    msg += '• Pending retail lead status, login date aur next follow-up SO Portal par update karein.
-
-';
+    msg += 'Evening closure push — din khatam hone se pehle pending logins & sanctions push karein:\n';
+    msg += '• Pending retail lead status, login date aur next follow-up SO Portal par update karein.\n\n';
   } else {
-    msg += 'Aaj ka din wrap-up karne se pehle sabhi SOs ye 3 kaam poora karein:
-';
-    msg += '1. Aaj ki sabhi Retail Leads submit/sync aur status/follow-up update karein.
-';
-    msg += '2. Zero-sourcing & low-DRR gap review karke kal ka login line-up ready rakhein.
-';
-    msg += '3. Kal subah ke liye Morning Commitment plan taiyar rakhein.
-
-';
+    msg += 'Aaj ka din wrap-up karne se pehle sabhi SOs ye 3 kaam poora karein:\n';
+    msg += '1. Aaj ki sabhi Retail Leads submit/sync aur status/follow-up update karein.\n';
+    msg += '2. Zero-sourcing & low-DRR gap review karke kal ka login line-up ready rakhein.\n';
+    msg += '3. Kal subah ke liye Morning Commitment plan taiyar rakhein.\n\n';
   }
 
-  msg += '🏆 *Top 3 Leaderboard:*
-';
+  msg += '🏆 *Top 3 Leaderboard:*\n';
   top3.forEach((p, idx) => {
-    msg += (idx+1) + '. *' + p.name + '* (' + p.cluster + ') — ' + fmt(p.pct,1) + '% (₹' + fmt(p.mtdL) + 'L)
-';
+    msg += (idx+1) + '. *' + p.name + '* (' + p.cluster + ') — ' + fmt(p.pct,1) + '% (₹' + fmt(p.mtdL) + 'L)\n';
   });
 
   if (zeroFtd.length){
-    msg += '
-🚨 *Zero Sourcing Today (' + zeroFtd.length + ' SOs):* ' + zeroFtd.map(p => p.name).join(', ') + '
-';
+    msg += '\n🚨 *Zero Sourcing Today (' + zeroFtd.length + ' SOs):* ' + zeroFtd.map(p => p.name).join(', ') + '\n';
   }
 
-  msg += '
-_— Akshay Jain, Regional Head Sales - Rajasthan_';
+  msg += '\n_— Akshay Jain, Regional Head Sales - Rajasthan_';
   return msg;
 }
 
@@ -3906,12 +3877,12 @@ function viewDailyCheckIns(){
       '<span class="pill gold">' + state.asOf + '</span></div>' +
     '<div class="note" style="margin-bottom:12px">5 daily intervals (Morning, Mid-Day, Afternoon, Evening, Night Wrap-Up) ke liye live FTD/MTD, Top 3, aur Zero-Sourcing SOs ke saath ready Hinglish WhatsApp message generate karein.</div>' +
     '<div class="actions" style="margin-bottom:12px">' +
-      slots.map(sl => '<button class="btn ' + (waSlotMode===sl?'gold':'light') + '" onclick="waSlotMode='' + sl + '';render()">' + sl + '</button>').join('') +
+      slots.map(sl => '<button class="btn ' + (waSlotMode===sl?'gold':'light') + '" onclick="waSlotMode=\'' + sl + '\';render()">' + sl + '</button>').join('') +
     '</div>' +
     '<div class="actions" style="margin-bottom:12px">' +
       '<button class="btn gold" onclick="fallbackCopy(generateSlotHinglishWhatsAppText(waSlotMode))">📋 Copy ' + waSlotMode + ' Message</button>' +
-      '<button class="btn" onclick="window.open('https://wa.me/?text='+encodeURIComponent(generateSlotHinglishWhatsAppText(waSlotMode)),'_blank','noopener')">📲 Send on WhatsApp</button>' +
-      '<button class="btn light" onclick="setTab('alerts')">🚨 Open Zero & Low DRR Report</button>' +
+      '<button class="btn" onclick="window.open(\'https://wa.me/?text=\'+encodeURIComponent(generateSlotHinglishWhatsAppText(waSlotMode)),\'_blank\',\'noopener\')">📲 Send on WhatsApp</button>' +
+      '<button class="btn light" onclick="setTab(\'alerts\')">🚨 Open Zero & Low DRR Report</button>' +
     '</div>' +
     '<textarea id="slotWaPreview" readonly style="min-height:240px">' + esc(currentText) + '</textarea>' +
   '</div>';

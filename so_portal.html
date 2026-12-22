@@ -76,7 +76,7 @@ html[data-so-uimode="mobile"] input, html[data-so-uimode="mobile"] select{font-s
 </head>
 <body>
 <header>
-  <div class="brand">Manipal • Rajasthan Field Portal • v86 (Banvari Lal Added + Live FTD/MTD Tray + Per-SO Isolation)</div>
+  <div class="brand">Manipal • Rajasthan Field Portal • v88 (Verified Loan Punching Check + Banvari Lal + Live FTD/MTD)</div>
   <h1>SO Performance & Retail Leads Portal</h1>
   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px">
     <div class="sub">Live Cloud Sync • Gold Loan, Insurance, My Attendance & Retail Leads Tracker</div>
@@ -130,6 +130,15 @@ html[data-so-uimode="mobile"] input, html[data-so-uimode="mobile"] select{font-s
   <div class="panel">
     <h2>🏦 Retail Loan Disbursement (HL / LAP / BL / PL — Read-Only View)</h2>
     <div id="retDisbStats" class="grid3"></div>
+  </div>
+
+  <div class="panel" style="border-left:4px solid #0f9d63">
+    <h2>
+      <span>✅ Verified Loan Punching Check (Fake Reporting Audit)</span>
+      <span id="verAuditPill" class="pill info">—</span>
+    </h2>
+    <div id="verAuditStats" class="grid3"></div>
+    <div id="verLoansList" style="margin-top:8px;font-size:12px"></div>
   </div>
 
   <div class="panel">
@@ -537,7 +546,33 @@ function renderSo(){
     `;
   }
 
-  const att = getAttendanceMetrics(p.id, dt);
+  // Verified Loan Punching Audit (Fake Reporting Check)
+  const myLoans = (state.loans || []).filter(l => (String(l.soId) === String(p.id) || (l.soName && l.soName.trim().toLowerCase() === p.name.trim().toLowerCase())) && l.loanDate && l.loanDate.startsWith(ymR) && l.loanDate <= dt);
+  const verAmt = myLoans.reduce((a,b) => a + (Number(b.loanAmount)||0), 0);
+  const verCnt = myLoans.length;
+  const verDiff = Number((gl.mtdL - verAmt).toFixed(2));
+  const vPill = document.getElementById('verAuditPill');
+  const vStats = document.getElementById('verAuditStats');
+  const vList = document.getElementById('verLoansList');
+  if (vPill){
+    if (!verCnt && gl.mtdL === 0){ vPill.className = 'pill info'; vPill.textContent = 'No Disbursal'; }
+    else if (verDiff > 0.05){ vPill.className = 'pill bad'; vPill.textContent = '⚠️ Diff: ₹' + fmtNum(verDiff) + ' L'; }
+    else { vPill.className = 'pill good'; vPill.textContent = '✅ Verified Match'; }
+  }
+  if (vStats){
+    vStats.innerHTML = `
+      <div class="kpi"><label>Reported MTD</label><strong>₹${fmtNum(gl.mtdL)} L</strong><small>${gl.mtdC} Reported Cases</small></div>
+      <div class="kpi"><label>Verified Excel MIS</label><strong>₹${fmtNum(verAmt)} L</strong><small>${verCnt} Bank Verified Cases</small></div>
+      <div class="kpi"><label>Variance (Rep − Ver)</label><strong style="color:${verDiff>0.05?'#a62838':'#0b7449'}">₹${fmtNum(verDiff)} L</strong><small>${verDiff>0.05?'Pending Excel / Check Entry':'Matched with Bank MIS'}</small></div>
+    `;
+  }
+  if (vList){
+    vList.innerHTML = myLoans.length
+      ? myLoans.map((l,i) => `<div style="padding:6px 8px;border:1px solid #e3e9f2;border-radius:8px;margin-bottom:5px;background:#fbfdff;display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px"><span><b>${i+1}. ${l.custName||'Customer'}</b> • A/c: ${l.loanAcNo} • ${l.bankName} (${l.district||p.cluster})</span><b style="color:#0b7449">₹${fmtNum(l.loanAmount)} L (${l.loanDate})</b></div>`).join('')
+      : '<span style="color:#64748b">Abhi tak Excel Loan Punching report me is month ke koi verified case nahi hain.</span>';
+  }
+
+    const att = getAttendanceMetrics(p.id, dt);
   const stLabelMap = { P:'✅ Present (P)', A:'❌ Absent (A)', HD:'🌓 Half-Day (HD)', L:'📘 Leave (L)', H:'🏖️ Holiday/Off (H)' };
   const stPillClass = att.selectedStatus === 'P' ? 'good' : (att.selectedStatus === 'A' || att.selectedStatus === 'L' ? 'bad' : 'warn');
   const attPill = document.getElementById('attTodayPill');
@@ -614,6 +649,7 @@ async function syncFromCloud(manual){
       state.holidays = data.masterState.holidays || state.holidays || {};
       state.commitments = data.masterState.commitments || state.commitments || {};
       state.manualAttendance = data.masterState.manualAttendance || state.manualAttendance || {};
+      if (Array.isArray(data.masterState.loans)) state.loans = data.masterState.loans;
       if (Array.isArray(data.masterState.soQuickLinks) && data.masterState.soQuickLinks.length){
         state.soQuickLinks = data.masterState.soQuickLinks;
         try { localStorage.setItem(SO_QLINKS_KEY, JSON.stringify(state.soQuickLinks)); } catch(e){}

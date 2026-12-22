@@ -469,6 +469,7 @@ html[data-uimode="mobile"] #mobileBottomNav{
 .kpi.clickable:hover{transform:translateY(-2px);border-color:var(--gold);box-shadow:0 10px 24px rgba(20,39,71,.12)}
 .kpi-tap-hint{font-size:9px;color:var(--blue);font-weight:800;margin-top:3px;display:inline-block}
 </style>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 </head>
 <body>
 
@@ -479,7 +480,7 @@ html[data-uimode="mobile"] #mobileBottomNav{
     <div>
       <div class="brand">Manipal • Rajasthan</div>
       <div class="headline">GL Business Command Center</div>
-      <div class="sub" id="headerSubtitle">November 2026 • SO-wise Performance Intelligence • v86 Banvari Lal Added + Click-to-Open KPI Drilldown</div>
+      <div class="sub" id="headerSubtitle">November 2026 • SO-wise Performance Intelligence • v88 Excel Loan Punching Auto-Recon + Fake Reporting Audit</div>
     </div>
     <div class="header-actions">
       <button class="mode-btn" id="uiModeToggleBtn" onclick="toggleUiMode()" title="Switch between Desktop Mode & Mobile Mode">📱 Mobile Mode</button>
@@ -2115,17 +2116,218 @@ function viewBankMis(){
   '</div>';
 }
 
+function normalizeExcelDate(val){
+  if (val === undefined || val === null || val === '') return state.asOf;
+  if (typeof val === 'number' && isFinite(val)){
+    // Excel serial date
+    const utc_days = Math.floor(val - 25569);
+    const d = new Date(utc_days * 86400 * 1000);
+    return d.getUTCFullYear() + '-' + String(d.getUTCMonth()+1).padStart(2,'0') + '-' + String(d.getUTCDate()).padStart(2,'0');
+  }
+  return normalizeDateISO(String(val), state.asOf);
+}
+
+function findColIdx(headers, patterns){
+  for (let i = 0; i < headers.length; i++){
+    const h = String(headers[i] || '').trim().toLowerCase().replace(/[^a-z0-9]/g,'');
+    for (const pat of patterns){
+      if (h.includes(pat)) return i;
+    }
+  }
+  return -1;
+}
+
+function processLoanExcelRows(aoa, unitMode){
+  if (!aoa || aoa.length < 2){ toast('⚠️ Excel file khali hai ya headers nahi mile'); return; }
+  const headers = aoa[0];
+  const iCust = findColIdx(headers, ['customer','custname','borrower','applicant','client','name']);
+  const iAc   = findColIdx(headers, ['loanaccount','accountno','lan','acno','loanac','accountnumber']);
+  const iDt   = findColIdx(headers, ['accountopendate','opendate','loandate','disbdate','disbursementdate','date']);
+  const iSo   = findColIdx(headers, ['soname','serviceofficer','sbo','casedoneby','officer','employee','sales']);
+  const iAmt  = findColIdx(headers, ['loanamount','disbursedamount','amount','sanction','amt']);
+  const iDist = findColIdx(headers, ['district','cluster','city','location','branch']);
+  const iBank = findColIdx(headers, ['bank','lender','nbfc','financer']);
+
+  state.loans = state.loans || [];
+  let added = 0, updated = 0;
+
+  for (let r = 1; r < aoa.length; r++){
+    const row = aoa[r];
+    if (!row || !row.length) continue;
+    const custName = iCust >= 0 ? String(row[iCust] ?? '').trim() : '';
+    const loanAcNo = iAc >= 0 ? String(row[iAc] ?? '').trim() : '';
+    const rawAmt   = iAmt >= 0 ? Number(String(row[iAmt] ?? '').replace(/[^0-9.\-]/g,'')) : 0;
+    if (!loanAcNo && !rawAmt) continue;
+
+    let loanAmount = isFinite(rawAmt) ? rawAmt : 0;
+    if (unitMode === 'RUPEES') loanAmount = loanAmount / 100000;
+    else if (unitMode === 'AUTO' && loanAmount > 500) loanAmount = loanAmount / 100000;
+    loanAmount = Number(loanAmount.toFixed(2));
+
+    const loanDate = iDt >= 0 ? normalizeExcelDate(row[iDt]) : state.asOf;
+    const rawSo    = iSo >= 0 ? String(row[iSo] ?? '').trim() : '';
+    const district = iDist >= 0 ? String(row[iDist] ?? '').trim() : '';
+    const bankName = iBank >= 0 ? String(row[iBank] ?? '').trim() : 'Other Bank';
+
+    let matchedSo = state.people.find(p => p.name.toLowerCase() === rawSo.toLowerCase());
+    if (!matchedSo && rawSo){
+      matchedSo = state.people.find(p => p.name.toLowerCase().includes(rawSo.toLowerCase()) || rawSo.toLowerCase().includes(p.name.toLowerCase()));
+    }
+    const soId = matchedSo ? String(matchedSo.id) : '';
+    const soName = matchedSo ? matchedSo.name : (rawSo || 'Unmatched SO');
+    const status = matchedSo ? 'Auto-Verified' : 'Review Needed';
+
+    const existing = state.loans.find(x => loanAcNo && String(x.loanAcNo).trim().toLowerCase() === loanAcNo.toLowerCase());
+    if (existing){
+      existing.custName = custName || existing.custName;
+      existing.loanAmount = loanAmount;
+      existing.loanDate = loanDate;
+      existing.district = district || existing.district;
+      existing.bankName = bankName || existing.bankName;
+      existing.soId = soId || existing.soId;
+      existing.soName = soName;
+      existing.status = status;
+      existing.source = 'Excel MIS Upload';
+      updated++;
+    } else {
+      state.loans.push({
+        id: 'loan_xl_' + Date.now() + '_' + r,
+        custName: custName || '—',
+        loanAcNo: loanAcNo || ('MIS_' + Date.now() + '_' + r),
+        loanDate,
+        soId,
+        soName,
+        loanAmount,
+        district: district || (matchedSo ? matchedSo.cluster : ''),
+        bankName,
+        status,
+        source: 'Excel MIS Upload'
+      });
+      added++;
+    }
+  }
+  pushHistory('Loan Punching Excel Upload', 'Added ' + added + ', Updated ' + updated + ' verified loan cases');
+  persist(); render();
+  toast('✅ Excel uploaded: ' + added + ' new + ' + updated + ' updated verified cases!');
+}
+
+function processBankMISUpload(input){
+  const file = input.files && input.files[0];
+  if (!file) return;
+  const unitSel = document.getElementById('misAmtUnit');
+  const unitMode = unitSel ? unitSel.value : 'AUTO';
+  const ext = file.name.split('.').pop().toLowerCase();
+
+  if (ext === 'csv'){
+    const reader = new FileReader();
+    reader.onload = function(e){
+      const lines = String(e.target.result || '').split(/\r?\n/).filter(l => l.trim());
+      const aoa = lines.map(l => l.split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/).map(c => c.replace(/^"|"$/g,'').trim()));
+      processLoanExcelRows(aoa, unitMode);
+    };
+    reader.readAsText(file);
+  } else {
+    if (typeof XLSX === 'undefined'){
+      toast('⚠️ Excel library load nahi hui — internet check karein ya CSV upload karein');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = function(e){
+      try {
+        const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+        const firstSheet = wb.Sheets[wb.SheetNames[0]];
+        const aoa = XLSX.utils.sheet_to_json(firstSheet, { header: 1, defval: '' });
+        processLoanExcelRows(aoa, unitMode);
+      } catch(err){
+        toast('Excel read error: ' + err.message);
+      }
+    };
+    reader.readAsArrayBuffer(file);
+  }
+  input.value = '';
+}
+
+function getFakeReportingAuditRows(){
+  const ym = getYearMonth();
+  return rows().filter(p => p.status !== 'Exit').map(p => {
+    const sys = systemPunchedSummary(p.id, ym);
+    const diffL = Number((num(p.mtdL) - num(sys.amount)).toFixed(2));
+    const diffC = num(p.mtdC) - num(sys.cases);
+    let flag = 'MATCH';
+    if (diffL > 0.05) flag = 'EXCESS';
+    else if (diffL < -0.05) flag = 'UNDER';
+    return { ...p, sysL: sys.amount, sysC: sys.cases, diffL, diffC, flag };
+  });
+}
+
+function downloadSampleMISCSV(){
+  const sample = "Customer Name,Loan Account No,Account Open Date,SO Name,Loan Amount,District Name,Bank Name\nRamesh Sharma,HDFC982341,2026-12-20,Abhishek Soni,12.50,Jodhpur,HDFC Bank\nSuresh Verma,ICICI451209,2026-12-21,Ravi Kumar,8.40,Jaipur,ICICI Bank\nMeena Jain,BAJAJ778192,2026-12-21,Banvari Lal,5.00,Udaipur,Bajaj Finance";
+  download('Sample_Loan_Punching_Report.csv', sample, 'text/csv;charset=utf-8');
+  toast('Sample Excel/CSV template downloaded');
+}
+
 function viewRecon(){
-  return '<div class="panel"><h2>📂 Bank MIS Auto-Reconciliation & Upload</h2>' +
-    '<div class="note" style="margin-bottom:12px">Upload the official Bank MIS report (CSV format with columns: <b>Bank Name, Loan A/c No, Loan Amount (₹L), Loan Date, Case Done By (SO Name)</b>). The system will automatically ingest, match, and tag records to respective Service Officers.</div>' +
+  const audit = getFakeReportingAuditRows();
+  const excessCount = audit.filter(x => x.flag === 'EXCESS').length;
+  const matchCount  = audit.filter(x => x.flag === 'MATCH').length;
+  const totRep = audit.reduce((a,b) => a + num(b.mtdL), 0);
+  const totSys = audit.reduce((a,b) => a + num(b.sysL), 0);
+  const loans = (state.loans || []).slice().reverse();
+
+  return '<div class="panel" style="border-left:4px solid var(--gold)"><h2>📂 Loan Punching Excel Upload & Fake Reporting Audit (v88)</h2>' +
+    '<div class="note" style="margin-bottom:12px">Upload <b>.xlsx / .xls / .csv</b> report with columns: <b>Customer Name, Loan Account No., Account Open Date, SO Name, Loan Amount, District Name, Bank Name</b>. Upload karte hi ye automatically <b>SO-wise Reported vs Bank-Verified</b> match karega aur <b>SO Portal</b> me bhi sync ho jayega.</div>' +
     '<div class="formgrid">' +
-      '<div class="field"><label>Select Bank MIS CSV File</label>' +
-        '<input type="file" accept=".csv,text/csv" onchange="processBankMISUpload(this)"></div>' +
+      '<div class="field" style="grid-column:span 2"><label>Select Excel / CSV Loan Punching File</label>' +
+        '<input type="file" accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" onchange="processBankMISUpload(this)"></div>' +
+      '<div class="field"><label>Loan Amount Unit</label><select id="misAmtUnit">' +
+        '<option value="AUTO">Auto Detect (₹ > 500 → Lakhs)</option>' +
+        '<option value="LAKHS">Already in Lakhs (₹L)</option>' +
+        '<option value="RUPEES">In Rupees (÷ 1,00,000)</option>' +
+      '</select></div>' +
     '</div>' +
-    '<div class="actions" style="margin-top:14px">' +
-      '<button class="btn gold" onclick="downloadSampleMISCSV()">⬇ Download Sample MIS CSV</button>' +
+    '<div class="actions" style="margin-top:12px">' +
+      '<button class="btn gold" onclick="downloadSampleMISCSV()">⬇ Download Sample Template (7 Columns)</button>' +
+      '<button class="btn" onclick="pushMasterToCloud(false)">☁️ Sync Verified Data to SO Portal</button>' +
       '<button class="btn danger" onclick="if(confirm(\'Clear all punched & imported loans?\')){state.loans=[];persist();render();toast(\'Loans cleared\');}">Clear All Loans</button>' +
     '</div>' +
+  '</div>' +
+  '<div class="panel"><h2>🚨 Fake Reporting / Variance Check (' + MONTH_NAMES[getMonth()-1] + ' ' + getYear() + ')</h2>' +
+    '<div class="grid3" style="margin-bottom:12px">' +
+      '<div class="kpi blue"><div class="kpi-body"><label>SO Reported MTD</label><strong>₹' + fmt(totRep) + ' L</strong><small>Manual / FTD Entries</small></div></div>' +
+      '<div class="kpi green"><div class="kpi-body"><label>Bank Verified MTD</label><strong>₹' + fmt(totSys) + ' L</strong><small>From Uploaded Excel</small></div></div>' +
+      '<div class="kpi red"><div class="kpi-body"><label>Excess / Alert SOs</label><strong>' + excessCount + ' Flagged</strong><small>' + matchCount + ' Verified Match</small></div></div>' +
+    '</div>' +
+    '<div class="scroll"><table><thead><tr>' +
+      '<th>SO Name & Cluster</th><th>Reported MTD ₹L (C)</th><th>Verified Excel ₹L (C)</th><th>Variance ₹L (Rep − Ver)</th><th>Verification Status</th>' +
+    '</tr></thead><tbody>' +
+    audit.sort((a,b) => b.diffL - a.diffL).map(a =>
+      '<tr>' +
+        '<td><b>' + esc(a.name) + '</b><div class="muted">' + esc(a.cluster) + '</div></td>' +
+        '<td>₹' + fmt(a.mtdL) + ' L (' + a.mtdC + ')</td>' +
+        '<td><b>₹' + fmt(a.sysL) + ' L</b> (' + a.sysC + ')</td>' +
+        '<td><b style="color:' + (a.flag==='EXCESS'?'var(--red)':(a.flag==='MATCH'?'var(--green)':'var(--blue)')) + '">₹' + fmt(a.diffL) + ' L</b></td>' +
+        '<td>' + (a.flag==='EXCESS' ? '<span class="pill bad">🚨 Excess / Fake Check</span>' : (a.flag==='MATCH' ? '<span class="pill good">✅ Verified Match</span>' : '<span class="pill info">ℹ️ Under Reported</span>')) + '</td>' +
+      '</tr>'
+    ).join('') +
+    '</tbody></table></div>' +
+  '</div>' +
+  '<div class="panel"><h2>📋 Uploaded Verified Loan Ledger (' + loans.length + ' Cases)</h2>' +
+    '<div class="scroll"><table><thead><tr>' +
+      '<th>Customer Name</th><th>Loan Account No.</th><th>Account Open Date</th><th>SO Name</th><th>Loan Amount ₹L</th><th>District</th><th>Bank Name</th><th>Status</th>' +
+    '</tr></thead><tbody>' +
+    (loans.length ? loans.slice(0,200).map(l =>
+      '<tr>' +
+        '<td><b>' + esc(l.custName || '—') + '</b></td>' +
+        '<td>' + esc(l.loanAcNo) + '</td>' +
+        '<td>' + esc(l.loanDate) + '</td>' +
+        '<td>' + esc(l.soName) + '</td>' +
+        '<td><b>₹' + fmt(l.loanAmount) + ' L</b></td>' +
+        '<td>' + esc(l.district || '—') + '</td>' +
+        '<td>' + esc(l.bankName) + '</td>' +
+        '<td><span class="pill ' + (String(l.status).includes('Verified') ? 'good' : 'warn') + '">' + esc(l.status) + '</span></td>' +
+      '</tr>'
+    ).join('') : '<tr><td colspan="8" class="muted center">Abhi koi Excel Loan Punching report upload nahi hui hai.</td></tr>') +
+    '</tbody></table></div>' +
   '</div>';
 }
 
@@ -2264,7 +2466,7 @@ function viewOverview(){
         '<div class="actions"><button class="btn light" onclick="setTab(\'projection\')">Open Projection →</button></div>' +
       '</div>' +
     '</div>' +
-    '<div class="panel"><h2>📈 Daily Disbursement Trend</h2>' + trendChart() + '</div>' +
+    '<div class="panel" style="border-left:4px solid var(--blue)"><div class="flex between"><div><b>⚡ Quick Action Shortcuts (v87)</b><div class="muted">1-click access to Daily Hinglish WhatsApp Check-Ins, Zero-Sourcing Alert & SO Tracker</div></div><div class="flex"><button class="btn gold" onclick="setTab('checkins_wa')">📲 Daily WhatsApp Check-In</button><button class="btn light" onclick="setTab('alerts')">🚨 Zero & Low DRR</button><button class="btn light" onclick="setTab('tracker')">⚡ SO Tracker</button></div></div></div><div class="panel"><h2>📈 Daily Disbursement Trend</h2>' + trendChart() + '</div>' +
     '<div class="grid2">' +
       '<div class="panel"><h2>🏆 Top 5 — Achievement</h2>' +
         ranked.slice(0,5).map((p,i) =>
@@ -3593,8 +3795,131 @@ function copyInsuranceWhatsApp(){
 }
 
 /* ================= RENDER ================= */
+
+/* ================= V87 DAILY HINGLISH WHATSAPP CHECK-IN & NIGHT WRAP-UP SUITE ================= */
+let waSlotMode = 'MORNING'; // 'MORNING' | 'MIDDAY' | 'AFTERNOON' | 'EVENING' | 'NIGHT'
+
+function getSlotTitle(slot){
+  const map = {
+    MORNING: '🌅 MORNING KICKOFF (10:00 AM)',
+    MIDDAY: '☀️ MID-DAY PULSE (12:30 PM)',
+    AFTERNOON: '🌤️ AFTERNOON PUSH (3:00 PM)',
+    EVENING: '🌇 EVENING CHECK-IN (6:00 PM)',
+    NIGHT: '🌙 NIGHT WRAP-UP & NEXT-DAY PLAN (9:30 PM)'
+  };
+  return map[slot] || map.MORNING;
+}
+
+function generateSlotHinglishWhatsAppText(slot){
+  slot = slot || waSlotMode || 'MORNING';
+  const activeRs = rows().filter(p => p.status !== 'Exit').sort((a,b) => b.pct - a.pct || b.mtdL - a.mtdL);
+  const insList = insuranceRows().filter(p => p.status !== 'Exit');
+  const s = sums(activeRs);
+  const iz = insSums(insList);
+  const target = num(state.teamTarget);
+  const achPct = target ? (100 * s.mtdL / target) : 0;
+  const remDays = remaining();
+  const gap = Math.max(0, target - s.mtdL);
+  const reqDrr = remDays > 0 ? (gap / remDays) : gap;
+  const dateStr = state.asOf.split('-').reverse().join('-');
+
+  const zeroFtd = activeRs.filter(p => {
+    const ins = insList.find(x => String(x.id) === String(p.id)) || { insFtdPremium: 0 };
+    const lds = getSoLeadsCounts(p.id);
+    return p.ftdL === 0 && ins.insFtdPremium === 0 && lds.ftd === 0;
+  });
+  const top3 = activeRs.slice(0, 3);
+
+  let msg = '*' + getSlotTitle(slot) + ' — MANIPAL RAJASTHAN (TEAM RJ1)*
+';
+  msg += '📅 *Date:* ' + dateStr + ' | *Days Left:* ' + remDays + '
+';
+  msg += '━━━━━━━━━━━━━━━━━━━━━
+';
+  msg += '🎯 *Target:* ' + cr(target) + ' | *MTD:* ₹' + fmt(s.mtdL) + 'L (' + fmt(achPct,1) + '%)
+';
+  msg += '⚡ *FTD Today:* ₹' + fmt(s.ftdL) + 'L (' + s.ftdC + ' Cases) | *Gap:* ₹' + fmt(gap) + 'L
+';
+  msg += '⏱️ *Team Req DRR:* ₹' + fmt(reqDrr) + 'L/day | *Ins MTD:* ₹' + fmt(iz.mtdPremium,0) + '
+';
+  msg += '━━━━━━━━━━━━━━━━━━━━━
+
+';
+
+  if (slot === 'MORNING'){
+    msg += 'Namaskar Team RJ1! Subah ki call ke saath aaj ka target lock karte hain:
+';
+    msg += '1. Har SO apna Morning Commitment (GL ₹L & Cases, Insurance, Retail Leads & Field Visits) update karein.
+';
+    msg += '2. Pehle 2 ghante me warm leads & BT/renewal cases ka login push karein.
+
+';
+  } else if (slot === 'MIDDAY' || slot === 'AFTERNOON'){
+    msg += 'Team RJ1 mid-day/afternoon execution check:
+';
+    msg += '• Aaj FTD ₹' + fmt(s.ftdL) + 'L (' + s.ftdC + ' cases) aaya hai — evening closure tak ise double karna hai.
+';
+    msg += '• Zero-sourcing SOs (' + zeroFtd.length + ') turant active login/lead update bhejein.
+
+';
+  } else if (slot === 'EVENING'){
+    msg += 'Evening closure push — din khatam hone se pehle pending logins & sanctions push karein:
+';
+    msg += '• Pending retail lead status, login date aur next follow-up SO Portal par update karein.
+
+';
+  } else {
+    msg += 'Aaj ka din wrap-up karne se pehle sabhi SOs ye 3 kaam poora karein:
+';
+    msg += '1. Aaj ki sabhi Retail Leads submit/sync aur status/follow-up update karein.
+';
+    msg += '2. Zero-sourcing & low-DRR gap review karke kal ka login line-up ready rakhein.
+';
+    msg += '3. Kal subah ke liye Morning Commitment plan taiyar rakhein.
+
+';
+  }
+
+  msg += '🏆 *Top 3 Leaderboard:*
+';
+  top3.forEach((p, idx) => {
+    msg += (idx+1) + '. *' + p.name + '* (' + p.cluster + ') — ' + fmt(p.pct,1) + '% (₹' + fmt(p.mtdL) + 'L)
+';
+  });
+
+  if (zeroFtd.length){
+    msg += '
+🚨 *Zero Sourcing Today (' + zeroFtd.length + ' SOs):* ' + zeroFtd.map(p => p.name).join(', ') + '
+';
+  }
+
+  msg += '
+_— Akshay Jain, Regional Head Sales - Rajasthan_';
+  return msg;
+}
+
+function viewDailyCheckIns(){
+  const slots = ['MORNING','MIDDAY','AFTERNOON','EVENING','NIGHT'];
+  const currentText = generateSlotHinglishWhatsAppText(waSlotMode);
+  return '<div class="panel" style="border-left:4px solid var(--gold)">' +
+    '<div class="flex between"><h2>📲 Daily Hinglish WhatsApp Check-In & Wrap-Up Studio</h2>' +
+      '<span class="pill gold">' + state.asOf + '</span></div>' +
+    '<div class="note" style="margin-bottom:12px">5 daily intervals (Morning, Mid-Day, Afternoon, Evening, Night Wrap-Up) ke liye live FTD/MTD, Top 3, aur Zero-Sourcing SOs ke saath ready Hinglish WhatsApp message generate karein.</div>' +
+    '<div class="actions" style="margin-bottom:12px">' +
+      slots.map(sl => '<button class="btn ' + (waSlotMode===sl?'gold':'light') + '" onclick="waSlotMode='' + sl + '';render()">' + sl + '</button>').join('') +
+    '</div>' +
+    '<div class="actions" style="margin-bottom:12px">' +
+      '<button class="btn gold" onclick="fallbackCopy(generateSlotHinglishWhatsAppText(waSlotMode))">📋 Copy ' + waSlotMode + ' Message</button>' +
+      '<button class="btn" onclick="window.open('https://wa.me/?text='+encodeURIComponent(generateSlotHinglishWhatsAppText(waSlotMode)),'_blank','noopener')">📲 Send on WhatsApp</button>' +
+      '<button class="btn light" onclick="setTab('alerts')">🚨 Open Zero & Low DRR Report</button>' +
+    '</div>' +
+    '<textarea id="slotWaPreview" readonly style="min-height:240px">' + esc(currentText) + '</textarea>' +
+  '</div>';
+}
+
 const TABS = [
   ['commitment',  '🌅 Daily Commitment'],
+  ['checkins_wa', '📲 Daily Check-Ins'],
   ['ai', '🤖 AI Hub'],
   ['mitra',       '🤖 GL Mitra'],
   ['league',      '🏏 GL Premier League'],
@@ -3631,6 +3956,7 @@ const TABS = [
 
 const VIEWS = {
   commitment: viewDailyCommitment,
+  checkins_wa: viewDailyCheckIns,
   ai: viewAIHub,
   mitra: viewGLMitra,
   league: viewPremierLeague,
@@ -4970,6 +5296,7 @@ async function pushMasterToCloud(silent = true){
         manualAttendance: state.manualAttendance || {},
         commitments: state.commitments || {},
         retailLeadsList: state.retailLeadsList || [],
+        loans: state.loans || [],
         soQuickLinks: getMasterSoQuickLinks()
       }
     };
@@ -7380,11 +7707,11 @@ if (getCloudUrl()) { setTimeout(() => pullFromCloud(false), 600); }
 
 <script>
 if ('caches' in window) {
-  caches.keys().then(keys => keys.forEach(k => { if (k !== 'gl-command-v86') caches.delete(k); }));
+  caches.keys().then(keys => keys.forEach(k => { if (k !== 'gl-command-v88') caches.delete(k); }));
 }
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('sw.js?v=86').then(reg => {
+    navigator.serviceWorker.register('sw.js?v=88').then(reg => {
       reg.update();
     }).catch(() => {});
   });

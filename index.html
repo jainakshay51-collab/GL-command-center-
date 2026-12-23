@@ -480,7 +480,7 @@ html[data-uimode="mobile"] #mobileBottomNav{
     <div>
       <div class="brand">Manipal • Rajasthan</div>
       <div class="headline">GL Business Command Center</div>
-      <div class="sub" id="headerSubtitle">November 2026 • SO-wise Performance Intelligence • v89 HD Attendance Poster + Excel Loan Punching Audit</div>
+      <div class="sub" id="headerSubtitle">November 2026 • SO-wise Performance Intelligence • v91 Fixed + Full Day-Wise HD Attendance Poster</div>
     </div>
     <div class="header-actions">
       <button class="mode-btn" id="uiModeToggleBtn" onclick="toggleUiMode()" title="Switch between Desktop Mode & Mobile Mode">📱 Mobile Mode</button>
@@ -503,7 +503,7 @@ html[data-uimode="mobile"] #mobileBottomNav{
 
 <nav id="mobileBottomNav" aria-label="Mobile Quick Navigation">
   <button id="mnav-overview" onclick="setTab('overview')"><span class="ico">📊</span><span>Overview</span></button>
-  <button id="mnav-tracker" onclick="setTab(\'tracker\')"><span class="ico">⚡</span><span>SO Tracker</span></button>
+  <button id="mnav-tracker" onclick="setTab('tracker')"><span class="ico">⚡</span><span>SO Tracker</span></button>
   <button id="mnav-commitment" onclick="setTab('commitment')"><span class="ico">🌅</span><span>Commit</span></button>
   <button id="mnav-retailleads" onclick="setTab('retailleads')"><span class="ico">📋</span><span>Leads</span></button>
   <button id="mnav-more" onclick="toggleMobileDrawer(true)"><span class="ico">☰</span><span>All Tabs</span></button>
@@ -2466,7 +2466,7 @@ function viewOverview(){
         '<div class="actions"><button class="btn light" onclick="setTab(\'projection\')">Open Projection →</button></div>' +
       '</div>' +
     '</div>' +
-    '<div class="panel" style="border-left:4px solid var(--blue)"><div class="flex between"><div><b>⚡ Quick Action Shortcuts (v87)</b><div class="muted">1-click access to Daily Hinglish WhatsApp Check-Ins, Zero-Sourcing Alert & SO Tracker</div></div><div class="flex"><button class="btn gold" onclick="setTab(\'checkins_wa\')">📲 Daily WhatsApp Check-In</button><button class="btn light" onclick="setTab(\'alerts\')">🚨 Zero & Low DRR</button><button class="btn light" onclick="setTab(\'tracker\')">⚡ SO Tracker</button></div></div></div><div class="panel"><h2>📈 Daily Disbursement Trend</h2>' + trendChart() + '</div>' +
+    '<div class="panel" style="border-left:4px solid var(--blue)"><div class="flex between"><div><b>⚡ Quick Action Shortcuts (v87)</b><div class="muted">1-click access to Daily Hinglish WhatsApp Check-Ins, Zero-Sourcing Alert & SO Tracker</div></div><div class="flex"><button class="btn gold" onclick="setTab(\'checkins_wa\')">📲 Daily WhatsApp Check-In</button><button class="btn light" onclick="setTab(\'alerts\')">🚨 Zero & Low DRR</button><button class="btn light" onclick="setTab('tracker')">⚡ SO Tracker</button></div></div></div><div class="panel"><h2>📈 Daily Disbursement Trend</h2>' + trendChart() + '</div>' +
     '<div class="grid2">' +
       '<div class="panel"><h2>🏆 Top 5 — Achievement</h2>' +
         ranked.slice(0,5).map((p,i) =>
@@ -5856,7 +5856,7 @@ function renderAchievementRankingCanvas(){
   const monthLabel = MONTH_NAMES[getMonth()-1].toUpperCase() + ' ' + getYear();
 
   const scale = 2; // 2x Ultra-HD Crisp Retina Resolution (2640px wide)
-  const W = Math.max(1320, 880 + todayDay * 32);
+  const W = 1320;
   const headerH = 160;
   const cardsH = 114;
   const tblHeadH = 54;
@@ -6616,7 +6616,7 @@ function renderAskDrrCanvas(){
   const teamAskDrr = remDays > 0 ? (totGap / remDays) : totGap;
 
   const scale = 2;
-  const W = Math.max(1320, 880 + todayDay * 32);
+  const W = 1320;
   const headerH = 156;
   const cardsH = 112;
   const tblHeadH = 54;
@@ -6911,7 +6911,7 @@ function renderInsurancePosterCanvas(){
   const monthLabel = MONTH_NAMES[getMonth()-1].toUpperCase() + ' ' + getYear();
 
   const scale = 2;
-  const W = Math.max(1320, 880 + todayDay * 32);
+  const W = 1320;
   const headerH = 158;
   const cardsH = 114;
   const tblHeadH = 54;
@@ -10267,11 +10267,11 @@ if (getCloudUrl()) { setTimeout(() => pullFromCloud(false), 600); }
 
 <script>
 if ('caches' in window) {
-  caches.keys().then(keys => keys.forEach(k => { if (k !== 'gl-command-v89') caches.delete(k); }));
+  caches.keys().then(keys => keys.forEach(k => { if (k !== 'gl-command-v91') caches.delete(k); }));
 }
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('sw.js?v=89').then(reg => {
+    navigator.serviceWorker.register('sw.js?v=91').then(reg => {
       reg.update();
     }).catch(() => {});
   });

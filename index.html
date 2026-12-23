@@ -480,7 +480,7 @@ html[data-uimode="mobile"] #mobileBottomNav{
     <div>
       <div class="brand">Manipal • Rajasthan</div>
       <div class="headline">GL Business Command Center</div>
-      <div class="sub" id="headerSubtitle">November 2026 • SO-wise Performance Intelligence • v96 Verified Clean Build + Full Day-Wise HD Attendance Poster</div>
+      <div class="sub" id="headerSubtitle">November 2026 • SO-wise Performance Intelligence • v88 Excel Loan Punching Auto-Recon + Fake Reporting Audit</div>
     </div>
     <div class="header-actions">
       <button class="mode-btn" id="uiModeToggleBtn" onclick="toggleUiMode()" title="Switch between Desktop Mode & Mobile Mode">📱 Mobile Mode</button>
@@ -503,7 +503,7 @@ html[data-uimode="mobile"] #mobileBottomNav{
 
 <nav id="mobileBottomNav" aria-label="Mobile Quick Navigation">
   <button id="mnav-overview" onclick="setTab('overview')"><span class="ico">📊</span><span>Overview</span></button>
-  <button id="mnav-tracker" onclick="setTab('tracker')"><span class="ico">⚡</span><span>SO Tracker</span></button>
+  <button id="mnav-tracker" onclick="setTab(\'tracker\')"><span class="ico">⚡</span><span>SO Tracker</span></button>
   <button id="mnav-commitment" onclick="setTab('commitment')"><span class="ico">🌅</span><span>Commit</span></button>
   <button id="mnav-retailleads" onclick="setTab('retailleads')"><span class="ico">📋</span><span>Leads</span></button>
   <button id="mnav-more" onclick="toggleMobileDrawer(true)"><span class="ico">☰</span><span>All Tabs</span></button>
@@ -2466,7 +2466,7 @@ function viewOverview(){
         '<div class="actions"><button class="btn light" onclick="setTab(\'projection\')">Open Projection →</button></div>' +
       '</div>' +
     '</div>' +
-    '<div class="panel" style="border-left:4px solid var(--blue)"><div class="flex between"><div><b>⚡ Quick Action Shortcuts (v87)</b><div class="muted">1-click access to Daily Hinglish WhatsApp Check-Ins, Zero-Sourcing Alert & SO Tracker</div></div><div class="flex"><button class="btn gold" onclick="setTab(\'checkins_wa\')">📲 Daily WhatsApp Check-In</button><button class="btn light" onclick="setTab(\'alerts\')">🚨 Zero & Low DRR</button><button class="btn light" onclick="setTab('tracker')">⚡ SO Tracker</button></div></div></div><div class="panel"><h2>📈 Daily Disbursement Trend</h2>' + trendChart() + '</div>' +
+    '<div class="panel" style="border-left:4px solid var(--blue)"><div class="flex between"><div><b>⚡ Quick Action Shortcuts (v87)</b><div class="muted">1-click access to Daily Hinglish WhatsApp Check-Ins, Zero-Sourcing Alert & SO Tracker</div></div><div class="flex"><button class="btn gold" onclick="setTab(\'checkins_wa\')">📲 Daily WhatsApp Check-In</button><button class="btn light" onclick="setTab(\'alerts\')">🚨 Zero & Low DRR</button><button class="btn light" onclick="setTab(\'tracker\')">⚡ SO Tracker</button></div></div></div><div class="panel"><h2>📈 Daily Disbursement Trend</h2>' + trendChart() + '</div>' +
     '<div class="grid2">' +
       '<div class="panel"><h2>🏆 Top 5 — Achievement</h2>' +
         ranked.slice(0,5).map((p,i) =>
@@ -3219,14 +3219,7 @@ function viewAttendance(){
     '<div class="actions">' +
       '<button class="btn gold" onclick="downloadAttendanceDetailed()">⬇ Detailed CSV</button>' +
       '<button class="btn light" onclick="downloadAttendanceSummary()">⬇ Monthly Summary CSV</button>' +
-      '<button class="btn gold" onclick="generateAttendancePosterJpeg(true)">📸 Download HD Attendance Poster</button>' +
-      '<button class="btn light" onclick="generateAttendancePosterJpeg(false)">👁️ Preview Poster</button>' +
-      '<button class="btn" onclick="shareAttendancePosterJpegNative()">📲 Share Poster</button>' +
       '<button class="btn" onclick="copyAttendanceWhatsApp()">📲 Copy WhatsApp</button>' +
-    '</div>' +
-    '<div id="attTabPosterWrap" style="display:none;margin-top:12px;background:#0f172a;padding:12px;border-radius:12px;text-align:center">' +
-      '<div style="color:#ffdf98;font-size:11.5px;font-weight:800;margin-bottom:8px">📋 SO ATTENDANCE HD JPEG POSTER (Long-press on mobile to Save/Share)</div>' +
-      '<img id="attTabPosterImg" alt="SO Attendance HD JPEG Poster" style="max-width:100%;height:auto;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.4)">' +
     '</div>' +
   '</div>' +
   '<div class="panel"><h2>🛠️ Manual Attendance Override (Date-wise Leave / Half-Day)</h2>' +
@@ -3451,9 +3444,6 @@ function viewReports(){
       '<button class="btn light" onclick="generateInsurancePosterJpeg(false)">👁️ Preview Insurance Poster</button>' +
       '<button class="btn" onclick="shareInsurancePosterJpegNative()">📲 Share Insurance Poster</button>' +
       '<button class="btn gold" onclick="generateAchievementRankingJpeg(true)">📸 Download SO Ranking HD JPEG</button>' +
-      '<button class="btn gold" onclick="generateAttendancePosterJpeg(true)">📋 Download Attendance HD JPEG</button>' +
-      '<button class="btn light" onclick="generateAttendancePosterJpeg(false)">👁️ Preview Attendance Poster</button>' +
-      '<button class="btn" onclick="shareAttendancePosterJpegNative()">📲 Share Attendance Poster</button>' +
       '<button class="btn light" onclick="fallbackCopy(commitmentVsActualText())">📊 Copy Commit vs. Actual</button>' +
       '<button class="btn light" onclick="fallbackCopy(stuckAndFollowUpDigestText())">📞 Copy Stuck & Follow-Ups</button>' +
       '<button class="btn gold" onclick="downloadMtdDisbursementExcel()">📊 Download MTD Disbursement Excel</button>' +
@@ -3467,10 +3457,6 @@ function viewReports(){
     '<div id="insPosterJpegWrap" style="display:none;margin-bottom:14px;background:#0f172a;padding:12px;border-radius:12px;text-align:center">' +
       '<div style="color:#86efac;font-size:11.5px;font-weight:800;margin-bottom:8px">🛡️ INSURANCE TARGET VS ACHIEVEMENT HD JPEG POSTER (Long-press on mobile to Save/Share)</div>' +
       '<img id="insPosterJpegImg" alt="Insurance Target vs Achievement HD JPEG Poster" style="max-width:100%;height:auto;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.4)">' +
-    '</div>' +
-    '<div id="attPosterJpegWrap" style="display:none;margin-bottom:14px;background:#0f172a;padding:12px;border-radius:12px;text-align:center">' +
-      '<div style="color:#ffdf98;font-size:11.5px;font-weight:800;margin-bottom:8px">📋 SO ATTENDANCE HD JPEG POSTER (Long-press on mobile to Save/Share)</div>' +
-      '<img id="attPosterJpegImg" alt="SO Attendance HD JPEG Poster" style="max-width:100%;height:auto;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.4)">' +
     '</div>' +
     '<textarea id="reportText" readonly>' + esc(reportText(reportId)) + '</textarea>' +
     '<p class="muted" style="margin-top:8px">WhatsApp share opens WhatsApp with prefilled text — you select the recipient and send.</p>' +
@@ -7638,304 +7624,45 @@ function viewDateWiseLoans(){
 }
 
 
-/* ================= V89 HD ATTENDANCE POSTER GENERATOR (2X RETINA JPEG) ================= */
-function renderAttendancePosterCanvas(){
-  const today = state.asOf;
-  const dateStr = today.split('-').reverse().join('-');
-  const monthLabel = MONTH_NAMES[getMonth()-1].toUpperCase() + ' ' + getYear();
-  const activePeople = (state.people || []).filter(p => p.status !== 'Exit');
-  const tAtt = todayAttendance();
-  const mAtt = teamAttendance();
-  const ym = getYearMonth();
-  const todayDay = Math.min(getDaysInMonth(ym), Math.max(1, Number(today.slice(-2)) || 1));
-
-  const scale = 2;
-  const W = Math.max(1320, 880 + todayDay * 32);
-  const headerH = 158;
-  const cardsH = 114;
-  const tblHeadH = 54;
-  const rowH = 50;
-  const totalRowH = 56;
-  const footerH = 58;
-  const pad = 28;
-  const H = headerH + cardsH + tblHeadH + (Math.max(1, activePeople.length) * rowH) + totalRowH + footerH + 38;
-
-  const canvas = document.createElement('canvas');
-  canvas.width = W * scale;
-  canvas.height = H * scale;
-  const ctx = canvas.getContext('2d');
-  ctx.scale(scale, scale);
-
-  ctx.fillStyle = '#eef3fa';
-  ctx.fillRect(0, 0, W, H);
-
-  const grad = ctx.createLinearGradient(0, 0, W, headerH);
-  grad.addColorStop(0, '#0a1526');
-  grad.addColorStop(0.55, '#142b47');
-  grad.addColorStop(1, '#1d3d66');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, W, headerH);
-
-  ctx.fillStyle = '#e8bc63';
-  ctx.fillRect(0, headerH - 5, W, 5);
-
-  ctx.fillStyle = '#f5d68f';
-  ctx.font = '800 15px system-ui, -apple-system, sans-serif';
-  ctx.fillText('MANIPAL FINTECH • RAJASTHAN REGION • ' + monthLabel, pad, 38);
-
-  ctx.fillStyle = '#ffffff';
-  ctx.font = '900 31px system-ui, -apple-system, sans-serif';
-  ctx.fillText('SO ATTENDANCE SUMMARY REPORT (FTD / MTD)', pad, 80);
-
-  ctx.fillStyle = '#cbd5e1';
-  ctx.font = '600 16px system-ui, -apple-system, sans-serif';
-  ctx.fillText('Auto & Manual Attendance Register  •  P = Present  •  A = Absent  •  HD = Half-Day  •  L = Leave  •  H = Holiday', pad, 116);
-
-  drawRoundedRect(ctx, W - 260, 32, 232, 92, 14);
-  ctx.fillStyle = 'rgba(232,188,99,0.16)';
-  ctx.fill();
-  ctx.strokeStyle = '#e8bc63';
-  ctx.lineWidth = 2;
-  ctx.stroke();
-  ctx.textAlign = 'center';
-  ctx.fillStyle = '#ffdf98';
-  ctx.font = '800 12.5px system-ui, sans-serif';
-  ctx.fillText('REPORT AS ON', W - 144, 56);
-  ctx.fillStyle = '#ffffff';
-  ctx.font = '900 22px system-ui, sans-serif';
-  ctx.fillText(dateStr, W - 144, 84);
-  ctx.fillStyle = '#86efac';
-  ctx.font = '800 13px system-ui, sans-serif';
-  ctx.fillText('MTD Rate: ' + fmt(mAtt.pct, 1) + '%', W - 144, 108);
-  ctx.textAlign = 'left';
-
-  const kpiY = headerH + 18;
-  const kpiGap = 14;
-  const kpiW = (W - pad * 2 - kpiGap * 4) / 5;
-  const kpis = [
-    { label: 'TOTAL ACTIVE SOs', val: String(activePeople.length), sub: 'Team RJ1 Roster', accent: '#3b74c4', bg: '#eff6ff' },
-    { label: 'PRESENT TODAY', val: String(tAtt.present), sub: 'Active on ' + dateStr, accent: '#0f9d63', bg: '#f0fdf7' },
-    { label: 'ABSENT TODAY', val: String(tAtt.absent), sub: 'Zero Activity / Off', accent: '#dc2626', bg: '#fff5f5' },
-    { label: 'HD / LEAVE / HOL', val: tAtt.halfDays + ' / ' + tAtt.leaves + ' / ' + tAtt.holidays, sub: 'Today Exceptions', accent: '#d9902b', bg: '#fffaf0' },
-    { label: 'MTD ATTENDANCE %', val: fmt(mAtt.pct, 1) + '%', sub: mAtt.present + 'P / ' + mAtt.absent + 'A Total', accent: '#7c3aed', bg: '#f5f3ff' }
-  ];
-
-  kpis.forEach((k, idx) => {
-    const kx = pad + idx * (kpiW + kpiGap);
-    drawRoundedRect(ctx, kx, kpiY, kpiW, 88, 12);
-    ctx.fillStyle = k.bg;
-    ctx.fill();
-    ctx.strokeStyle = '#d8e2ef';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-
-    ctx.fillStyle = k.accent;
-    ctx.fillRect(kx, kpiY + 12, 5, 64);
-
-    ctx.fillStyle = '#475569';
-    ctx.font = '800 12px system-ui, sans-serif';
-    ctx.fillText(k.label, kx + 15, kpiY + 27);
-
-    ctx.fillStyle = '#0f172a';
-    ctx.font = '900 22px system-ui, sans-serif';
-    ctx.fillText(k.val, kx + 15, kpiY + 55);
-
-    ctx.fillStyle = '#64748b';
-    ctx.font = '700 12.5px system-ui, sans-serif';
-    ctx.fillText(k.sub, kx + 15, kpiY + 77);
-  });
-
-  const tblY = kpiY + 106;
-  const tblW = W - pad * 2;
-  const cols = [
-    { title: '#', w: 54, align: 'center' },
-    { title: 'SO NAME & CLUSTER', w: 300, align: 'left' },
-    { title: 'TODAY', w: 120, align: 'center' },
-    { title: 'MTD P', w: 80, align: 'center' },
-    { title: 'MTD A', w: 80, align: 'center' },
-    { title: 'HD', w: 66, align: 'center' },
-    { title: 'L', w: 66, align: 'center' },
-    { title: 'H', w: 66, align: 'center' },
-    { title: 'ATT %', w: 124, align: 'center' },
-    { title: 'DAY-WISE (1–' + todayDay + ')', w: Math.max(308, todayDay * 30 + 16), align: 'center' }
-  ];
-
-  ctx.fillStyle = '#12253f';
-  drawRoundedRect(ctx, pad, tblY, tblW, tblHeadH, 10);
-  ctx.fill();
-
-  let cx = pad;
-  ctx.fillStyle = '#ffdf98';
-  ctx.font = '800 12.5px system-ui, sans-serif';
-  cols.forEach(c => {
-    if (c.align === 'center'){ ctx.textAlign = 'center'; ctx.fillText(c.title, cx + c.w/2, tblY + 32); }
-    else if (c.align === 'right'){ ctx.textAlign = 'right'; ctx.fillText(c.title, cx + c.w - 14, tblY + 32); }
-    else { ctx.textAlign = 'left'; ctx.fillText(c.title, cx + 14, tblY + 32); }
-    cx += c.w;
-  });
-
-  let ry = tblY + tblHeadH;
-  activePeople.forEach((p, idx) => {
-    const sum = attendanceSummary(p.id);
-    const st = attendanceFor(p.id, today);
-    ctx.fillStyle = st === 'A' ? '#fff8f8' : (idx % 2 === 0 ? '#ffffff' : '#f8fbff');
-    ctx.fillRect(pad, ry, tblW, rowH);
-
-    ctx.strokeStyle = '#e2e8f0';
-    ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(pad, ry + rowH); ctx.lineTo(pad + tblW, ry + rowH); ctx.stroke();
-
-    let rx = pad;
-
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#475569';
-    ctx.font = '800 14px system-ui, sans-serif';
-    ctx.fillText(String(idx + 1), rx + cols[0].w/2, ry + 31);
-    rx += cols[0].w;
-
-    ctx.textAlign = 'left';
-    ctx.fillStyle = '#0f172a';
-    ctx.font = '800 15px system-ui, sans-serif';
-    ctx.fillText(p.name + ' (' + p.cluster + ')', rx + 14, ry + 31);
-    rx += cols[1].w;
-
-    const pW = 92, pH = 26;
-    const pX = rx + (cols[2].w - pW) / 2;
-    const pY = ry + (rowH - pH) / 2;
-    drawRoundedRect(ctx, pX, pY, pW, pH, 7);
-    ctx.fillStyle = st === 'P' ? '#dcfce7' : (st === 'A' ? '#fee2e2' : (st === 'L' ? '#dbeafe' : '#fef3c7'));
-    ctx.fill();
-    ctx.textAlign = 'center';
-    ctx.fillStyle = st === 'P' ? '#15803d' : (st === 'A' ? '#b91c1c' : (st === 'L' ? '#1d4ed8' : '#b45309'));
-    ctx.font = '900 12.5px system-ui, sans-serif';
-    const stText = st === 'P' ? 'PRESENT' : (st === 'A' ? 'ABSENT' : (st === 'HD' ? 'HALF-DAY' : (st === 'L' ? 'LEAVE' : 'HOLIDAY')));
-    ctx.fillText(stText, rx + cols[2].w/2, ry + 30);
-    rx += cols[2].w;
-
-    const numCols = [
-      { v: sum.present, c: '#0b7449' },
-      { v: sum.absent,  c: '#b91c1c' },
-      { v: sum.halfDays, c: '#b45309' },
-      { v: sum.leaves,  c: '#1d4ed8' },
-      { v: sum.holidays, c: '#64748b' }
-    ];
-    numCols.forEach((nc, ni) => {
-      const colObj = cols[3 + ni];
-      ctx.fillStyle = nc.c;
-      ctx.font = '800 14.5px system-ui, sans-serif';
-      ctx.fillText(String(nc.v), rx + colObj.w/2, ry + 31);
-      rx += colObj.w;
-    });
-
-    const aW = 94, aH = 26;
-    const aX = rx + (cols[8].w - aW) / 2;
-    const aY = ry + (rowH - aH) / 2;
-    drawRoundedRect(ctx, aX, aY, aW, aH, 7);
-    ctx.fillStyle = sum.pct >= 85 ? '#dcfce7' : (sum.pct >= 60 ? '#dbeafe' : '#fee2e2');
-    ctx.fill();
-    ctx.fillStyle = sum.pct >= 85 ? '#15803d' : (sum.pct >= 60 ? '#1d4ed8' : '#b91c1c');
-    ctx.font = '900 13.5px system-ui, sans-serif';
-    ctx.fillText(fmt(sum.pct, 1) + '%', rx + cols[8].w/2, ry + 30);
-    rx += cols[8].w;
-
-    const boxW = 24, boxGap = 4;
-    const numDaysShow = todayDay;
-    const totalStripW = numDaysShow * boxW + Math.max(0, numDaysShow - 1) * boxGap;
-    let bx = rx + (cols[9].w - totalStripW) / 2;
-    const by = ry + 11;
-    for (let d = 1; d <= todayDay; d++){
-      const dk = dayKey(d, ym);
-      const dst = attendanceFor(p.id, dk);
-      drawRoundedRect(ctx, bx, by, boxW, 28, 5);
-      ctx.fillStyle = dst === 'P' ? '#dcfce7' : (dst === 'A' ? '#fee2e2' : (dst === 'L' ? '#dbeafe' : '#fef3c7'));
-      ctx.fill();
-      ctx.fillStyle = dst === 'P' ? '#15803d' : (dst === 'A' ? '#b91c1c' : (dst === 'L' ? '#1d4ed8' : '#b45309'));
-      ctx.font = '800 9.5px system-ui, sans-serif';
-      ctx.fillText(String(d), bx + boxW/2, by + 11);
-      ctx.font = '900 10px system-ui, sans-serif';
-      ctx.fillText(dst, bx + boxW/2, by + 23);
-      bx += boxW + boxGap;
-    }
-
-    ry += rowH;
-  });
-
-  ctx.fillStyle = '#e2ebf7';
-  ctx.fillRect(pad, ry, tblW, totalRowH);
-  ctx.strokeStyle = '#94a3b8';
-  ctx.lineWidth = 1.5;
-  ctx.strokeRect(pad, ry, tblW, totalRowH);
-
-  let tx = pad;
-  ctx.fillStyle = '#0d1a2f';
-  ctx.font = '900 14.5px system-ui, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText('—', tx + cols[0].w/2, ry + 34); tx += cols[0].w;
-  ctx.textAlign = 'left';
-  ctx.fillText('TEAM TOTAL (' + activePeople.length + ' ACTIVE SOs)', tx + 14, ry + 34); tx += cols[1].w;
-  ctx.textAlign = 'center';
-  ctx.fillText(tAtt.present + 'P / ' + tAtt.absent + 'A', tx + cols[2].w/2, ry + 34); tx += cols[2].w;
-  ctx.fillText(String(mAtt.present), tx + cols[3].w/2, ry + 34); tx += cols[3].w;
-  ctx.fillText(String(mAtt.absent), tx + cols[4].w/2, ry + 34); tx += cols[4].w;
-  ctx.fillText(String(mAtt.halfDays), tx + cols[5].w/2, ry + 34); tx += cols[5].w;
-  ctx.fillText(String(mAtt.leaves), tx + cols[6].w/2, ry + 34); tx += cols[6].w;
-  ctx.fillText(String(mAtt.holidays), tx + cols[7].w/2, ry + 34); tx += cols[7].w;
-  ctx.fillText(fmt(mAtt.pct, 1) + '%', tx + cols[8].w/2, ry + 34); tx += cols[8].w;
-  ctx.fillText(monthLabel + ' (Day 1–' + todayDay + ')', tx + cols[9].w/2, ry + 34);
-  ry += totalRowH;
-
-  ctx.textAlign = 'left';
-  ctx.fillStyle = '#475569';
-  ctx.font = '700 13.5px system-ui, sans-serif';
-  ctx.fillText('Generated from GL Business Command Center • Regional Head Sales, Rajasthan', pad, ry + 36);
-  ctx.textAlign = 'right';
-  ctx.fillText('HD Attendance Poster • ' + dateStr, W - pad, ry + 36);
-  ctx.textAlign = 'left';
-
-  return canvas;
-}
-
-function generateAttendancePosterJpeg(autoDownload){
-  if (autoDownload === undefined) autoDownload = true;
-  const canvas = renderAttendancePosterCanvas();
-  const dataUrl = canvas.toDataURL('image/jpeg', 0.96);
-  [['attPosterJpegWrap','attPosterJpegImg'], ['attTabPosterWrap','attTabPosterImg']].forEach(pair => {
-    const w = document.getElementById(pair[0]);
-    const im = document.getElementById(pair[1]);
-    if (w && im){ im.src = dataUrl; w.style.display = 'block'; }
-  });
-  if (autoDownload){
-    const a = document.createElement('a');
-    a.href = dataUrl;
-    a.download = 'SO_Attendance_Poster_HD_' + state.asOf + '.jpg';
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    toast('📸 HD Attendance Poster downloaded!');
-  } else {
-    toast('🖼️ HD Attendance Poster preview ready!');
-  }
-}
-
-async function shareAttendancePosterJpegNative(){
-  const canvas = renderAttendancePosterCanvas();
-  canvas.toBlob(async blob => {
-    if (!blob){ generateAttendancePosterJpeg(true); return; }
-    const file = new File([blob], 'SO_Attendance_Poster_HD_' + state.asOf + '.jpg', { type: 'image/jpeg' });
-    if (navigator.canShare && navigator.canShare({ files: [file] })){
-      try {
-        await navigator.share({
-          title: 'SO Attendance Poster (' + state.asOf + ')',
-          text: '📋 Manipal Rajasthan SO Attendance Poster • ' + state.asOf,
-          files: [file]
-        });
-        toast('📲 HD Attendance Poster shared!');
-        return;
-      } catch(e){}
-    }
-    generateAttendancePosterJpeg(true);
-    toast('HD Attendance Poster saved — attach it directly in WhatsApp!');
-  }, 'image/jpeg', 0.96);
+/* ================= V76 IMPORTANT LINKS TAB (MASTER PORTAL) ================= */
+function viewImportantLinks(){
+  const list = getMasterSoQuickLinks();
+  return '<div class="panel" style="border-left:4px solid var(--gold)">' +
+    '<div class="flex between"><h2>🔗 Important Links • Direct Access & SO Portal Sync</h2>' +
+      '<div class="flex">' +
+        '<button class="btn gold" onclick="addMasterSoQuickLink()">+ Add Important Link</button>' +
+        '<button class="btn" onclick="pushMasterToCloud(false)">🔄 Sync Now to Cloud</button>' +
+      '</div>' +
+    '</div>' +
+    '<div class="note" style="margin-bottom:12px">Sabhi important links (Bank Login Portals, Google Forms, MIS Sheets, CRM Links) ek jagah manage karein. Har link ke saath uska <b>Name</b> aur <b>konsa link kiske liye hai (Description)</b> likh sakte hain. Add/Delete/Edit karte hi SO Portal me Cloud sync ho jayega.</div>' +
+    '<div class="grid3" style="gap:10px;margin-bottom:14px">' +
+      list.map((ql, qi) => {
+        const hasUrl = Boolean(String(ql.url || '').trim());
+        const safeUrl = hasUrl ? (/^https?:\/\//i.test(ql.url) ? ql.url : ('https://' + ql.url)) : '';
+        return '<div class="panel" style="margin:0;background:linear-gradient(135deg,#0d1a2f,#183456);color:#fff;border:1px solid rgba(232,188,99,.45);display:flex;flex-direction:column;justify-content:space-between">' +
+          '<div>' +
+            '<div style="font-size:14.5px;font-weight:850;color:#ffdf98">' + esc(ql.icon || '🔗') + ' ' + esc(ql.title) + '</div>' +
+            '<div style="font-size:11.5px;color:#cbd5e1;margin:4px 0 10px">' + esc(ql.sub || 'Important Action Link') + '</div>' +
+          '</div>' +
+          '<div class="flex between">' +
+            (hasUrl
+              ? '<a href="' + esc(safeUrl) + '" target="_blank" rel="noopener" class="btn gold" style="text-decoration:none;padding:6px 12px;font-size:11.5px">Open Link ↗</a>'
+              : '<span class="pill warn">URL Pending</span>') +
+            '<button class="btn danger" style="padding:5px 9px;font-size:11px" onclick="removeMasterSoQuickLink(' + qi + ')">Delete</button>' +
+          '</div>' +
+        '</div>';
+      }).join('') +
+    '</div>' +
+    '<h3>✏️ Add / Edit Link Details & Purpose</h3>' +
+    list.map((ql, qi) =>
+      '<div class="formgrid" style="margin-bottom:9px;align-items:end;padding:9px;background:#f8fbff;border:1px solid #dbe4f0;border-radius:10px">' +
+        '<div class="field"><label>Link Name #' + (qi+1) + '</label><input type="text" value="' + esc(ql.title) + '" placeholder="e.g. HDFC Login Portal" onchange="updateMasterSoQuickLink(' + qi + ',\'title\',this.value)"></div>' +
+        '<div class="field" style="grid-column:span 2"><label>Konsa Link Kiske Liye Hai (Description / Purpose)</label><input type="text" value="' + esc(ql.sub || '') + '" placeholder="e.g. HDFC Bank Gold Loan punching ke liye" onchange="updateMasterSoQuickLink(' + qi + ',\'sub\',this.value)"></div>' +
+        '<div class="field" style="grid-column:span 2"><label>Target URL (https://...)</label><input type="url" value="' + esc(ql.url || '') + '" placeholder="https://..." onchange="updateMasterSoQuickLink(' + qi + ',\'url\',this.value)"></div>' +
+        '<div class="field"><button class="btn danger" onclick="removeMasterSoQuickLink(' + qi + ')">✕ Delete</button></div>' +
+      '</div>'
+    ).join('') +
+  '</div>';
 }
 
 /* ================= BOOT ================= */
@@ -7951,11 +7678,11 @@ if (getCloudUrl()) { setTimeout(() => pullFromCloud(false), 600); }
 
 <script>
 if ('caches' in window) {
-  caches.keys().then(keys => keys.forEach(k => { if (k !== 'gl-command-v94') caches.delete(k); }));
+  caches.keys().then(keys => keys.forEach(k => { if (k !== 'gl-command-v88') caches.delete(k); }));
 }
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('sw.js?v=94').then(reg => {
+    navigator.serviceWorker.register('sw.js?v=88').then(reg => {
       reg.update();
     }).catch(() => {});
   });

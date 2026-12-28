@@ -490,7 +490,7 @@ html[data-uimode="mobile"] #mobileBottomNav{
     <div>
       <div class="brand">Manipal • Rajasthan</div>
       <div class="headline">GL Business Command Center</div>
-      <div class="sub" id="headerSubtitle">November 2026 • SO-wise Performance Intelligence • v102 Syntax-Fixed Build + Ask DRR vs FTD HD JPEG + 5-in-1 Smart Suite</div>
+      <div class="sub" id="headerSubtitle">November 2026 • SO-wise Performance Intelligence • v103 Verified Live Build + Ask DRR vs FTD HD JPEG + 5-in-1 Smart Suite</div>
     </div>
     <div class="header-actions">
       <button class="mode-btn" id="uiModeToggleBtn" onclick="toggleUiMode()" title="Switch between Desktop Mode & Mobile Mode">📱 Mobile Mode</button>
@@ -4005,11 +4005,11 @@ function viewImportantLinks(){
     "</div>" +
     links.map((ql, qi) =>
       "<div class='formgrid' style='margin-bottom:9px;align-items:end;padding:8px;background:#f8fbff;border:1px solid #dbe4f0;border-radius:10px'>" +
-        "<div class='field'><label>Link Name #" + (qi+1) + "</label><input type='text' value='" + esc(ql.title) + "' onchange='updateMasterSoQuickLink(" + qi + ","title",this.value)'></div>" +
-        "<div class='field' style='grid-column:span 2'><label>Purpose / Description</label><input type='text' value='" + esc(ql.sub || "") + "' onchange='updateMasterSoQuickLink(" + qi + ","sub",this.value)'></div>" +
-        "<div class='field' style='grid-column:span 2'><label>URL</label><input type='url' value='" + esc(ql.url || "") + "' onchange='updateMasterSoQuickLink(" + qi + ","url",this.value)'></div>" +
+        `<div class="field"><label>Link Name #${qi+1}</label><input type="text" value="${esc(ql.title)}" onchange="updateMasterSoQuickLink(${qi},'title',this.value)"></div>` +
+        `<div class="field" style="grid-column:span 2"><label>Purpose / Description</label><input type="text" value="${esc(ql.sub || '')}" onchange="updateMasterSoQuickLink(${qi},'sub',this.value)"></div>` +
+        `<div class="field" style="grid-column:span 2"><label>URL</label><input type="url" value="${esc(ql.url || '')}" onchange="updateMasterSoQuickLink(${qi},'url',this.value)"></div>` +
         "<div class='field' style='display:flex;gap:5px;flex-direction:row'>" +
-          (ql.url ? "<button class='btn light' onclick="window.open('" + esc(ql.url).replace(/'/g,"") + "','_blank','noopener')">↗</button>" : "") +
+          (ql.url ? `<button class="btn light" onclick="window.open('${esc(ql.url).replace(/'/g,'')}','_blank','noopener')">↗</button>` : "") +
           "<button class='btn danger' onclick='removeMasterSoQuickLink(" + qi + ")'>✕</button>" +
         "</div>" +
       "</div>"
@@ -4407,10 +4407,10 @@ function viewSmartSuiteV101(){
         "<div class='field'><label>Select Active Retail Lead</label>" +
         "<select id='quickLeadSelV101'>" + leads.slice().reverse().map(l => "<option value='" + l.id + "'>" + esc(l.custName) + " — " + esc(l.soName) + " (" + esc(l.productType) + ")</option>").join("") + "</select></div>" +
         "<div style='margin:6px 0'>" +
-          "<span class='chip-v101' onclick="appendQuickChipV101('Docs collected')">+ Docs collected</span>" +
-          "<span class='chip-v101' onclick="appendQuickChipV101('Customer not picking')">+ Not picking</span>" +
-          "<span class='chip-v101' onclick="appendQuickChipV101('Valuation done')">+ Valuation done</span>" +
-          "<span class='chip-v101' onclick="appendQuickChipV101('Sanction awaited')">+ Sanction awaited</span>" +
+          `<span class="chip-v101" onclick="appendQuickChipV101('Docs collected')">+ Docs collected</span>` +
+          `<span class="chip-v101" onclick="appendQuickChipV101('Customer not picking')">+ Not picking</span>` +
+          `<span class="chip-v101" onclick="appendQuickChipV101('Valuation done')">+ Valuation done</span>` +
+          `<span class="chip-v101" onclick="appendQuickChipV101('Sanction awaited')">+ Sanction awaited</span>` +
         "</div>" +
         "<textarea id='quickRemarkInpV101' style='min-height:80px' placeholder='Bol kar ya tap karke remark update karein...'></textarea>" +
         "<div class='actions'><button id='micBtnV101' class='btn light' onclick='startVoiceRemarkV101()'>🎤 Voice Note</button>" +
@@ -4438,7 +4438,7 @@ function viewSmartSuiteV101(){
         return "<tr><td><b>" + esc(l.custName) + "</b><div class='muted'>" + esc(l.soName) + " • " + esc(l.status) + "</div></td>" +
           "<td><span class='pill info'>" + esc(l.productType) + "</span></td>" +
           "<td><span class='pill bad blink-v101'>" + a.ageDays + "d</span></td>" +
-          "<td><button class='btn gold' onclick="sendLeadFollowUpWhatsApp('" + l.id + "')">📲 Push WA</button></td></tr>";
+          `<td><button class="btn gold" onclick="sendLeadFollowUpWhatsApp('${l.id}')">📲 Push WA</button></td></tr>`;
       }).join("") + "</tbody></table></div>" : "<span class='pill good'>✅ Koi 48h+ stuck lead nahi hai!</span>") +
     "</div>" +
 

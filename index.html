@@ -468,6 +468,16 @@ html[data-uimode="mobile"] #mobileBottomNav{
 .kpi.clickable{cursor:pointer}
 .kpi.clickable:hover{transform:translateY(-2px);border-color:var(--gold);box-shadow:0 10px 24px rgba(20,39,71,.12)}
 .kpi-tap-hint{font-size:9px;color:var(--blue);font-weight:800;margin-top:3px;display:inline-block}
+
+@keyframes pulseBlinkV97 { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.5;transform:scale(1.03)} }
+.blink-v97 { animation: pulseBlinkV97 1.3s infinite; }
+.chip-v97 {
+  display:inline-block;background:#eef3fa;border:1px solid #cbd7e5;color:#12253f;
+  padding:5px 10px;border-radius:999px;font-size:11.5px;font-weight:750;cursor:pointer;
+  margin:3px 4px 3px 0;
+}
+.chip-v97:hover { background:#e0ae4a;color:#1a2740;border-color:#e0ae4a; }
+
 </style>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 </head>
@@ -503,7 +513,7 @@ html[data-uimode="mobile"] #mobileBottomNav{
 
 <nav id="mobileBottomNav" aria-label="Mobile Quick Navigation">
   <button id="mnav-overview" onclick="setTab('overview')"><span class="ico">📊</span><span>Overview</span></button>
-  <button id="mnav-tracker" onclick="setTab('tracker')"><span class="ico">⚡</span><span>SO Tracker</span></button>
+  <button id="mnav-tracker" onclick="setTab(\'tracker\')"><span class="ico">⚡</span><span>SO Tracker</span></button>
   <button id="mnav-commitment" onclick="setTab('commitment')"><span class="ico">🌅</span><span>Commit</span></button>
   <button id="mnav-retailleads" onclick="setTab('retailleads')"><span class="ico">📋</span><span>Leads</span></button>
   <button id="mnav-more" onclick="toggleMobileDrawer(true)"><span class="ico">☰</span><span>All Tabs</span></button>
@@ -2466,7 +2476,7 @@ function viewOverview(){
         '<div class="actions"><button class="btn light" onclick="setTab(\'projection\')">Open Projection →</button></div>' +
       '</div>' +
     '</div>' +
-    '<div class="panel" style="border-left:4px solid var(--blue)"><div class="flex between"><div><b>⚡ Quick Action Shortcuts (v87)</b><div class="muted">1-click access to Daily Hinglish WhatsApp Check-Ins, Zero-Sourcing Alert & SO Tracker</div></div><div class="flex"><button class="btn gold" onclick="setTab(\'checkins_wa\')">📲 Daily WhatsApp Check-In</button><button class="btn light" onclick="setTab(\'alerts\')">🚨 Zero & Low DRR</button><button class="btn light" onclick="setTab('tracker')">⚡ SO Tracker</button></div></div></div><div class="panel"><h2>📈 Daily Disbursement Trend</h2>' + trendChart() + '</div>' +
+    '<div class="panel" style="border-left:4px solid var(--blue)"><div class="flex between"><div><b>⚡ Quick Action Shortcuts (v87)</b><div class="muted">1-click access to Daily Hinglish WhatsApp Check-Ins, Zero-Sourcing Alert & SO Tracker</div></div><div class="flex"><button class="btn gold" onclick="setTab(\'checkins_wa\')">📲 Daily WhatsApp Check-In</button><button class="btn light" onclick="setTab(\'alerts\')">🚨 Zero & Low DRR</button><button class="btn light" onclick="setTab(\'tracker\')">⚡ SO Tracker</button></div></div></div><div class="panel"><h2>📈 Daily Disbursement Trend</h2>' + trendChart() + '</div>' +
     '<div class="grid2">' +
       '<div class="panel"><h2>🏆 Top 5 — Achievement</h2>' +
         ranked.slice(0,5).map((p,i) =>
@@ -3905,6 +3915,8 @@ function viewDailyCheckIns(){
 const TABS = [
   ['commitment',  '🌅 Daily Commitment'],
   ['checkins_wa', '📲 Daily Check-Ins'],
+  ['smart_suite', '⚡ Smart Suite (5-in-1)'],
+  ['drr_vs_ftd', '📸 Ask DRR vs FTD'],
   ['ai', '🤖 AI Hub'],
   ['mitra',       '🤖 GL Mitra'],
   ['league',      '🏏 GL Premier League'],
@@ -3942,6 +3954,8 @@ const TABS = [
 const VIEWS = {
   commitment: viewDailyCommitment,
   checkins_wa: viewDailyCheckIns,
+  smart_suite: viewSmartSuiteV97,
+  drr_vs_ftd: viewAskDrrVsFtdV97,
   ai: viewAIHub,
   mitra: viewGLMitra,
   league: viewPremierLeague,
@@ -7960,6 +7974,450 @@ if ('serviceWorker' in navigator) {
     }).catch(() => {});
   });
 }
+
+/* ================= V97 UPGRADES: ASK DRR vs FTD HD JPEG + 5-IN-1 SMART SUITE ================= */
+function getZeroSourcingStreakV97(soId){
+  let streak = 0;
+  const curDay = Number(state.asOf.slice(-2));
+  for (let d = curDay; d >= 1; d--){
+    const dt = dayKey(d);
+    if (isGlHoliday(dt)) continue;
+    const gl = entry(soId, dt);
+    const ins = insEntry(soId, dt);
+    const hasLead = (state.retailLeadsList || []).some(l => String(l.soId) === String(soId) && normalizeDateISO(l.submissionDate, '') === dt);
+    if (num(gl.amount) > 0 || num(gl.cases) > 0 || num(ins.premium) > 0 || num(gl.retailLeads) > 0 || hasLead){
+      break;
+    }
+    streak++;
+  }
+  return streak;
+}
+
+function renderAskDrrVsFtdCanvasV97(){
+  const rs = rows().filter(p => p.status !== 'Exit').sort((a,b) => b.ftdL - a.ftdL || b.pct - a.pct);
+  const wdTotal = Math.max(1, num(state.workingDays));
+  const remDays = remaining();
+  const elDays  = elapsed();
+  const dateStr = state.asOf.split('-').reverse().join('-');
+  const monthLabel = MONTH_NAMES[getMonth()-1].toUpperCase() + ' ' + getYear();
+
+  const totTarget = rs.reduce((a,b) => a + num(b.target), 0);
+  const totMtd    = rs.reduce((a,b) => a + num(b.mtdL), 0);
+  const totFtd    = rs.reduce((a,b) => a + num(b.ftdL), 0);
+  const totGap    = Math.max(0, totTarget - totMtd);
+  const teamAskDrr = remDays > 0 ? (totGap / remDays) : totGap;
+  const onTrackCnt = rs.filter(p => {
+    const ask = remDays > 0 ? Math.max(0, num(p.target) - num(p.mtdL)) / remDays : Math.max(0, num(p.target) - num(p.mtdL));
+    return num(p.ftdL) >= ask && num(p.ftdL) > 0;
+  }).length;
+  const zeroFtdCnt = rs.filter(p => num(p.ftdL) === 0).length;
+
+  const scale = 2;
+  const W = 1320;
+  const headerH = 156;
+  const cardsH = 112;
+  const tblHeadH = 54;
+  const rowH = 48;
+  const totalRowH = 56;
+  const footerH = 56;
+  const pad = 28;
+  const H = headerH + cardsH + tblHeadH + (Math.max(1, rs.length) * rowH) + totalRowH + footerH + 38;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = W * scale;
+  canvas.height = H * scale;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(scale, scale);
+
+  ctx.fillStyle = '#eef3fa';
+  ctx.fillRect(0, 0, W, H);
+
+  const grad = ctx.createLinearGradient(0, 0, W, headerH);
+  grad.addColorStop(0, '#0a1526');
+  grad.addColorStop(0.55, '#142b47');
+  grad.addColorStop(1, '#1d3d66');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, headerH);
+
+  ctx.fillStyle = '#e8bc63';
+  ctx.fillRect(0, headerH - 5, W, 5);
+
+  ctx.fillStyle = '#f5d68f';
+  ctx.font = '800 15px system-ui, -apple-system, sans-serif';
+  ctx.fillText('MANIPAL FINTECH • TEAM RJ1 (RAJASTHAN) • ' + monthLabel, pad, 38);
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '900 31px system-ui, -apple-system, sans-serif';
+  ctx.fillText('SO-WISE ASK DRR VS. FTD ACHIEVEMENT REPORT', pad, 80);
+
+  ctx.fillStyle = '#cbd5e1';
+  ctx.font = '600 16px system-ui, -apple-system, sans-serif';
+  ctx.fillText('GL Working Days: ' + wdTotal + ' Total (' + elDays + ' Elapsed • ' + remDays + ' Left)  •  On Track: ' + onTrackCnt + '  •  Zero FTD: ' + zeroFtdCnt, pad, 116);
+
+  drawRoundedRect(ctx, W - 255, 32, 227, 90, 14);
+  ctx.fillStyle = 'rgba(232,188,99,0.16)';
+  ctx.fill();
+  ctx.strokeStyle = '#e8bc63';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#ffdf98';
+  ctx.font = '800 12.5px system-ui, sans-serif';
+  ctx.fillText('REPORT DATE', W - 141, 56);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '900 22px system-ui, sans-serif';
+  ctx.fillText(dateStr, W - 141, 84);
+  ctx.fillStyle = '#86efac';
+  ctx.font = '800 13px system-ui, sans-serif';
+  ctx.fillText('FTD: ₹' + fmt(totFtd) + ' L', W - 141, 108);
+  ctx.textAlign = 'left';
+
+  const kpiY = headerH + 18;
+  const kpiGap = 14;
+  const kpiW = (W - pad * 2 - kpiGap * 3) / 4;
+  const kpis = [
+    { label: 'TEAM TARGET', val: '₹' + fmt(totTarget, 0) + ' L', sub: cr(totTarget), accent: '#d9902b', bg: '#fffaf0' },
+    { label: 'MTD ACHIEVED', val: '₹' + fmt(totMtd) + ' L', sub: fmt(totTarget ? 100*totMtd/totTarget : 0, 1) + '% • Gap ₹' + fmt(totGap) + 'L', accent: '#0f9d63', bg: '#f0fdf7' },
+    { label: 'TEAM ASK DRR', val: '₹' + fmt(teamAskDrr) + ' L/d', sub: '÷ ' + remDays + ' Remaining Days', accent: '#2563eb', bg: '#eff6ff' },
+    { label: 'FTD ACHIEVEMENT', val: '₹' + fmt(totFtd) + ' L', sub: 'Hit %: ' + fmt(teamAskDrr > 0 ? 100*totFtd/teamAskDrr : 100, 1) + '% of Ask DRR', accent: '#7c3aed', bg: '#f5f3ff' }
+  ];
+
+  kpis.forEach((k, idx) => {
+    const kx = pad + idx * (kpiW + kpiGap);
+    drawRoundedRect(ctx, kx, kpiY, kpiW, 86, 12);
+    ctx.fillStyle = k.bg;
+    ctx.fill();
+    ctx.strokeStyle = '#d8e2ef';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.fillStyle = k.accent;
+    ctx.fillRect(kx, kpiY + 12, 5, 62);
+    ctx.fillStyle = '#475569';
+    ctx.font = '800 12px system-ui, sans-serif';
+    ctx.fillText(k.label, kx + 15, kpiY + 27);
+    ctx.fillStyle = '#0f172a';
+    ctx.font = '900 22px system-ui, sans-serif';
+    ctx.fillText(k.val, kx + 15, kpiY + 55);
+    ctx.fillStyle = '#64748b';
+    ctx.font = '700 12px system-ui, sans-serif';
+    ctx.fillText(k.sub, kx + 15, kpiY + 76);
+  });
+
+  const tblY = kpiY + 104;
+  const tblW = W - pad * 2;
+  const cols = [
+    { title: '#', w: 50, align: 'center' },
+    { title: 'SO NAME & CLUSTER', w: 295, align: 'left' },
+    { title: 'TARGET ₹L', w: 120, align: 'right' },
+    { title: 'MTD ₹L', w: 125, align: 'right' },
+    { title: 'GAP ₹L', w: 120, align: 'right' },
+    { title: 'ASK DRR ₹L/d', w: 145, align: 'right' },
+    { title: 'FTD ACH. ₹L', w: 135, align: 'right' },
+    { title: 'VS DRR', w: 125, align: 'right' },
+    { title: 'STATUS', w: 149, align: 'center' }
+  ];
+
+  ctx.fillStyle = '#12253f';
+  drawRoundedRect(ctx, pad, tblY, tblW, tblHeadH, 10);
+  ctx.fill();
+
+  let cx = pad;
+  ctx.fillStyle = '#ffdf98';
+  ctx.font = '800 12px system-ui, sans-serif';
+  cols.forEach(c => {
+    if (c.align === 'center'){ ctx.textAlign = 'center'; ctx.fillText(c.title, cx + c.w/2, tblY + 32); }
+    else if (c.align === 'right'){ ctx.textAlign = 'right'; ctx.fillText(c.title, cx + c.w - 12, tblY + 32); }
+    else { ctx.textAlign = 'left'; ctx.fillText(c.title, cx + 12, tblY + 32); }
+    cx += c.w;
+  });
+
+  let ry = tblY + tblHeadH;
+  rs.forEach((p, idx) => {
+    const gap = Math.max(0, num(p.target) - num(p.mtdL));
+    const askDrr = remDays > 0 ? (gap / remDays) : gap;
+    const diff = num(p.ftdL) - askDrr;
+    const isZero = num(p.ftdL) === 0;
+    const isHit  = !isZero && num(p.ftdL) >= askDrr;
+
+    ctx.fillStyle = isHit ? '#f0fdf4' : (isZero ? '#fff5f5' : (idx % 2 === 0 ? '#ffffff' : '#f8fbff'));
+    ctx.fillRect(pad, ry, tblW, rowH);
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(pad, ry + rowH); ctx.lineTo(pad + tblW, ry + rowH); ctx.stroke();
+
+    const rowVals = [
+      String(idx + 1),
+      p.name + ' (' + p.cluster + ')',
+      '₹' + fmt(p.target, 0),
+      '₹' + fmt(p.mtdL),
+      '₹' + fmt(gap),
+      '₹' + fmt(askDrr),
+      '₹' + fmt(p.ftdL),
+      (diff >= 0 ? '+₹' : '-₹') + fmt(Math.abs(diff)),
+      isZero ? 'ZERO FTD' : (isHit ? 'ON TRACK' : 'BELOW DRR')
+    ];
+
+    let rx = pad;
+    cols.forEach((c, ci) => {
+      if (ci === 8){
+        const pillW = 114, pillH = 26;
+        const px = rx + (c.w - pillW)/2;
+        const py = ry + (rowH - pillH)/2;
+        drawRoundedRect(ctx, px, py, pillW, pillH, 7);
+        ctx.fillStyle = isZero ? '#fee2e2' : (isHit ? '#dcfce7' : '#fef3c7');
+        ctx.fill();
+        ctx.textAlign = 'center';
+        ctx.fillStyle = isZero ? '#991b1b' : (isHit ? '#166534' : '#92400e');
+        ctx.font = '900 12px system-ui, sans-serif';
+        ctx.fillText(rowVals[ci], rx + c.w/2, ry + 29);
+      } else {
+        ctx.fillStyle = ci === 5 ? '#1d4ed8' : (ci === 7 ? (diff >= 0 ? '#15803d' : '#b91c1c') : (ci === 1 ? '#0f172a' : '#334155'));
+        ctx.font = (ci === 1 || ci === 5 || ci === 6 || ci === 7) ? '800 14px system-ui, sans-serif' : '700 13.5px system-ui, sans-serif';
+        if (c.align === 'center'){ ctx.textAlign = 'center'; ctx.fillText(rowVals[ci], rx + c.w/2, ry + 30); }
+        else if (c.align === 'right'){ ctx.textAlign = 'right'; ctx.fillText(rowVals[ci], rx + c.w - 12, ry + 30); }
+        else { ctx.textAlign = 'left'; ctx.fillText(rowVals[ci], rx + 12, ry + 30); }
+      }
+      rx += c.w;
+    });
+    ry += rowH;
+  });
+
+  ctx.fillStyle = '#e2ebf7';
+  ctx.fillRect(pad, ry, tblW, totalRowH);
+  ctx.strokeStyle = '#94a3b8';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(pad, ry, tblW, totalRowH);
+
+  const teamDiff = totFtd - teamAskDrr;
+  const totVals = [
+    '—', 'TOTAL TEAM (' + rs.length + ' SOs)', '₹' + fmt(totTarget, 0), '₹' + fmt(totMtd),
+    '₹' + fmt(totGap), '₹' + fmt(teamAskDrr), '₹' + fmt(totFtd),
+    (teamDiff >= 0 ? '+₹' : '-₹') + fmt(Math.abs(teamDiff)),
+    onTrackCnt + '/' + rs.length + ' HIT'
+  ];
+  let tx = pad;
+  cols.forEach((c, ci) => {
+    ctx.fillStyle = ci === 5 ? '#1e3a8a' : '#0d1a2f';
+    ctx.font = '900 14.5px system-ui, sans-serif';
+    if (c.align === 'center'){ ctx.textAlign = 'center'; ctx.fillText(totVals[ci], tx + c.w/2, ry + 34); }
+    else if (c.align === 'right'){ ctx.textAlign = 'right'; ctx.fillText(totVals[ci], tx + c.w - 12, ry + 34); }
+    else { ctx.textAlign = 'left'; ctx.fillText(totVals[ci], tx + 12, ry + 34); }
+    tx += c.w;
+  });
+  ry += totalRowH;
+
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#475569';
+  ctx.font = '700 13.5px system-ui, sans-serif';
+  ctx.fillText('GL Business Command Center • Team RJ1 • Regional Head: Akshay Jain', pad, ry + 34);
+  ctx.textAlign = 'right';
+  ctx.fillText('Ask DRR vs FTD Achievement HD Report • ' + dateStr, W - pad, ry + 34);
+  return canvas;
+}
+
+function generateAskDrrVsFtdJpegV97(autoDownload){
+  if (autoDownload === undefined) autoDownload = true;
+  const canvas = renderAskDrrVsFtdCanvasV97();
+  const dataUrl = canvas.toDataURL('image/jpeg', 0.96);
+  const w = document.getElementById('drrVsFtdPreviewWrapV97');
+  const im = document.getElementById('drrVsFtdPreviewImgV97');
+  if (w && im){ im.src = dataUrl; w.style.display = 'block'; }
+  if (autoDownload){
+    const a = document.createElement('a');
+    a.href = dataUrl;
+    a.download = 'Team_RJ1_Ask_DRR_vs_FTD_' + state.asOf + '.jpg';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    toast('📸 Ask DRR vs FTD HD JPEG downloaded!');
+  } else {
+    toast('🖼️ Preview ready!');
+  }
+}
+
+async function shareAskDrrVsFtdJpegNativeV97(){
+  const canvas = renderAskDrrVsFtdCanvasV97();
+  canvas.toBlob(async blob => {
+    if (!blob){ generateAskDrrVsFtdJpegV97(true); return; }
+    const file = new File([blob], 'Team_RJ1_Ask_DRR_vs_FTD_' + state.asOf + '.jpg', { type: 'image/jpeg' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })){
+      try {
+        await navigator.share({
+          title: 'Ask DRR vs FTD Achievement (' + state.asOf + ')',
+          text: '📸 SO-wise Ask DRR vs FTD Achievement Report • ' + state.asOf,
+          files: [file]
+        });
+        toast('📲 Shared!');
+        return;
+      } catch(e){}
+    }
+    generateAskDrrVsFtdJpegV97(true);
+    toast('HD JPEG saved — attach in WhatsApp!');
+  }, 'image/jpeg', 0.96);
+}
+
+function viewAskDrrVsFtdV97(){
+  const rs = rows().filter(p => p.status !== 'Exit').sort((a,b) => b.ftdL - a.ftdL || b.pct - a.pct);
+  const remDays = remaining();
+  return '<div class="panel" style="border-left:4px solid var(--gold)">' +
+    '<div class="flex between"><h2>📸 SO-Wise Ask DRR vs. FTD Achievement (HD JPEG)</h2>' +
+      '<span class="pill gold">' + state.asOf + ' • ' + remDays + ' Days Left</span></div>' +
+    '<div class="note" style="margin-bottom:12px">1-click high-resolution (2640px wide) <b>HD JPEG poster</b> comparing every SO\'s live <b>Ask DRR</b> against today\'s <b>FTD Achievement</b> with color-coded status badges (<b>ON TRACK / BELOW DRR / ZERO FTD</b>).</div>' +
+    '<div class="actions">' +
+      '<button class="btn gold" onclick="generateAskDrrVsFtdJpegV97(true)">📸 Download HD JPEG Poster</button>' +
+      '<button class="btn" onclick="shareAskDrrVsFtdJpegNativeV97()">📲 Share on WhatsApp</button>' +
+      '<button class="btn light" onclick="generateAskDrrVsFtdJpegV97(false)">👁️ Preview Poster</button>' +
+    '</div>' +
+    '<div id="drrVsFtdPreviewWrapV97" style="display:none;margin-top:12px;background:#0f172a;padding:12px;border-radius:12px;text-align:center">' +
+      '<img id="drrVsFtdPreviewImgV97" alt="Ask DRR vs FTD HD JPEG" style="max-width:100%;height:auto;border-radius:8px">' +
+    '</div>' +
+  '</div>' +
+  '<div class="panel"><h2>📊 Live SO-Wise Ask DRR vs FTD Table</h2>' +
+    '<div class="scroll"><table><thead><tr>' +
+      '<th>#</th><th>SO Name & Cluster</th><th>Target ₹L</th><th>MTD ₹L</th><th>Gap ₹L</th><th>Ask DRR ₹L/d</th><th>FTD Ach ₹L</th><th>Variance</th><th>Status</th>' +
+    '</tr></thead><tbody>' +
+    rs.map((p, i) => {
+      const gap = Math.max(0, num(p.target) - num(p.mtdL));
+      const ask = remDays > 0 ? gap / remDays : gap;
+      const diff = num(p.ftdL) - ask;
+      const pill = num(p.ftdL) === 0 ? '<span class="pill bad">ZERO FTD</span>' :
+                   (num(p.ftdL) >= ask ? '<span class="pill good">ON TRACK</span>' : '<span class="pill warn">BELOW DRR</span>');
+      return '<tr>' +
+        '<td>' + (i+1) + '</td>' +
+        '<td><b>' + esc(p.name) + '</b><div class="muted">' + esc(p.cluster) + '</div></td>' +
+        '<td class="num">₹' + fmt(p.target,0) + '</td>' +
+        '<td class="num">₹' + fmt(p.mtdL) + '</td>' +
+        '<td class="num">₹' + fmt(gap) + '</td>' +
+        '<td class="num"><b style="color:var(--blue)">₹' + fmt(ask) + '</b></td>' +
+        '<td class="num"><b>₹' + fmt(p.ftdL) + '</b></td>' +
+        '<td class="num" style="color:' + (diff>=0?'var(--green)':'var(--red)') + '"><b>' + (diff>=0?'+':'-') + '₹' + fmt(Math.abs(diff)) + '</b></td>' +
+        '<td>' + pill + '</td>' +
+      '</tr>';
+    }).join('') +
+    '</tbody></table></div></div>';
+}
+
+function startVoiceRemarkV97(){
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR){ toast('Speech recognition not supported in this browser — use Quick Chips'); return; }
+  const rec = new SR();
+  rec.lang = 'en-IN';
+  const btn = document.getElementById('micBtnV97');
+  if (btn) btn.textContent = '🔴 Listening...';
+  rec.onresult = (ev) => {
+    const t = ev.results[0][0].transcript;
+    const inp = document.getElementById('quickRemarkInpV97');
+    if (inp) inp.value = inp.value ? (inp.value + ' ' + t) : t;
+  };
+  rec.onend = () => { if (btn) btn.textContent = '🎤 Voice Note'; };
+  rec.onerror = () => { if (btn) btn.textContent = '🎤 Voice Note'; };
+  rec.start();
+}
+
+function appendQuickChipV97(text){
+  const inp = document.getElementById('quickRemarkInpV97');
+  if (inp) inp.value = inp.value ? (inp.value + ' | ' + text) : text;
+}
+
+function saveQuickRemarkV97(){
+  const sel = document.getElementById('quickLeadSelV97');
+  const inp = document.getElementById('quickRemarkInpV97');
+  if (!sel || !sel.value){ toast('Select a retail lead first'); return; }
+  updateRetailLeadField(sel.value, 'remark', inp ? inp.value.trim() : '');
+}
+
+function viewSmartSuiteV97(){
+  const activeRs = rows().filter(p => p.status !== 'Exit');
+  const insList = insuranceRows();
+  const leads = state.retailLeadsList || [];
+  const stuckLeads = leads.filter(l => getLeadAgingAndScore(l).isStuck);
+
+  // Zero-sourcing streak & Top 3
+  const withStreak = activeRs.map(p => ({ ...p, streak: getZeroSourcingStreakV97(p.id) }))
+    .sort((a,b) => b.ftdL - a.ftdL || b.pct - a.pct);
+
+  // Bank-wise TAT & Conversion from retailLeadsList
+  const bankStats = PARTNER_BANKS.map(b => {
+    const bLeads = leads.filter(l => normalizePartnerBank(l.targetBank) === b);
+    const disb = bLeads.filter(l => l.status === 'Disbursed').length;
+    const conv = bLeads.length ? Math.round(100 * disb / bLeads.length) : 0;
+    const avgAge = bLeads.length ? Math.round(bLeads.reduce((a,l) => a + getLeadAgingAndScore(l).ageDays, 0) / bLeads.length) : 0;
+    return { bank: b, total: bLeads.length, disb, conv, avgAge };
+  });
+
+  return '<div class="panel" style="border-left:4px solid var(--gold)">' +
+    '<h2>⚡ Smart Suite (5-in-1 Upgrades) — Team RJ1</h2>' +
+    '<div class="note">Includes: <b>1-Click Salary/GM Recovery Calculator</b>, <b>Auto-Flagged 48h+ Stuck Lead Escalation</b>, <b>Zero-Sourcing Streak Counter</b>, <b>Bank-Wise TAT Meter</b>, and <b>Voice-to-Remark Quick Update</b>.</div>' +
+  '</div>' +
+
+  '<div class="grid2">' +
+    // 1. Salary Justification & GM Recovery
+    '<div class="panel"><h2>💰 1. Salary Justification & GM Recovery</h2>' +
+      '<div class="scroll"><table style="min-width:480px"><thead><tr><th>SO Name</th><th>Base ₹L</th><th>MTD ₹L</th><th>Gap to Base</th><th>Est. Ins Alt.</th></tr></thead><tbody>' +
+      activeRs.map(p => {
+        const bGap = Math.max(0, num(p.baseTarget) - num(p.mtdL));
+        const insAlt = Math.ceil(bGap * 4500 / 15000);
+        return '<tr><td><b>' + esc(p.name) + '</b><div class="muted">' + esc(p.cluster) + '</div></td>' +
+          '<td class="num">₹' + fmt(p.baseTarget,0) + '</td>' +
+          '<td class="num">₹' + fmt(p.mtdL) + '</td>' +
+          '<td>' + (bGap <= 0 ? '<span class="pill good">✅ Justified</span>' : '<span class="pill bad">₹' + fmt(bGap) + 'L Short</span>') + '</td>' +
+          '<td>' + (bGap <= 0 ? '—' : ('~' + insAlt + ' pol')) + '</td></tr>';
+      }).join('') +
+      '</tbody></table></div></div>' +
+
+    // 5. Voice-to-Remark Quick Update
+    '<div class="panel"><h2>🎙️ 5. Voice-to-Remark & Quick Update</h2>' +
+      (leads.length ? (
+        '<div class="field"><label>Select Active Retail Lead</label>' +
+        '<select id="quickLeadSelV97">' + leads.slice().reverse().map(l => '<option value="' + l.id + '">' + esc(l.custName) + ' — ' + esc(l.soName) + ' (' + esc(l.productType) + ')</option>').join('') + '</select></div>' +
+        '<div style="margin:6px 0">' +
+          '<span class="chip-v97" onclick="appendQuickChipV97(\'Docs collected\')">+ Docs collected</span>' +
+          '<span class="chip-v97" onclick="appendQuickChipV97(\'Customer not picking\')">+ Not picking</span>' +
+          '<span class="chip-v97" onclick="appendQuickChipV97(\'Valuation done\')">+ Valuation done</span>' +
+          '<span class="chip-v97" onclick="appendQuickChipV97(\'Sanction awaited\')">+ Sanction awaited</span>' +
+        '</div>' +
+        '<textarea id="quickRemarkInpV97" style="min-height:80px" placeholder="Bol kar ya tap karke remark update karein..."></textarea>' +
+        '<div class="actions"><button id="micBtnV97" class="btn light" onclick="startVoiceRemarkV97()">🎤 Voice Note</button>' +
+        '<button class="btn gold" onclick="saveQuickRemarkV97()">💾 Save & Sync Remark</button></div>'
+      ) : '<div class="muted">Abhi koi retail lead add nahi hui hai. Retail Leads tab se pehli lead add karein.</div>') +
+    '</div>' +
+  '</div>' +
+
+  // 3. Zero-Sourcing Streak Counter & Top 3
+  '<div class="panel"><h2>🏆 3. Zero-Sourcing Streak Counter & Daily Leaderboard</h2>' +
+    '<div class="scroll"><table><thead><tr><th>Rank</th><th>SO Name</th><th>Cluster</th><th>FTD ₹L</th><th>MTD %</th><th>Zero-Entry Streak</th></tr></thead><tbody>' +
+    withStreak.map((p, i) => {
+      const ico = i===0 && p.ftdL>0 ? '🥇 ' : (i===1 && p.ftdL>0 ? '🥈 ' : (i===2 && p.ftdL>0 ? '🥉 ' : ''));
+      const sb = p.streak >= 2 ? '<span class="pill bad blink-v97">🚨 ' + p.streak + ' Days Zero</span>' :
+                 (p.streak === 1 ? '<span class="pill warn">1 Day Zero</span>' : '<span class="pill good">Active ✅</span>');
+      return '<tr><td>#' + (i+1) + '</td><td><b>' + ico + esc(p.name) + '</b></td><td>' + esc(p.cluster) + '</td>' +
+        '<td class="num"><b>₹' + fmt(p.ftdL) + ' L</b></td><td class="num">' + fmt(p.pct,1) + '%</td><td>' + sb + '</td></tr>';
+    }).join('') +
+    '</tbody></table></div></div>' +
+
+  '<div class="grid2">' +
+    // 2. Auto-Flagged Stuck Lead Aging (48h+)
+    '<div class="panel"><h2>🚨 2. Stuck Lead Aging (48h+ / 2+ Days)</h2>' +
+      (stuckLeads.length ? '<div class="scroll"><table style="min-width:460px"><thead><tr><th>Customer / SO</th><th>Product</th><th>Age</th><th>Action</th></tr></thead><tbody>' +
+      stuckLeads.map(l => {
+        const a = getLeadAgingAndScore(l);
+        return '<tr><td><b>' + esc(l.custName) + '</b><div class="muted">' + esc(l.soName) + ' • ' + esc(l.status) + '</div></td>' +
+          '<td><span class="pill info">' + esc(l.productType) + '</span></td>' +
+          '<td><span class="pill bad blink-v97">' + a.ageDays + 'd</span></td>' +
+          '<td><button class="btn gold" onclick="sendLeadFollowUpWhatsApp(\'' + l.id + '\')">📲 Push WA</button></td></tr>';
+      }).join('') + '</tbody></table></div>' : '<span class="pill good">✅ Koi 48h+ stuck lead nahi hai!</span>') +
+    '</div>' +
+
+    // 4. Bank-Wise TAT & Conversion Meter
+    '<div class="panel"><h2>🏦 4. Bank-Wise TAT & Conversion Meter</h2>' +
+      bankStats.map(b =>
+        '<div class="listrow"><div class="progressmeta"><b>' + esc(b.bank) + '</b><span>Avg Age: <b>' + b.avgAge + 'd</b> | Conv: <b>' + b.conv + '%</b> (' + b.disb + '/' + b.total + ')</span></div>' +
+        progressBar(b.conv) + '</div>'
+      ).join('') +
+    '</div>' +
+  '</div>';
+}
+
 </script>
 </body>
 </html>

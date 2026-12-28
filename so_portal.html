@@ -223,7 +223,14 @@ html[data-so-uimode="mobile"] input, html[data-so-uimode="mobile"] select{font-s
           <option value="Rejected / Dropped">Rejected / Dropped</option>
         </select>
       </div>
-      <div class="field"><label>11. Call Remark / Feedback</label><input id="rlRemark" placeholder="Customer meeting / doc status"></div>
+      <div class="field"><label>11. Call Remark / Feedback</label>
+        <div style="display:flex;gap:6px"><input id="rlRemark" placeholder="Customer meeting / doc status" style="flex:1"><button type="button" class="btn light" id="soMicBtn" onclick="startSoVoiceRemark()">🎤</button></div>
+        <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px">
+          <button type="button" class="btn light" style="padding:3px 7px;font-size:10px" onclick="addSoRemarkChip('Docs collected')">+ Docs collected</button>
+          <button type="button" class="btn light" style="padding:3px 7px;font-size:10px" onclick="addSoRemarkChip('Customer not picking')">+ Not picking</button>
+          <button type="button" class="btn light" style="padding:3px 7px;font-size:10px" onclick="addSoRemarkChip('Valuation done')">+ Valuation done</button>
+        </div>
+      </div>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
       <button id="saveRlBtn" class="btn gold" onclick="saveRetailLeadFromSo()">+ Save & Sync Retail Lead</button>
@@ -1128,6 +1135,28 @@ try {
     renderSo();
   } catch(e2){}
 }
+
+function addSoRemarkChip(txt){
+  const el = document.getElementById('rlRemark');
+  if (el) el.value = el.value ? (el.value + ' | ' + txt) : txt;
+}
+function startSoVoiceRemark(){
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR){ alert('Voice input is not supported in this browser.'); return; }
+  const rec = new SR();
+  rec.lang = 'en-IN';
+  const btn = document.getElementById('soMicBtn');
+  if (btn) btn.textContent = '🔴';
+  rec.onresult = (e) => {
+    const t = e.results[0][0].transcript;
+    const el = document.getElementById('rlRemark');
+    if (el) el.value = el.value ? (el.value + ' ' + t) : t;
+  };
+  rec.onend = () => { if (btn) btn.textContent = '🎤'; };
+  rec.onerror = () => { if (btn) btn.textContent = '🎤'; };
+  rec.start();
+}
+
 </script>
 </body>
 </html>

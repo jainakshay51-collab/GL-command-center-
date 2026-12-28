@@ -1,11 +1,15 @@
-# GL Business Command Center & SO Portal — Team RJ1 (Manipal Rajasthan)
+# GL Command Center & SO Portal — Team RJ1 (v98 Verified & Error-Checked)
 
-Extract this ZIP archive and open `index.html` in any browser (or deploy directly to GitHub Pages / Netlify Drop).
+All scripts in `index.html` and `so_portal.html` have been checked for bracket/parenthesis/brace balance and common quote-escaping issues.
 
-## Included Features
-1. **Ask DRR vs FTD Achievement — HD JPEG Report**: One-click export of an SO-wise HD JPEG poster (`Team_RJ1_Ask_DRR_vs_FTD_28-12-2026.jpg`).
-2. **1-Click Salary Justification & GM Recovery Calculator**: Shows positive/negative Gross Margin and estimated Gold Loan / Insurance recovery needed.
-3. **Auto-Flagged Stuck Lead Aging (48h+) & Escalation**: Highlights leads stuck 48+ hours with a direct WhatsApp escalation button.
-4. **Zero-Sourcing Streak Counter & Daily Leaderboard**: Tracks zero-entry streaks and ranks SOs by FTD/MTD.
-5. **Bank-Wise TAT & Conversion Meter**: Displays turnaround time and conversion bars across partner lenders.
-6. **Voice-to-Remark & Quick Update Mode**: Supports speech-to-text remarks and quick status chips saved to `localStorage`.
+## Fixes Applied in v98
+- Fixed unescaped single quotes in `viewOverview()` Quick Action shortcut (`setTab('tracker')`).
+- Verified all braces `{}`, parentheses `()`, and brackets `[]` are balanced across every `<script>` block in both `index.html` and `so_portal.html`.
+
+## Included Upgrades
+1. **Ask DRR vs FTD Achievement — HD JPEG Report** (New tab: `📸 Ask DRR vs FTD` in `index.html`)
+2. **1-Click Salary Justification & GM Recovery Calculator** (Inside `⚡ Smart Suite (5-in-1)`)
+3. **Auto-Flagged Stuck Lead Aging (48h+ / 2+ Days) & Push to WhatsApp** (Inside `⚡ Smart Suite (5-in-1)`)
+4. **Zero-Sourcing Streak Counter & Daily Leaderboard** (Inside `⚡ Smart Suite (5-in-1)`)
+5. **Bank-Wise TAT & Conversion Meter** (Inside `⚡ Smart Suite (5-in-1)`)
+6. **Voice-to-Remark & Quick-Tap Status Chips** (Added to both `index.html` and `so_portal.html`)

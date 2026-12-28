@@ -469,14 +469,14 @@ html[data-uimode="mobile"] #mobileBottomNav{
 .kpi.clickable:hover{transform:translateY(-2px);border-color:var(--gold);box-shadow:0 10px 24px rgba(20,39,71,.12)}
 .kpi-tap-hint{font-size:9px;color:var(--blue);font-weight:800;margin-top:3px;display:inline-block}
 
-@keyframes pulseBlinkV99 { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.5;transform:scale(1.03)} }
-.blink-v99 { animation: pulseBlinkV99 1.3s infinite; }
-.chip-v99 {
+@keyframes pulseBlinkV100 { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.5;transform:scale(1.03)} }
+.blink-v100 { animation: pulseBlinkV100 1.3s infinite; }
+.chip-v100 {
   display:inline-block;background:#eef3fa;border:1px solid #cbd7e5;color:#12253f;
   padding:5px 10px;border-radius:999px;font-size:11.5px;font-weight:750;cursor:pointer;
   margin:3px 4px 3px 0;
 }
-.chip-v99:hover { background:#e0ae4a;color:#1a2740;border-color:#e0ae4a; }
+.chip-v100:hover { background:#e0ae4a;color:#1a2740;border-color:#e0ae4a; }
 
 </style>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
@@ -3954,8 +3954,8 @@ const TABS = [
 const VIEWS = {
   commitment: viewDailyCommitment,
   checkins_wa: viewDailyCheckIns,
-  smart_suite: viewSmartSuiteV99,
-  drr_vs_ftd: viewAskDrrVsFtdV99,
+  smart_suite: viewSmartSuiteV100,
+  drr_vs_ftd: viewAskDrrVsFtdV100,
   ai: viewAIHub,
   mitra: viewGLMitra,
   league: viewPremierLeague,
@@ -3991,8 +3991,8 @@ const VIEWS = {
 };
 
 
-/* ================= V99 CLEAN UPGRADES: ASK DRR vs FTD HD JPEG + 5-IN-1 SMART SUITE ================= */
-function getZeroSourcingStreakV99(soId){
+/* ================= V100 CLEAN UPGRADES: ASK DRR vs FTD HD JPEG + 5-IN-1 SMART SUITE ================= */
+function getZeroSourcingStreakV100(soId){
   let streak = 0;
   const curDay = Number(state.asOf.slice(-2));
   for (let d = curDay; d >= 1; d--){
@@ -4009,7 +4009,7 @@ function getZeroSourcingStreakV99(soId){
   return streak;
 }
 
-function renderAskDrrVsFtdCanvasV99(){
+function renderAskDrrVsFtdCanvasV100(){
   const rs = rows().filter(p => p.status !== 'Exit').sort((a,b) => b.ftdL - a.ftdL || b.pct - a.pct);
   const wdTotal = Math.max(1, num(state.workingDays));
   const remDays = remaining();
@@ -4231,12 +4231,12 @@ function renderAskDrrVsFtdCanvasV99(){
   return canvas;
 }
 
-function generateAskDrrVsFtdJpegV99(autoDownload){
+function generateAskDrrVsFtdJpegV100(autoDownload){
   if (autoDownload === undefined) autoDownload = true;
-  const canvas = renderAskDrrVsFtdCanvasV99();
+  const canvas = renderAskDrrVsFtdCanvasV100();
   const dataUrl = canvas.toDataURL('image/jpeg', 0.96);
-  const w = document.getElementById('drrVsFtdPreviewWrapV99');
-  const im = document.getElementById('drrVsFtdPreviewImgV99');
+  const w = document.getElementById('drrVsFtdPreviewWrapV100');
+  const im = document.getElementById('drrVsFtdPreviewImgV100');
   if (w && im){ im.src = dataUrl; w.style.display = 'block'; }
   if (autoDownload){
     const a = document.createElement('a');
@@ -4251,10 +4251,10 @@ function generateAskDrrVsFtdJpegV99(autoDownload){
   }
 }
 
-async function shareAskDrrVsFtdJpegNativeV99(){
-  const canvas = renderAskDrrVsFtdCanvasV99();
+async function shareAskDrrVsFtdJpegNativeV100(){
+  const canvas = renderAskDrrVsFtdCanvasV100();
   canvas.toBlob(async blob => {
-    if (!blob){ generateAskDrrVsFtdJpegV99(true); return; }
+    if (!blob){ generateAskDrrVsFtdJpegV100(true); return; }
     const file = new File([blob], 'Team_RJ1_Ask_DRR_vs_FTD_' + state.asOf + '.jpg', { type: 'image/jpeg' });
     if (navigator.canShare && navigator.canShare({ files: [file] })){
       try {
@@ -4267,12 +4267,12 @@ async function shareAskDrrVsFtdJpegNativeV99(){
         return;
       } catch(e){}
     }
-    generateAskDrrVsFtdJpegV99(true);
+    generateAskDrrVsFtdJpegV100(true);
     toast('HD JPEG saved — attach in WhatsApp!');
   }, 'image/jpeg', 0.96);
 }
 
-function viewAskDrrVsFtdV99(){
+function viewAskDrrVsFtdV100(){
   const rs = rows().filter(p => p.status !== 'Exit').sort((a,b) => b.ftdL - a.ftdL || b.pct - a.pct);
   const remDays = remaining();
   return "<div class='panel' style='border-left:4px solid var(--gold)'>" +
@@ -4280,12 +4280,12 @@ function viewAskDrrVsFtdV99(){
       "<span class='pill gold'>" + state.asOf + " • " + remDays + " Days Left</span></div>" +
     "<div class='note' style='margin-bottom:12px'>1-click high-resolution (2640px wide) <b>HD JPEG poster</b> comparing every SO's live <b>Ask DRR</b> against today's <b>FTD Achievement</b> with color-coded status badges (<b>ON TRACK / BELOW DRR / ZERO FTD</b>).</div>" +
     "<div class='actions'>" +
-      "<button class='btn gold' onclick='generateAskDrrVsFtdJpegV99(true)'>📸 Download HD JPEG Poster</button>" +
-      "<button class='btn' onclick='shareAskDrrVsFtdJpegNativeV99()'>📲 Share on WhatsApp</button>" +
-      "<button class='btn light' onclick='generateAskDrrVsFtdJpegV99(false)'>👁️ Preview Poster</button>" +
+      "<button class='btn gold' onclick='generateAskDrrVsFtdJpegV100(true)'>📸 Download HD JPEG Poster</button>" +
+      "<button class='btn' onclick='shareAskDrrVsFtdJpegNativeV100()'>📲 Share on WhatsApp</button>" +
+      "<button class='btn light' onclick='generateAskDrrVsFtdJpegV100(false)'>👁️ Preview Poster</button>" +
     "</div>" +
-    "<div id='drrVsFtdPreviewWrapV99' style='display:none;margin-top:12px;background:#0f172a;padding:12px;border-radius:12px;text-align:center'>" +
-      "<img id='drrVsFtdPreviewImgV99' alt='Ask DRR vs FTD HD JPEG' style='max-width:100%;height:auto;border-radius:8px'>" +
+    "<div id='drrVsFtdPreviewWrapV100' style='display:none;margin-top:12px;background:#0f172a;padding:12px;border-radius:12px;text-align:center'>" +
+      "<img id='drrVsFtdPreviewImgV100' alt='Ask DRR vs FTD HD JPEG' style='max-width:100%;height:auto;border-radius:8px'>" +
     "</div>" +
   "</div>" +
   "<div class='panel'><h2>📊 Live SO-Wise Ask DRR vs FTD Table</h2>" +
@@ -4313,16 +4313,16 @@ function viewAskDrrVsFtdV99(){
     "</tbody></table></div></div>";
 }
 
-function startVoiceRemarkV99(){
+function startVoiceRemarkV100(){
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR){ toast("Speech recognition not supported in this browser — use Quick Chips"); return; }
   const rec = new SR();
   rec.lang = "en-IN";
-  const btn = document.getElementById("micBtnV99");
+  const btn = document.getElementById("micBtnV100");
   if (btn) btn.textContent = "🔴 Listening...";
   rec.onresult = (ev) => {
     const t = ev.results[0][0].transcript;
-    const inp = document.getElementById("quickRemarkInpV99");
+    const inp = document.getElementById("quickRemarkInpV100");
     if (inp) inp.value = inp.value ? (inp.value + " " + t) : t;
   };
   rec.onend = () => { if (btn) btn.textContent = "🎤 Voice Note"; };
@@ -4330,23 +4330,23 @@ function startVoiceRemarkV99(){
   rec.start();
 }
 
-function appendQuickChipV99(text){
-  const inp = document.getElementById("quickRemarkInpV99");
+function appendQuickChipV100(text){
+  const inp = document.getElementById("quickRemarkInpV100");
   if (inp) inp.value = inp.value ? (inp.value + " | " + text) : text;
 }
 
-function saveQuickRemarkV99(){
-  const sel = document.getElementById("quickLeadSelV99");
-  const inp = document.getElementById("quickRemarkInpV99");
+function saveQuickRemarkV100(){
+  const sel = document.getElementById("quickLeadSelV100");
+  const inp = document.getElementById("quickRemarkInpV100");
   if (!sel || !sel.value){ toast("Select a retail lead first"); return; }
   updateRetailLeadField(sel.value, "remark", inp ? inp.value.trim() : "");
 }
 
-function viewSmartSuiteV99(){
+function viewSmartSuiteV100(){
   const activeRs = rows().filter(p => p.status !== 'Exit');
   const leads = state.retailLeadsList || [];
   const stuckLeads = leads.filter(l => getLeadAgingAndScore(l).isStuck);
-  const withStreak = activeRs.map(p => ({ ...p, streak: getZeroSourcingStreakV99(p.id) }))
+  const withStreak = activeRs.map(p => ({ ...p, streak: getZeroSourcingStreakV100(p.id) }))
     .sort((a,b) => b.ftdL - a.ftdL || b.pct - a.pct);
 
   const bankStats = PARTNER_BANKS.map(b => {
@@ -4379,16 +4379,16 @@ function viewSmartSuiteV99(){
     "<div class='panel'><h2>🎙️ 5. Voice-to-Remark & Quick Update</h2>" +
       (leads.length ? (
         "<div class='field'><label>Select Active Retail Lead</label>" +
-        "<select id='quickLeadSelV99'>" + leads.slice().reverse().map(l => "<option value='" + l.id + "'>" + esc(l.custName) + " — " + esc(l.soName) + " (" + esc(l.productType) + ")</option>").join("") + "</select></div>" +
+        "<select id='quickLeadSelV100'>" + leads.slice().reverse().map(l => "<option value='" + l.id + "'>" + esc(l.custName) + " — " + esc(l.soName) + " (" + esc(l.productType) + ")</option>").join("") + "</select></div>" +
         "<div style='margin:6px 0'>" +
-          "<span class='chip-v99' onclick="appendQuickChipV99('Docs collected')">+ Docs collected</span>" +
-          "<span class='chip-v99' onclick="appendQuickChipV99('Customer not picking')">+ Not picking</span>" +
-          "<span class='chip-v99' onclick="appendQuickChipV99('Valuation done')">+ Valuation done</span>" +
-          "<span class='chip-v99' onclick="appendQuickChipV99('Sanction awaited')">+ Sanction awaited</span>" +
+          "<span class='chip-v100' onclick="appendQuickChipV100('Docs collected')">+ Docs collected</span>" +
+          "<span class='chip-v100' onclick="appendQuickChipV100('Customer not picking')">+ Not picking</span>" +
+          "<span class='chip-v100' onclick="appendQuickChipV100('Valuation done')">+ Valuation done</span>" +
+          "<span class='chip-v100' onclick="appendQuickChipV100('Sanction awaited')">+ Sanction awaited</span>" +
         "</div>" +
-        "<textarea id='quickRemarkInpV99' style='min-height:80px' placeholder='Bol kar ya tap karke remark update karein...'></textarea>" +
-        "<div class='actions'><button id='micBtnV99' class='btn light' onclick='startVoiceRemarkV99()'>🎤 Voice Note</button>" +
-        "<button class='btn gold' onclick='saveQuickRemarkV99()'>💾 Save & Sync Remark</button></div>"
+        "<textarea id='quickRemarkInpV100' style='min-height:80px' placeholder='Bol kar ya tap karke remark update karein...'></textarea>" +
+        "<div class='actions'><button id='micBtnV100' class='btn light' onclick='startVoiceRemarkV100()'>🎤 Voice Note</button>" +
+        "<button class='btn gold' onclick='saveQuickRemarkV100()'>💾 Save & Sync Remark</button></div>"
       ) : "<div class='muted'>Abhi koi retail lead add nahi hui hai. Retail Leads tab se pehli lead add karein.</div>") +
     "</div>" +
   "</div>" +
@@ -4397,7 +4397,7 @@ function viewSmartSuiteV99(){
     "<div class='scroll'><table><thead><tr><th>Rank</th><th>SO Name</th><th>Cluster</th><th>FTD ₹L</th><th>MTD %</th><th>Zero-Entry Streak</th></tr></thead><tbody>" +
     withStreak.map((p, i) => {
       const ico = i===0 && p.ftdL>0 ? "🥇 " : (i===1 && p.ftdL>0 ? "🥈 " : (i===2 && p.ftdL>0 ? "🥉 " : ""));
-      const sb = p.streak >= 2 ? "<span class='pill bad blink-v99'>🚨 " + p.streak + " Days Zero</span>" :
+      const sb = p.streak >= 2 ? "<span class='pill bad blink-v100'>🚨 " + p.streak + " Days Zero</span>" :
                  (p.streak === 1 ? "<span class='pill warn'>1 Day Zero</span>" : "<span class='pill good'>Active ✅</span>");
       return "<tr><td>#" + (i+1) + "</td><td><b>" + ico + esc(p.name) + "</b></td><td>" + esc(p.cluster) + "</td>" +
         "<td class='num'><b>₹" + fmt(p.ftdL) + " L</b></td><td class='num'>" + fmt(p.pct,1) + "%</td><td>" + sb + "</td></tr>";
@@ -4411,7 +4411,7 @@ function viewSmartSuiteV99(){
         const a = getLeadAgingAndScore(l);
         return "<tr><td><b>" + esc(l.custName) + "</b><div class='muted'>" + esc(l.soName) + " • " + esc(l.status) + "</div></td>" +
           "<td><span class='pill info'>" + esc(l.productType) + "</span></td>" +
-          "<td><span class='pill bad blink-v99'>" + a.ageDays + "d</span></td>" +
+          "<td><span class='pill bad blink-v100'>" + a.ageDays + "d</span></td>" +
           "<td><button class='btn gold' onclick="sendLeadFollowUpWhatsApp('" + l.id + "')">📲 Push WA</button></td></tr>";
       }).join("") + "</tbody></table></div>" : "<span class='pill good'>✅ Koi 48h+ stuck lead nahi hai!</span>") +
     "</div>" +

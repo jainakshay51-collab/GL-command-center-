@@ -1,6 +1,6 @@
-# GL Command Center & SO Portal — Team RJ1 (v99 Clean Build)
+# GL Command Center & SO Portal — Team RJ1 (v100)
 
-Built cleanly from the original `index.html` and `so_portal.html` without introducing quote-escaping errors or modifying the service worker script block.
+Extract all files (`index.html`, `so_portal.html`, `sw.js`, `README.md`) to your repository root (`GL-command-center-`) and overwrite existing files.
 
 ## Included Upgrades
 1. **Ask DRR vs FTD Achievement — HD JPEG Report** (`📸 Ask DRR vs FTD` tab)

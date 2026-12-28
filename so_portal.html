@@ -1137,23 +1137,23 @@ try {
 }
 
 function addSoRemarkChip(txt){
-  const el = document.getElementById('rlRemark');
-  if (el) el.value = el.value ? (el.value + ' | ' + txt) : txt;
+  const el = document.getElementById("rlRemark");
+  if (el) el.value = el.value ? (el.value + " | " + txt) : txt;
 }
 function startSoVoiceRemark(){
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR){ alert('Voice input is not supported in this browser.'); return; }
+  if (!SR){ alert("Voice input is not supported in this browser."); return; }
   const rec = new SR();
-  rec.lang = 'en-IN';
-  const btn = document.getElementById('soMicBtn');
-  if (btn) btn.textContent = '🔴';
+  rec.lang = "en-IN";
+  const btn = document.getElementById("soMicBtn");
+  if (btn) btn.textContent = "🔴";
   rec.onresult = (e) => {
     const t = e.results[0][0].transcript;
-    const el = document.getElementById('rlRemark');
-    if (el) el.value = el.value ? (el.value + ' ' + t) : t;
+    const el = document.getElementById("rlRemark");
+    if (el) el.value = el.value ? (el.value + " " + t) : t;
   };
-  rec.onend = () => { if (btn) btn.textContent = '🎤'; };
-  rec.onerror = () => { if (btn) btn.textContent = '🎤'; };
+  rec.onend = () => { if (btn) btn.textContent = "🎤"; };
+  rec.onerror = () => { if (btn) btn.textContent = "🎤"; };
   rec.start();
 }
 

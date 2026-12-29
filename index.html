@@ -490,7 +490,7 @@ html[data-uimode="mobile"] #mobileBottomNav{
     <div>
       <div class="brand">Manipal • Rajasthan</div>
       <div class="headline">GL Business Command Center</div>
-      <div class="sub" id="headerSubtitle">November 2026 • SO-wise Performance Intelligence • v103 Verified Live Build + Ask DRR vs FTD HD JPEG + 5-in-1 Smart Suite</div>
+      <div class="sub" id="headerSubtitle">November 2026 • SO-wise Performance Intelligence • v104 Clean Build (No Daily Reminders + Permanent SO Delete Fix)</div>
     </div>
     <div class="header-actions">
       <button class="mode-btn" id="uiModeToggleBtn" onclick="toggleUiMode()" title="Switch between Desktop Mode & Mobile Mode">📱 Mobile Mode</button>
@@ -727,8 +727,10 @@ function migrate(s){
     "2026-11-29": "Sunday"
   };
   s.people = (s.people || []).map(p => ({...p, target: num(p.target), baseTarget: p.baseTarget !== undefined ? num(p.baseTarget) : Math.round(num(p.target)*0.5), baseL: num(p.baseL), baseC: num(p.baseC), status: p.status || 'Active'}));
+  s.deletedSoIds = Array.isArray(s.deletedSoIds) ? s.deletedSoIds : [];
   INITIAL.forEach(initP => {
-    if (!s.people.some(x => String(x.id) === String(initP.id) || (x.name && x.name.trim().toLowerCase() === initP.name.trim().toLowerCase()))) {
+    const isDeleted = s.deletedSoIds.includes(String(initP.id));
+    if (!isDeleted && !s.people.some(x => String(x.id) === String(initP.id) || (x.name && x.name.trim().toLowerCase() === initP.name.trim().toLowerCase()))) {
       s.people.push({ ...clone(initP), baseTarget: initP.baseTarget !== undefined ? num(initP.baseTarget) : Math.round(num(initP.target)*0.5), status: 'Active' });
     }
   });
@@ -1585,11 +1587,17 @@ function addSO(){
 function removeSO(id){
   const p = state.people.find(x => String(x.id) === String(id));
   if (!p) return;
-  if (!confirm('Delete ' + p.name + ' and all their data from reports?\nExport a backup first.')) return;
-  state.people = state.people.filter(x => x.id !== id);
-  state.teamTarget = state.people.reduce((acc, x) => acc + num(x.target), 0);
-  pushHistory('SO removed', p.name);
-  persist(); render(); toast('SO removed');
+  if (!confirm('Permanently delete ' + p.name + ' from database & all reports?\nExport a JSON backup first.')) return;
+  state.deletedSoIds = Array.isArray(state.deletedSoIds) ? state.deletedSoIds : [];
+  if (!state.deletedSoIds.includes(String(id))) state.deletedSoIds.push(String(id));
+  state.people = state.people.filter(x => String(x.id) !== String(id));
+  Object.keys(state.daily || {}).forEach(dt => { if (state.daily[dt]) delete state.daily[dt][id]; });
+  Object.keys(state.commitments || {}).forEach(dt => { if (state.commitments[dt]) delete state.commitments[dt][id]; });
+  Object.keys((state.insurance && state.insurance.daily) || {}).forEach(dt => { if (state.insurance.daily[dt]) delete state.insurance.daily[dt][id]; });
+  Object.keys(state.manualAttendance || {}).forEach(dt => { if (state.manualAttendance[dt]) delete state.manualAttendance[dt][id]; });
+  state.teamTarget = state.people.filter(x => x.status !== 'Exit').reduce((acc, x) => acc + num(x.target), 0);
+  pushHistory('SO permanently deleted', p.name);
+  persist(); render(); toast(p.name + ' permanently removed from database');
 }
 function clearHistory(){
   if (!confirm('Clear change history only? GL data will remain unchanged.')) return;
@@ -2476,7 +2484,7 @@ function viewOverview(){
         '<div class="actions"><button class="btn light" onclick="setTab(\'projection\')">Open Projection →</button></div>' +
       '</div>' +
     '</div>' +
-    '<div class="panel" style="border-left:4px solid var(--blue)"><div class="flex between"><div><b>⚡ Quick Action Shortcuts (v87)</b><div class="muted">1-click access to Daily Hinglish WhatsApp Check-Ins, Zero-Sourcing Alert & SO Tracker</div></div><div class="flex"><button class="btn gold" onclick="setTab(\'checkins_wa\')">📲 Daily WhatsApp Check-In</button><button class="btn light" onclick="setTab(\'alerts\')">🚨 Zero & Low DRR</button><button class="btn light" onclick="setTab(\'tracker\')">⚡ SO Tracker</button></div></div></div><div class="panel"><h2>📈 Daily Disbursement Trend</h2>' + trendChart() + '</div>' +
+    '<div class="panel" style="border-left:4px solid var(--blue)"><div class="flex between"><div><b>⚡ Quick Action Shortcuts (v87)</b><div class="muted">1-click access to Daily Hinglish WhatsApp Check-Ins, Zero-Sourcing Alert & SO Tracker</div></div><div class="flex"><button class="btn light" onclick="setTab(\'alerts\')">🚨 Zero & Low DRR</button><button class="btn light" onclick="setTab(\'tracker\')">⚡ SO Tracker</button></div></div></div><div class="panel"><h2>📈 Daily Disbursement Trend</h2>' + trendChart() + '</div>' +
     '<div class="grid2">' +
       '<div class="panel"><h2>🏆 Top 5 — Achievement</h2>' +
         ranked.slice(0,5).map((p,i) =>
@@ -3914,7 +3922,6 @@ function viewDailyCheckIns(){
 
 const TABS = [
   ['commitment',  '🌅 Daily Commitment'],
-  ['checkins_wa', '📲 Daily Check-Ins'],
   ['smart_suite', '⚡ Smart Suite (5-in-1)'],
   ['drr_vs_ftd', '📸 Ask DRR vs FTD'],
   ['ai', '🤖 AI Hub'],
@@ -3953,7 +3960,6 @@ const TABS = [
 
 const VIEWS = {
   commitment: viewDailyCommitment,
-  checkins_wa: viewDailyCheckIns,
   smart_suite: viewSmartSuiteV101,
   drr_vs_ftd: viewAskDrrVsFtdV101,
   ai: viewAIHub,
@@ -5750,6 +5756,7 @@ async function pushMasterToCloud(silent = true){
         teamTarget: state.teamTarget,
         workingDays: state.workingDays,
         people: state.people,
+        deletedSoIds: state.deletedSoIds || [],
         daily: state.daily,
         insurance: state.insurance,
         holidays: state.holidays,

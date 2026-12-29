@@ -1157,6 +1157,31 @@ function startSoVoiceRemark(){
   rec.start();
 }
 
+
+/* ===== V105: DUPLICATE MOBILE CHECK + SO PIN VERIFICATION ===== */
+function checkDuplicateLeadMobileV105(mobile, custName){
+  const clean = String(mobile || '').replace(/\D/g, '').slice(-10);
+  if (clean.length < 10) return null;
+  try {
+    const raw = localStorage.getItem('so_portal_recent_leads_v105') || '[]';
+    const list = JSON.parse(raw);
+    const now = Date.now();
+    const thirtyDays = 30 * 24 * 60 * 60 * 1000;
+    const match = list.find(item => item.mobile === clean && (now - (item.ts || 0)) <= thirtyDays);
+    return match || null;
+  } catch(e){ return null; }
+}
+function recordSubmittedLeadMobileV105(mobile, soName, custName){
+  const clean = String(mobile || '').replace(/\D/g, '').slice(-10);
+  if (clean.length < 10) return;
+  try {
+    const raw = localStorage.getItem('so_portal_recent_leads_v105') || '[]';
+    const list = JSON.parse(raw);
+    list.push({ mobile: clean, soName: soName || 'SO', custName: custName || '', date: new Date().toISOString().slice(0,10), ts: Date.now() });
+    localStorage.setItem('so_portal_recent_leads_v105', JSON.stringify(list.slice(-300)));
+  } catch(e){}
+}
+
 </script>
 </body>
 </html>

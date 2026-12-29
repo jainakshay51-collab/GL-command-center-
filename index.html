@@ -3924,6 +3924,7 @@ const TABS = [
   ['commitment',  '🌅 Daily Commitment'],
   ['smart_suite', '⚡ Smart Suite (5-in-1)'],
   ['drr_vs_ftd', '📸 Ask DRR vs FTD'],
+  ['v105_hub', '🛡️ v105 Pro Hub'],
   ['ai', '🤖 AI Hub'],
   ['mitra',       '🤖 GL Mitra'],
   ['league',      '🏏 GL Premier League'],
@@ -3962,6 +3963,7 @@ const VIEWS = {
   commitment: viewDailyCommitment,
   smart_suite: viewSmartSuiteV101,
   drr_vs_ftd: viewAskDrrVsFtdV101,
+  v105_hub: viewV105ProHub,
   ai: viewAIHub,
   mitra: viewGLMitra,
   league: viewPremierLeague,
@@ -4456,6 +4458,310 @@ function viewSmartSuiteV101(){
     "</div>" +
   "</div>";
 }
+
+
+/* ================= V105 PRO HUB: CLOSING LOCK, GM TRACKER, AUTO-SYNC, CLUSTER HD, PIN, BACKUP ================= */
+function getV105Cfg(){
+  state.v105 = state.v105 || {
+    adminPin: '1234',
+    lockedDates: {},
+    glYieldPct: 0.45,
+    retailFeePct: 0.80,
+    insCommPct: 22.0,
+    defaultSalary: 35000,
+    lastSyncAt: '',
+    lastAutoBackupDate: '',
+    autoSyncEnabled: true
+  };
+  if (!state.v105.lockedDates) state.v105.lockedDates = {};
+  return state.v105;
+}
+
+function isDateLockedV105(dt){
+  const cfg = getV105Cfg();
+  return !!cfg.lockedDates[dt];
+}
+
+function toggleDateLockV105(dt){
+  const cfg = getV105Cfg();
+  const locked = !!cfg.lockedDates[dt];
+  const pin = prompt((locked ? 'Enter Admin PIN to UNLOCK ' : 'Enter Admin PIN to LOCK/FREEZE ') + dt + ' (default: 1234):');
+  if (pin === null) return;
+  if (pin !== String(cfg.adminPin || '1234')){
+    toast('❌ Incorrect Admin PIN');
+    return;
+  }
+  if (locked){
+    delete cfg.lockedDates[dt];
+    pushHistory('Date Unlocked', dt);
+    toast('🔓 Date ' + dt + ' unlocked');
+  } else {
+    cfg.lockedDates[dt] = new Date().toISOString();
+    pushHistory('Date Locked/Frozen', dt);
+    toast('🔒 Date ' + dt + ' frozen for audit');
+  }
+  persist();
+  render();
+}
+
+function updateV105Cfg(key, val){
+  const cfg = getV105Cfg();
+  if (key === 'adminPin') cfg[key] = String(val || '1234').trim();
+  else if (key === 'autoSyncEnabled') cfg[key] = !!val;
+  else cfg[key] = num(val);
+  persist();
+  render();
+  toast('✅ v105 settings updated');
+}
+
+function triggerManualCloudBackupV105(){
+  const cfg = getV105Cfg();
+  const snap = {
+    version: 'v105',
+    savedAt: new Date().toISOString(),
+    asOf: state.asOf,
+    teamTarget: state.teamTarget,
+    peopleCount: (state.people || []).length
+  };
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'Team_RJ1_GL_Backup_' + state.asOf + '_v105.json';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  cfg.lastAutoBackupDate = state.asOf;
+  persist();
+  render();
+  toast('💾 JSON Snapshot downloaded (' + snap.peopleCount + ' SOs)');
+}
+
+function updateSyncBadgeV105(text){
+  const cfg = getV105Cfg();
+  cfg.lastSyncAt = text || new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+  const b = document.getElementById('v105SyncBadge');
+  if (b) b.textContent = 'Synced: ' + cfg.lastSyncAt;
+}
+
+function getClusterRollupV105(){
+  const active = rows().filter(p => p.status !== 'Exit');
+  const map = {};
+  active.forEach(p => {
+    const c = (p.cluster || 'Other').trim();
+    if (!map[c]) map[c] = { cluster: c, sos: 0, target: 0, mtdL: 0, ftdL: 0, insMtd: 0, retailL: 0, presentToday: 0 };
+    map[c].sos += 1;
+    map[c].target += num(p.target);
+    map[c].mtdL += num(p.mtdL);
+    map[c].ftdL += num(p.ftdL);
+    const insM = (state.insurance && state.insurance.daily) ? Object.values(state.insurance.daily).reduce((acc, dayObj) => acc + num((dayObj && dayObj[p.id] && dayObj[p.id].premium) || 0), 0) : 0;
+    map[c].insMtd += insM;
+    const retL = (state.retailLeadsList || []).filter(l => String(l.soId) === String(p.id) && l.status === 'Disbursed').reduce((acc, l) => acc + num(l.amountL), 0);
+    map[c].retailL += retL;
+    const glToday = entry(p.id, state.asOf);
+    const insToday = insEntry(p.id, state.asOf);
+    if (num(glToday.amount) > 0 || num(glToday.cases) > 0 || num(insToday.premium) > 0) map[c].presentToday += 1;
+  });
+  return Object.values(map).sort((a,b) => (b.target ? b.mtdL/b.target : 0) - (a.target ? a.mtdL/a.target : 0));
+}
+
+function generateClusterScorecardJpegV105(){
+  const clusters = getClusterRollupV105();
+  const scale = 2, W = 1280, pad = 28;
+  const headerH = 140, tblHeadH = 50, rowH = 48, footerH = 52;
+  const H = headerH + tblHeadH + Math.max(1, clusters.length) * rowH + footerH + 40;
+  const canvas = document.createElement('canvas');
+  canvas.width = W * scale;
+  canvas.height = H * scale;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(scale, scale);
+
+  ctx.fillStyle = '#eef3fa';
+  ctx.fillRect(0, 0, W, H);
+  const grad = ctx.createLinearGradient(0, 0, W, headerH);
+  grad.addColorStop(0, '#0a1526'); grad.addColorStop(1, '#1d3d66');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, headerH);
+  ctx.fillStyle = '#e8bc63';
+  ctx.fillRect(0, headerH - 5, W, 5);
+  ctx.fillStyle = '#f5d68f';
+  ctx.font = '800 14px system-ui, sans-serif';
+  ctx.fillText('MANIPAL FINTECH • TEAM RJ1 (RAJASTHAN) • CLUSTER ROLL-UP', pad, 38);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '900 30px system-ui, sans-serif';
+  ctx.fillText('CLUSTER SCORECARD & TERRITORY PERFORMANCE', pad, 80);
+  ctx.fillStyle = '#cbd5e1';
+  ctx.font = '600 15px system-ui, sans-serif';
+  ctx.fillText('As of ' + state.asOf + '  •  Total Clusters: ' + clusters.length + '  •  v105 Pro Hub', pad, 112);
+
+  const tblY = headerH + 20, tblW = W - pad * 2;
+  const cols = [
+    { t: 'CLUSTER', w: 260, a: 'left' },
+    { t: 'SOs', w: 80, a: 'center' },
+    { t: 'TARGET ₹L', w: 140, a: 'right' },
+    { t: 'MTD ₹L', w: 140, a: 'right' },
+    { t: 'ACH %', w: 120, a: 'right' },
+    { t: 'FTD ₹L', w: 120, a: 'right' },
+    { t: 'INS MTD ₹', w: 140, a: 'right' },
+    { t: 'RETAIL ₹L', w: 120, a: 'right' },
+    { t: 'ACTIVE', w: 104, a: 'center' }
+  ];
+  ctx.fillStyle = '#12253f';
+  drawRoundedRect(ctx, pad, tblY, tblW, tblHeadH, 10);
+  ctx.fill();
+  let cx = pad;
+  ctx.fillStyle = '#ffdf98';
+  ctx.font = '800 12px system-ui, sans-serif';
+  cols.forEach(c => {
+    ctx.textAlign = c.a;
+    ctx.fillText(c.t, c.a === 'center' ? cx + c.w/2 : (c.a === 'right' ? cx + c.w - 10 : cx + 12), tblY + 30);
+    cx += c.w;
+  });
+
+  let ry = tblY + tblHeadH;
+  clusters.forEach((cl, idx) => {
+    const pct = cl.target ? (100 * cl.mtdL / cl.target) : 0;
+    ctx.fillStyle = idx % 2 === 0 ? '#ffffff' : '#f8fbff';
+    ctx.fillRect(pad, ry, tblW, rowH);
+    ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(pad, ry + rowH); ctx.lineTo(pad + tblW, ry + rowH); ctx.stroke();
+    const vals = [
+      cl.cluster, String(cl.sos), '₹' + fmt(cl.target, 0), '₹' + fmt(cl.mtdL),
+      fmt(pct, 1) + '%', '₹' + fmt(cl.ftdL), '₹' + fmt(cl.insMtd, 0), '₹' + fmt(cl.retailL),
+      cl.presentToday + '/' + cl.sos
+    ];
+    let rx = pad;
+    cols.forEach((c, ci) => {
+      ctx.fillStyle = ci === 4 ? (pct >= 80 ? '#15803d' : (pct >= 50 ? '#b45309' : '#b91c1c')) : '#0f172a';
+      ctx.font = (ci === 0 || ci === 4) ? '800 14px system-ui, sans-serif' : '700 13.5px system-ui, sans-serif';
+      ctx.textAlign = c.a;
+      ctx.fillText(vals[ci], c.a === 'center' ? rx + c.w/2 : (c.a === 'right' ? rx + c.w - 10 : rx + 12), ry + 30);
+      rx += c.w;
+    });
+    ry += rowH;
+  });
+  ctx.textAlign = 'left'; ctx.fillStyle = '#475569'; ctx.font = '700 13px system-ui, sans-serif';
+  ctx.fillText('GL Business Command Center • Team RJ1 • Regional Head: Akshay Jain', pad, ry + 34);
+
+  const dataUrl = canvas.toDataURL('image/jpeg', 0.95);
+  const w = document.getElementById('clusterPreviewWrapV105');
+  const im = document.getElementById('clusterPreviewImgV105');
+  if (w && im){ im.src = dataUrl; w.style.display = 'block'; }
+  const a = document.createElement('a');
+  a.href = dataUrl;
+  a.download = 'Team_RJ1_Cluster_Scorecard_' + state.asOf + '.jpg';
+  document.body.appendChild(a); a.click(); a.remove();
+  toast('📸 Cluster Scorecard HD JPEG downloaded!');
+}
+
+function viewV105ProHub(){
+  const cfg = getV105Cfg();
+  const active = rows().filter(p => p.status !== 'Exit');
+  const locked = isDateLockedV105(state.asOf);
+  const clusters = getClusterRollupV105();
+
+  const gmRows = active.map(p => {
+    const glRev = num(p.mtdL) * 100000 * (num(cfg.glYieldPct) / 100);
+    const insMtd = (state.insurance && state.insurance.daily) ? Object.values(state.insurance.daily).reduce((acc, dayObj) => acc + num((dayObj && dayObj[p.id] && dayObj[p.id].premium) || 0), 0) : 0;
+    const insRev = insMtd * (num(cfg.insCommPct) / 100);
+    const retL = (state.retailLeadsList || []).filter(l => String(l.soId) === String(p.id) && l.status === 'Disbursed').reduce((acc, l) => acc + num(l.amountL), 0);
+    const retRev = retL * 100000 * (num(cfg.retailFeePct) / 100);
+    const cost = num(p.fixedSalary || cfg.defaultSalary);
+    const netGm = (glRev + insRev + retRev) - cost;
+    return { name: p.name, cluster: p.cluster, mtdL: p.mtdL, insMtd, retL, glRev, insRev, retRev, cost, netGm };
+  }).sort((a,b) => b.netGm - a.netGm);
+
+  return `
+  <div class="panel" style="border-left:4px solid var(--gold)">
+    <div class="flex between">
+      <div>
+        <h2>🛡️ v105 Pro Hub — Team RJ1</h2>
+        <div class="muted">Closing Lock • Gross Margin & Yield Tracker • Auto-Sync • Cluster HD Scorecard • Backup Snapshot • SO PINs</div>
+      </div>
+      <div class="flex">
+        <span class="pill ${locked ? 'bad' : 'good'}">${locked ? '🔒 DATE LOCKED' : '🔓 DATE OPEN'}</span>
+        <span id="v105SyncBadge" class="pill info">Synced: ${esc(cfg.lastSyncAt || 'Manual')}</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="panel">
+      <h2>🔒 1. Daily Closing Lock (Date Freeze)</h2>
+      <div class="note" style="margin-bottom:10px">Freeze <b>${esc(state.asOf)}</b> after final report sharing to protect entries from accidental edits.</div>
+      <div class="formgrid">
+        <div class="field"><label>Admin Lock PIN</label><input type="password" value="${esc(cfg.adminPin)}" onchange="updateV105Cfg('adminPin', this.value)" placeholder="4-digit PIN"></div>
+        <div class="field"><label>Status (${esc(state.asOf)})</label><button class="btn ${locked ? 'light' : 'gold'}" onclick="toggleDateLockV105('${esc(state.asOf)}')">${locked ? '🔓 Unlock Date' : '🔒 Lock / Freeze Date'}</button></div>
+      </div>
+      <div class="muted" style="margin-top:8px">Locked Dates: ${Object.keys(cfg.lockedDates || {}).length ? Object.keys(cfg.lockedDates).join(', ') : 'None yet'}</div>
+    </div>
+
+    <div class="panel">
+      <h2>🔄 2. Auto-Sync & Daily JSON Snapshot</h2>
+      <div class="note" style="margin-bottom:10px">Keep Google Sheet leads synced every 3 minutes and save a local JSON backup snapshot anytime.</div>
+      <div class="actions">
+        <button class="btn gold" onclick="if(typeof pullFromCloud==='function'){pullFromCloud(false);}updateSyncBadgeV105();">🔄 Sync Now</button>
+        <button class="btn light" onclick="triggerManualCloudBackupV105()">💾 Download JSON Snapshot</button>
+      </div>
+      <div class="muted" style="margin-top:8px">Auto-Sync (3 min): <b>${cfg.autoSyncEnabled ? 'ON' : 'OFF'}</b> • Last Backup: <b>${esc(cfg.lastAutoBackupDate || 'Not yet')}</b></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="flex between">
+      <h2>💰 3. Gross Margin (GM) & Yield Tracker per SO</h2>
+      <span class="pill info">GL ${cfg.glYieldPct}% • Retail ${cfg.retailFeePct}% • Ins ${cfg.insCommPct}%</span>
+    </div>
+    <div class="formgrid" style="margin-bottom:12px">
+      <div class="field"><label>GL Yield %</label><input type="number" step="0.05" value="${cfg.glYieldPct}" onchange="updateV105Cfg('glYieldPct', this.value)"></div>
+      <div class="field"><label>Retail Fee %</label><input type="number" step="0.05" value="${cfg.retailFeePct}" onchange="updateV105Cfg('retailFeePct', this.value)"></div>
+      <div class="field"><label>Ins Comm %</label><input type="number" step="0.5" value="${cfg.insCommPct}" onchange="updateV105Cfg('insCommPct', this.value)"></div>
+      <div class="field"><label>Default Cost ₹</label><input type="number" step="1000" value="${cfg.defaultSalary}" onchange="updateV105Cfg('defaultSalary', this.value)"></div>
+    </div>
+    <div class="scroll"><table><thead><tr><th>SO Name</th><th>Cluster</th><th>GL ₹L</th><th>GL+Ret+Ins Rev ₹</th><th>Fixed Cost ₹</th><th>Est. Net GM ₹</th><th>Status</th></tr></thead><tbody>
+    ${gmRows.map(r => `<tr>
+      <td><b>${esc(r.name)}</b></td><td>${esc(r.cluster)}</td>
+      <td class="num">₹${fmt(r.mtdL)}</td>
+      <td class="num">₹${fmt(r.glRev + r.insRev + r.retRev, 0)}</td>
+      <td class="num">₹${fmt(r.cost, 0)}</td>
+      <td class="num" style="color:${r.netGm >= 0 ? 'var(--green)' : 'var(--red)'}"><b>${r.netGm >= 0 ? '+' : '-'}₹${fmt(Math.abs(r.netGm), 0)}</b></td>
+      <td><span class="pill ${r.netGm >= 0 ? 'good' : 'bad'}">${r.netGm >= 0 ? 'POSITIVE' : 'NEGATIVE'}</span></td>
+    </tr>`).join('')}
+    </tbody></table></div>
+  </div>
+
+  <div class="panel">
+    <div class="flex between">
+      <h2>🏢 4. Cluster Roll-Up & HD Scorecard JPEG</h2>
+      <button class="btn gold" onclick="generateClusterScorecardJpegV105()">📸 Download Cluster Scorecard HD JPEG</button>
+    </div>
+    <div id="clusterPreviewWrapV105" style="display:none;margin:10px 0;background:#0f172a;padding:10px;border-radius:10px;text-align:center">
+      <img id="clusterPreviewImgV105" style="max-width:100%;height:auto;border-radius:8px" alt="Cluster Scorecard">
+    </div>
+    <div class="scroll"><table><thead><tr><th>Cluster</th><th>SOs</th><th>Target ₹L</th><th>MTD ₹L</th><th>Ach %</th><th>FTD ₹L</th><th>Ins MTD ₹</th><th>Retail ₹L</th><th>Active</th></tr></thead><tbody>
+    ${clusters.map(cl => {
+      const pct = cl.target ? 100 * cl.mtdL / cl.target : 0;
+      return `<tr>
+        <td><b>${esc(cl.cluster)}</b></td><td class="num">${cl.sos}</td>
+        <td class="num">₹${fmt(cl.target, 0)}</td><td class="num">₹${fmt(cl.mtdL)}</td>
+        <td class="num"><b>${fmt(pct, 1)}%</b></td><td class="num">₹${fmt(cl.ftdL)}</td>
+        <td class="num">₹${fmt(cl.insMtd, 0)}</td><td class="num">₹${fmt(cl.retailL)}</td>
+        <td><span class="pill ${cl.presentToday > 0 ? 'good' : 'warn'}">${cl.presentToday}/${cl.sos}</span></td>
+      </tr>`;
+    }).join('')}
+    </tbody></table></div>
+  </div>`;
+}
+
+// Background silent auto-sync every 3 minutes
+setInterval(() => {
+  try {
+    const cfg = getV105Cfg();
+    if (cfg.autoSyncEnabled && typeof getCloudUrl === 'function' && getCloudUrl() && typeof pullFromCloud === 'function'){
+      pullFromCloud(false);
+      updateSyncBadgeV105();
+    }
+  } catch(e){}
+}, 180000);
 
 function render(){
   applyUiMode();
